@@ -25,6 +25,7 @@ import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/quest
 import { shiftedDeadline } from '../lib/taskForm.ts'
 import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
+import { DateProvider } from './DateProvider.tsx'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
 import { TaskUpdates } from './TaskUpdates.tsx'
 import { useActions } from './useActions.ts'
@@ -251,212 +252,214 @@ export function TaskDialog({
   )
 
   return (
-    <ResponsiveDialog
-      title={readOnly ? 'Task details' : task ? 'Edit task' : 'Add task'}
-      dirty={dirty}
-      onClose={onClose}
-      onSubmit={(requestClose) => void submit(requestClose)}
-      actions={(requestClose) =>
-        readOnly ? (
-          <Button variant="contained" onClick={onClose}>
-            Close
-          </Button>
-        ) : (
-          <>
-            {task && (
-              <Button
-                color="error"
-                startIcon={<DeleteIcon />}
-                sx={{ mr: 'auto' }}
-                onClick={async () => {
-                  if (await actions.deleteTask(task)) onClose()
-                }}
-              >
-                Delete
+    <DateProvider>
+      <ResponsiveDialog
+        title={readOnly ? 'Task details' : task ? 'Edit task' : 'Add task'}
+        dirty={dirty}
+        onClose={onClose}
+        onSubmit={(requestClose) => void submit(requestClose)}
+        actions={(requestClose) =>
+          readOnly ? (
+            <Button variant="contained" onClick={onClose}>
+              Close
+            </Button>
+          ) : (
+            <>
+              {task && (
+                <Button
+                  color="error"
+                  startIcon={<DeleteIcon />}
+                  sx={{ mr: 'auto' }}
+                  onClick={async () => {
+                    if (await actions.deleteTask(task)) onClose()
+                  }}
+                >
+                  Delete
+                </Button>
+              )}
+              <Button onClick={requestClose}>Cancel</Button>
+              {!task && (
+                <Button loading={save.isPending} onClick={() => void submit(requestClose, true)}>
+                  Save and add another
+                </Button>
+              )}
+              <Button type="submit" variant="contained" loading={save.isPending}>
+                {save.isError ? 'Retry' : task ? 'Save' : 'Add task'}
+              </Button>
+            </>
+          )
+        }
+      >
+        {projectName && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            <Typography sx={{ flex: 1, minWidth: 0, color: 'text.secondary', overflowWrap: 'anywhere' }}>
+              In <strong>{projectName}</strong>
+            </Typography>
+            {/* Hidden while there are typed changes, which leaving would lose. */}
+            {showProjectLink && !dirty && (
+              <Button component={Link} to={`/projects/${projectId}`} onClick={onClose}>
+                Open project
               </Button>
             )}
-            <Button onClick={requestClose}>Cancel</Button>
-            {!task && (
-              <Button loading={save.isPending} onClick={() => void submit(requestClose, true)}>
-                Save and add another
-              </Button>
-            )}
-            <Button type="submit" variant="contained" loading={save.isPending}>
-              {save.isError ? 'Retry' : task ? 'Save' : 'Add task'}
-            </Button>
-          </>
-        )
-      }
-    >
-      {projectName && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-          <Typography sx={{ flex: 1, minWidth: 0, color: 'text.secondary', overflowWrap: 'anywhere' }}>
-            In <strong>{projectName}</strong>
-          </Typography>
-          {/* Hidden while there are typed changes, which leaving would lose. */}
-          {showProjectLink && !dirty && (
-            <Button component={Link} to={`/projects/${projectId}`} onClick={onClose}>
-              Open project
-            </Button>
-          )}
-        </Box>
-      )}
+          </Box>
+        )}
 
-      {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
+        {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
 
-      {choosing && (
-        <TextField
-          select
-          required
-          label="Project"
-          value={target}
-          onChange={(event) => setChosen(event.target.value)}
-          error={Boolean(projectError)}
-          helperText={projectError}
-        >
-          {projects.map((project) => (
-            <MenuItem key={project.id} value={project.id}>
-              {project.name}
-            </MenuItem>
-          ))}
-        </TextField>
-      )}
-
-      <TextField
-        autoFocus={!task}
-        required
-        label="Title"
-        inputRef={titleInput}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        error={Boolean(errors.title)}
-        helperText={errors.title}
-        slotProps={{ htmlInput: { maxLength: LIMITS.taskTitle, readOnly } }}
-      />
-
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-        <TextField
-          select
-          label="Responsible"
-          value={assigneeId}
-          onChange={(event) => setAssigneeId(event.target.value as MemberId)}
-          error={Boolean(errors.assigneeId)}
-          helperText={errors.assigneeId}
-          disabled={readOnly}
-        >
-          {MEMBERS.map((member) => (
-            <MenuItem key={member.id} value={member.id}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <MemberAvatar id={member.id} size={24} />
-                {lookup(member.id).name}
-              </Box>
-            </MenuItem>
-          ))}
-        </TextField>
-
-        <DatePicker
-          label="Deadline"
-          format="MMM D, YYYY"
-          value={deadline}
-          onChange={(next) => {
-            setDeadline(next)
-            setMoved(false)
-          }}
-          minDate={start?.isValid() ? start : undefined}
-          readOnly={readOnly}
-          slotProps={{
-            textField: {
-              fullWidth: true,
-              required: true,
-              error: Boolean(errors.deadline),
-              helperText: errors.deadline ?? (moved ? 'Moved to keep the same length' : undefined),
-            },
-          }}
-        />
-
-        {milestones.length > 0 && (
+        {choosing && (
           <TextField
             select
-            label="Milestone"
-            value={milestoneId}
-            onChange={(event) => setPicked(event.target.value)}
-            disabled={readOnly}
-            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            required
+            label="Project"
+            value={target}
+            onChange={(event) => setChosen(event.target.value)}
+            error={Boolean(projectError)}
+            helperText={projectError}
           >
-            <MenuItem value="">No milestone</MenuItem>
-            {milestones.map((item) => (
-              <MenuItem key={item.id} value={item.id}>
-                {item.name}
+            {projects.map((project) => (
+              <MenuItem key={project.id} value={project.id}>
+                {project.name}
               </MenuItem>
             ))}
           </TextField>
         )}
 
-        {/* An existing task shows its progress up front: this is where it changes. */}
-        {task && progressField}
-      </Box>
+        <TextField
+          autoFocus={!task}
+          required
+          label="Title"
+          inputRef={titleInput}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          error={Boolean(errors.title)}
+          helperText={errors.title}
+          slotProps={{ htmlInput: { maxLength: LIMITS.taskTitle, readOnly } }}
+        />
 
-      <Box>
-        <Button
-          aria-expanded={more}
-          onClick={() => setMore(!more)}
-          endIcon={<ExpandIcon sx={{ transform: more ? 'rotate(180deg)' : 'none' }} />}
-        >
-          More details
-        </Button>
-        <Collapse in={more}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, pt: 2 }}>
-            {!task && progressField}
-            <DatePicker
-              label="Start date"
-              format="MMM D, YYYY"
-              value={start}
-              onChange={changeStart}
-              readOnly={readOnly}
-              slotProps={{
-                textField: {
-                  fullWidth: true,
-                  required: true,
-                  error: Boolean(errors.startDate),
-                  helperText: errors.startDate,
-                },
-              }}
-            />
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+          <TextField
+            select
+            label="Responsible"
+            value={assigneeId}
+            onChange={(event) => setAssigneeId(event.target.value as MemberId)}
+            error={Boolean(errors.assigneeId)}
+            helperText={errors.assigneeId}
+            disabled={readOnly}
+          >
+            {MEMBERS.map((member) => (
+              <MenuItem key={member.id} value={member.id}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <MemberAvatar id={member.id} size={24} />
+                  {lookup(member.id).name}
+                </Box>
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <DatePicker
+            label="Deadline"
+            format="MMM D, YYYY"
+            value={deadline}
+            onChange={(next) => {
+              setDeadline(next)
+              setMoved(false)
+            }}
+            minDate={start?.isValid() ? start : undefined}
+            readOnly={readOnly}
+            slotProps={{
+              textField: {
+                fullWidth: true,
+                required: true,
+                error: Boolean(errors.deadline),
+                helperText: errors.deadline ?? (moved ? 'Moved to keep the same length' : undefined),
+              },
+            }}
+          />
+
+          {milestones.length > 0 && (
             <TextField
-              label="Notes"
-              multiline
-              minRows={3}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              error={Boolean(errors.notes)}
-              helperText={errors.notes}
-              slotProps={{ htmlInput: { maxLength: LIMITS.notes, readOnly } }}
-            />
-            <TextField
-              label="Link"
-              type="url"
-              placeholder="https://"
-              value={link}
-              onChange={(event) => setLink(event.target.value)}
-              error={Boolean(errors.link)}
-              helperText={errors.link}
-              slotProps={{ htmlInput: { maxLength: LIMITS.link, readOnly, inputMode: 'url' } }}
-            />
-            {isWebLink(link.trim()) && (
-              <Button
-                href={link.trim()}
-                target="_blank"
-                rel="noopener noreferrer"
-                startIcon={<LinkIcon />}
-                sx={{ justifySelf: 'start' }}
-              >
-                Open link
-              </Button>
-            )}
-            {task && <TaskUpdates taskId={task.id} readOnly={readOnly} draft={draft} onDraftChange={setDraft} />}
-          </Box>
-        </Collapse>
-      </Box>
-    </ResponsiveDialog>
+              select
+              label="Milestone"
+              value={milestoneId}
+              onChange={(event) => setPicked(event.target.value)}
+              disabled={readOnly}
+              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+            >
+              <MenuItem value="">No milestone</MenuItem>
+              {milestones.map((item) => (
+                <MenuItem key={item.id} value={item.id}>
+                  {item.name}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+
+          {/* An existing task shows its progress up front: this is where it changes. */}
+          {task && progressField}
+        </Box>
+
+        <Box>
+          <Button
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+            endIcon={<ExpandIcon sx={{ transform: more ? 'rotate(180deg)' : 'none' }} />}
+          >
+            More details
+          </Button>
+          <Collapse in={more}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, pt: 2 }}>
+              {!task && progressField}
+              <DatePicker
+                label="Start date"
+                format="MMM D, YYYY"
+                value={start}
+                onChange={changeStart}
+                readOnly={readOnly}
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    required: true,
+                    error: Boolean(errors.startDate),
+                    helperText: errors.startDate,
+                  },
+                }}
+              />
+              <TextField
+                label="Notes"
+                multiline
+                minRows={3}
+                value={notes}
+                onChange={(event) => setNotes(event.target.value)}
+                error={Boolean(errors.notes)}
+                helperText={errors.notes}
+                slotProps={{ htmlInput: { maxLength: LIMITS.notes, readOnly } }}
+              />
+              <TextField
+                label="Link"
+                type="url"
+                placeholder="https://"
+                value={link}
+                onChange={(event) => setLink(event.target.value)}
+                error={Boolean(errors.link)}
+                helperText={errors.link}
+                slotProps={{ htmlInput: { maxLength: LIMITS.link, readOnly, inputMode: 'url' } }}
+              />
+              {isWebLink(link.trim()) && (
+                <Button
+                  href={link.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  startIcon={<LinkIcon />}
+                  sx={{ justifySelf: 'start' }}
+                >
+                  Open link
+                </Button>
+              )}
+              {task && <TaskUpdates taskId={task.id} readOnly={readOnly} draft={draft} onDraftChange={setDraft} />}
+            </Box>
+          </Collapse>
+        </Box>
+      </ResponsiveDialog>
+    </DateProvider>
   )
 }

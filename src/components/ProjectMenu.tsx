@@ -14,7 +14,7 @@ import MenuItem from '@mui/material/MenuItem'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { Project } from '../../shared/types.js'
-import { ProjectDialog } from './ProjectDialog.tsx'
+import { ProjectDialog } from './forms.tsx'
 import { useActions } from './useActions.ts'
 
 interface ProjectMenuProps {

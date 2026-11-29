@@ -364,7 +364,7 @@ describe('team, search and what is new', () => {
 
   it('searches words, person and progress', () => {
     const ids = (search: Partial<Parameters<typeof searchTasks>[1]>) =>
-      searchTasks(tasks, { query: '', person: 'all', progress: 'unfinished', ...search }, 'kyle').map(
+      searchTasks(tasks, { query: '', person: 'all', progress: 'unfinished', ...search }, 'kyle', TODAY).map(
         (item) => item.id,
       )
     expect(ids({})).toEqual(['a', 'c'])

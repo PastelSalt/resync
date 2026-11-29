@@ -10,15 +10,17 @@ import Container from '@mui/material/Container'
 import Drawer from '@mui/material/Drawer'
 import IconButton from '@mui/material/IconButton'
 import Toolbar from '@mui/material/Toolbar'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import { useOnline, useSidebarFolded } from '../lib/device.ts'
 import { useWhatsNew } from '../lib/queries.ts'
 import { useIsDesktop, useIsNarrowDesktop } from '../lib/screen.ts'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
+import { PRELOAD_AFTER_MS, preloadAll } from './modules.ts'
 import { pageTitle } from './nav.ts'
 import { Sidebar } from './Sidebar.tsx'
+import { Loading } from './States.tsx'
 
 const SIDEBAR_WIDTH = 264
 const FOLDED_WIDTH = 76
@@ -27,14 +29,26 @@ export function Layout({ memberId }: { memberId: MemberId }) {
   const desktop = useIsDesktop()
   const online = useOnline()
   const { pathname } = useLocation()
-  const [folded, setFolded] = useSidebarFolded(useIsNarrowDesktop())
+  const narrow = useIsNarrowDesktop()
+  const [savedFolded, saveFolded] = useSidebarFolded(narrow)
+  // On a small laptop a project folds the sidebar to give its chart room. Opening
+  // it there lasts for that visit only, and the saved choice stays as it was.
+  const roomy = narrow && pathname.startsWith('/projects/')
+  const [openHere, setOpenHere] = useState<string | null>(null)
+  const folded = roomy ? openHere !== pathname : savedFolded
+  const toggleFolded = () => {
+    if (roomy) setOpenHere(folded ? pathname : null)
+    else saveFolded(!folded)
+  }
   const [drawer, setDrawer] = useState(false)
   const [shownPath, setShownPath] = useState(pathname)
 
-  // Moving to another page, also with the back button, closes the drawer.
+  // Moving to another page, also with the back button, closes the drawer and
+  // ends a visit's opened sidebar.
   if (shownPath !== pathname) {
     setShownPath(pathname)
     setDrawer(false)
+    setOpenHere(null)
   }
 
   useEffect(() => {
@@ -42,6 +56,11 @@ export function Layout({ memberId }: { memberId: MemberId }) {
     // A project page names the tab itself, once the project has loaded.
     if (!pathname.startsWith('/projects/')) document.title = pageTitle(pathname)
   }, [pathname])
+
+  useEffect(() => {
+    const timer = setTimeout(preloadAll, PRELOAD_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [])
 
   // On a first visit nothing counts as new; from then on, changes by others do.
   const { seenId, newestId, fresh, markSeen } = useWhatsNew(memberId)
@@ -91,7 +110,7 @@ export function Layout({ memberId }: { memberId: MemberId }) {
           <Sidebar
             memberId={memberId}
             folded={folded}
-            onToggle={() => setFolded(!folded)}
+            onToggle={toggleFolded}
             onChoose={() => {}}
             newCount={newCount}
           />
@@ -171,7 +190,9 @@ export function Layout({ memberId }: { memberId: MemberId }) {
             '&:focus': { outline: 'none' },
           }}
         >
-          <Outlet />
+          <Suspense fallback={<Loading rows={2} height={160} />}>
+            <Outlet />
+          </Suspense>
         </Container>
       </Box>
     </Box>

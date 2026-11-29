@@ -14,12 +14,15 @@ import type { AssignedTask } from '../../shared/types.js'
 import { Banner, Page } from '../components/page.tsx'
 import { SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
-import { TaskDialog } from '../components/TaskDialog.tsx'
+import { TaskDialog } from '../components/forms.tsx'
 import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
 import { todayString } from '../lib/dates.ts'
-import { searchTasks, type PersonFilter, type ProgressFilter } from '../lib/overview.ts'
+import { searchTasks, type DueFilter, type PersonFilter, type ProgressFilter } from '../lib/overview.ts'
 import { useMemberLookup, useTasks } from '../lib/queries.ts'
+
+/** How many results show at first, and how many each "Show more" adds. */
+const PAGE = 30
 
 export function SearchPage({ memberId }: { memberId: MemberId }) {
   const [params, setParams] = useSearchParams()
@@ -35,9 +38,15 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
   const actions = useActions()
   const [editing, setEditing] = useState<{ task: AssignedTask } | null>(null)
   const today = todayString()
-  const results = searchTasks(tasks.data ?? [], { query, person, progress }, memberId)
+  const dueParam = params.get('due')
+  const due: DueFilter = dueParam === 'overdue' || dueParam === 'soon' ? dueParam : 'any'
+  const results = searchTasks(tasks.data ?? [], { query, person, progress, due }, memberId, today)
+  // A new search starts again from the first page.
+  const asked = params.toString()
+  const [more, setMore] = useState({ asked, count: PAGE })
+  const count = more.asked === asked ? more.count : PAGE
 
-  function setFilter(key: 'q' | 'person' | 'progress', value: string, fallback: string) {
+  function setFilter(key: 'q' | 'person' | 'progress' | 'due', value: string, fallback: string) {
     const next = new URLSearchParams(params)
     if (value && value !== fallback) next.set(key, value)
     else next.delete(key)
@@ -47,14 +56,20 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
   return (
     <Page>
       <Banner title="Search" text="Find any task in an active project.">
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr' }, gap: 2 }}>
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: { xs: '1fr 1fr', sm: '1fr 1fr 1fr', lg: '2fr 1fr 1fr 1fr' },
+            gap: 2,
+          }}
+        >
         <TextField
           type="search"
           label="Find a task"
           placeholder="Title, notes, project…"
           value={query}
           onChange={(event) => setFilter('q', event.target.value, '')}
-          sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}
+          sx={{ gridColumn: { xs: '1 / -1', lg: 'auto' } }}
           slotProps={{
             input: {
               startAdornment: (
@@ -93,6 +108,11 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
             </MenuItem>
           ))}
         </TextField>
+        <TextField select label="Due" value={due} onChange={(event) => setFilter('due', event.target.value, 'any')}>
+          <MenuItem value="any">Any time</MenuItem>
+          <MenuItem value="overdue">Overdue</MenuItem>
+          <MenuItem value="soon">Due soon</MenuItem>
+        </TextField>
         </Box>
       </Banner>
 
@@ -120,7 +140,7 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
           </Box>
           <Card sx={{ overflow: 'hidden' }}>
             <TaskRows
-              tasks={results}
+              tasks={results.slice(0, count)}
               today={today}
               showPerson
               showProject
@@ -128,6 +148,11 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
               onToggleDone={(task) => void actions.setStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
             />
           </Card>
+          {results.length > count && (
+            <Button variant="outlined" onClick={() => setMore({ asked, count: count + PAGE })}>
+              Show more ({results.length - count} left)
+            </Button>
+          )}
         </Box>
       )}
 

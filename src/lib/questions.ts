@@ -129,6 +129,12 @@ export const colorQuestion = (color: string): Question => ({
   confirmLabel: 'Change color',
 })
 
+export const needsProjectQuestion: Question = {
+  title: 'Add a project first',
+  text: 'Every task belongs to a project, and there is none yet.',
+  confirmLabel: 'Add a project',
+}
+
 export const resetQuestion: Question = {
   title: 'Reset sample data?',
   text: 'Your changes on this device are replaced with the original sample projects.',

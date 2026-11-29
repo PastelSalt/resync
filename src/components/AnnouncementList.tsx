@@ -19,6 +19,7 @@ import { useMemberLookup } from '../lib/queries.ts'
 import { useIsPhone } from '../lib/screen.ts'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
 import { AnnouncementDialog } from './AnnouncementDialog.tsx'
+import { clampLines, useClipped } from './clamp.ts'
 import { MemberAvatar } from './Member.tsx'
 import { useActions } from './useActions.ts'
 
@@ -37,7 +38,9 @@ function AnnouncementRow({ announcement, card, onEdit }: RowProps) {
   const [open, setOpen] = useState(false)
   const archived = Boolean(announcement.archivedAt)
   const { title, body } = announcement
-  const long = body.length > (phone ? 120 : 240) || body.split('\n').length > 3
+  const [titleRef, titleClipped] = useClipped(title)
+  const [bodyRef, bodyClipped] = useClipped(body)
+  const long = open || titleClipped || bodyClipped
 
   const item = (label: string, icon: ReactNode, onClick: () => void) => (
     <MenuItem
@@ -72,21 +75,22 @@ function AnnouncementRow({ announcement, card, onEdit }: RowProps) {
       }}
     >
       <Box sx={{ flex: 1, minWidth: 0, display: 'grid', justifyItems: 'start', gap: 0.5, py: 0.5 }}>
-        <Typography variant="h3" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+        <Typography
+          ref={titleRef}
+          variant="h3"
+          // A note of its own sits right under the page title.
+          component={card ? 'h2' : 'h3'}
+          sx={{ overflowWrap: 'anywhere', ...(!open && clampLines(2)) }}
+        >
           {title}
         </Typography>
         {body && (
           <Typography
+            ref={bodyRef}
             sx={{
               whiteSpace: 'pre-line',
               overflowWrap: 'anywhere',
-              ...(long &&
-                !open && {
-                  display: '-webkit-box',
-                  WebkitLineClamp: 3,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                }),
+              ...(!open && clampLines(phone ? 2 : 3)),
             }}
           >
             {body}

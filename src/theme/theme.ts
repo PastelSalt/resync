@@ -45,6 +45,8 @@ export const theme = createTheme({
     body1: { fontSize: '1rem', lineHeight: 1.5 },
     body2: { fontSize: SMALL_TEXT, lineHeight: 1.5 },
     caption: { fontSize: SMALL_TEXT, lineHeight: 1.45 },
+    // The heading of the date picker.
+    overline: { fontSize: SMALL_TEXT, lineHeight: 1.6 },
     button: { textTransform: 'none', fontWeight: 500, fontSize: '0.9375rem' },
   },
   shape: { borderRadius: 12 },
@@ -73,6 +75,10 @@ export const theme = createTheme({
           },
         },
         '.MuiPickerPopper-paper': { border: BORDER.card, boxShadow: 'none' },
+        // The calendar is 320 px wide: on the smallest phones, side lines would not fit.
+        '@media (max-width: 359.95px)': {
+          '.MuiDialog-paper:has(.MuiDateCalendar-root)': { borderLeftWidth: 0, borderRightWidth: 0 },
+        },
       },
     },
     MuiBackdrop: {
@@ -81,8 +87,8 @@ export const theme = createTheme({
       },
     },
     MuiButtonBase: {
-      // Plain buttons would otherwise use the browser's own font.
-      styleOverrides: { root: { fontFamily: 'inherit', '&.Mui-focusVisible': focusRing } },
+      // Plain buttons would otherwise use the browser's own font and its small size.
+      styleOverrides: { root: { fontFamily: 'inherit', fontSize: 'inherit', '&.Mui-focusVisible': focusRing } },
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
@@ -203,13 +209,34 @@ export const theme = createTheme({
             borderColor: COLORS.primaryHover,
           },
         },
-        notchedOutline: { borderColor: COLORS.outline, borderWidth: 2 },
+        notchedOutline: { borderColor: COLORS.outline, borderWidth: 2, '& legend': { fontSize: '0.875em' } },
       },
     },
     MuiPickersOutlinedInput: {
       styleOverrides: {
         root: { borderRadius: RADIUS.control, backgroundColor: COLORS.white },
-        notchedOutline: { borderColor: COLORS.outline, borderWidth: 2 },
+        notchedOutline: { borderColor: COLORS.outline, borderWidth: 2, '& legend': { fontSize: '0.875em' } },
+      },
+    },
+    // A label on a field's outline stays at 14 px (MUI shrinks it to 12). The gap
+    // in the outline above is widened to match.
+    MuiInputLabel: {
+      styleOverrides: {
+        root: {
+          '&.MuiInputLabel-outlined.MuiInputLabel-shrink': {
+            transform: 'translate(14px, -9px) scale(0.875)',
+            maxWidth: 'calc(114% - 28px)',
+          },
+        },
+      },
+    },
+    MuiFormHelperText: { styleOverrides: { root: { fontSize: SMALL_TEXT } } },
+    MuiBadge: {
+      styleOverrides: {
+        badge: {
+          fontSize: SMALL_TEXT,
+          '&:not(.MuiBadge-dot)': { height: 22, minWidth: 22, borderRadius: 11 },
+        },
       },
     },
     MuiCheckbox: { styleOverrides: { root: { color: COLORS.outline } } },

@@ -1,20 +1,22 @@
 // Styles of the chart's fixed left column, shared by task and milestone rows.
 import { BORDER } from '../../theme/colors.ts'
-import { NAME_WIDTH, type GanttLayout } from './sizes.ts'
+import type { GanttLayout } from './sizes.ts'
 
-/** Checkbox, title, progress and due date. */
+/** Avatar or fold arrow, title, progress and due date. */
 export const columns = (layout: GanttLayout) =>
   `48px minmax(0, 1fr) ${layout === 'full' ? 148 : 60}px 108px`
 
-export const cellSx = (layout: GanttLayout, background: string) => ({
+export const cellSx = (nameWidth: number, background: string) => ({
   position: 'sticky',
   left: 0,
   zIndex: 3,
-  width: NAME_WIDTH[layout],
+  width: nameWidth,
   flexShrink: 0,
   height: '100%',
   bgcolor: background,
   borderRight: BORDER.card,
+  // Screen scaling can leave a hairline at the left edge where bars show through.
+  boxShadow: `-3px 0 0 ${background}`,
 })
 
 export const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }

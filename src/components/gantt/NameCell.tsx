@@ -3,7 +3,6 @@ import LinkIcon from '@mui/icons-material/OpenInNewRounded'
 import NotesIcon from '@mui/icons-material/NotesRounded'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
-import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import { progressLabel, type Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
@@ -16,13 +15,13 @@ import { STATUS_STYLE } from '../statusStyle.ts'
 import { StatusMenu } from '../StatusMenu.tsx'
 import { UpdateCount } from '../TaskRows.tsx'
 import { cellSx, columns, ellipsis } from './nameColumn.ts'
-import { isWide, type GanttLayout } from './sizes.ts'
+import { isWide, SLIM_WITH_PROGRESS, type GanttLayout } from './sizes.ts'
 
-export function NameHeader({ layout }: { layout: GanttLayout }) {
+export function NameHeader({ layout, nameWidth }: { layout: GanttLayout; nameWidth: number }) {
   return (
     <Box
       sx={{
-        ...cellSx(layout, COLORS.soft),
+        ...cellSx(nameWidth, COLORS.soft),
         display: 'grid',
         gridTemplateColumns: isWide(layout) ? columns(layout) : '1fr',
         alignContent: 'end',
@@ -57,6 +56,7 @@ export function NameHeader({ layout }: { layout: GanttLayout }) {
 interface NameCellProps {
   task: Task
   layout: GanttLayout
+  nameWidth: number
   today: string
   archived: boolean
   /** Set one step in, under a milestone. */
@@ -73,20 +73,36 @@ function DueIcon({ task, today, archived }: { task: Task; today: string; archive
   return <Icon titleAccess={label} sx={{ color, fontSize: 16 }} />
 }
 
-export function NameCell({ task, layout, today, archived, indent, onOpen, onStatus }: NameCellProps) {
+export function NameCell({ task, layout, nameWidth, today, archived, indent, onOpen, onStatus }: NameCellProps) {
   const member = useMemberLookup()(task.assigneeId)
   const done = task.status === 'done'
   const titleSx = { ...ellipsis, fontWeight: 500, color: done ? 'text.secondary' : 'text.primary' }
+  const progress = (compact: boolean) => (
+    <StatusMenu
+      title={task.title}
+      status={task.status}
+      disabled={archived}
+      compact={compact}
+      onChange={(status) => onStatus(task, status)}
+    />
+  )
 
   if (!isWide(layout)) {
     const { Icon, color } = PROGRESS_STYLE[task.status]
+    // A slim desktop column with room offers the menu in place of the small icon.
+    const menu = layout === 'slim' && nameWidth >= SLIM_WITH_PROGRESS
     return (
-      <Box className="gantt-name" sx={cellSx(layout, COLORS.white)}>
+      <Box
+        className="gantt-name"
+        data-task-row={task.id}
+        sx={{ ...cellSx(nameWidth, COLORS.white), display: 'flex', alignItems: 'center' }}
+      >
         <ButtonBase
           onClick={() => onOpen(task)}
           title={task.title}
           sx={{
-            width: '100%',
+            flex: 1,
+            minWidth: 0,
             height: '100%',
             display: 'flex',
             flexDirection: 'column',
@@ -127,11 +143,12 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
               {member.shortName}
             </Box>
             <DueIcon task={task} today={today} archived={archived} />
-            {task.status !== 'todo' && (
+            {!menu && task.status !== 'todo' && (
               <Icon titleAccess={progressLabel(task.status)} sx={{ color, fontSize: 16 }} />
             )}
           </Box>
         </ButtonBase>
+        {menu && <Box sx={{ pr: 0.75 }}>{progress(true)}</Box>}
       </Box>
     )
   }
@@ -141,37 +158,35 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
   return (
     <Box
       className="gantt-name"
+      data-task-row={task.id}
       sx={{
-        ...cellSx(layout, COLORS.white),
+        ...cellSx(nameWidth, COLORS.white),
         display: 'grid',
         gridTemplateColumns: columns(layout),
         alignItems: 'center',
         pl: indent ? 2 : 0,
       }}
     >
-      <Checkbox
-        checked={done}
-        disabled={archived}
-        onChange={() => onStatus(task, done ? 'in_progress' : 'done')}
-        slotProps={{ input: { 'aria-label': `Done: ${task.title}` } }}
-        sx={{ width: 44, height: 44, justifySelf: 'center' }}
-      />
+      <Box sx={{ justifySelf: 'center' }}>
+        <MemberAvatar id={task.assigneeId} size={28} />
+      </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
         <ButtonBase
           onClick={() => onOpen(task)}
           title={task.title}
+          aria-label={`${task.title}, ${member.shortName}`}
           sx={{
             flex: 1,
             height: 44,
             minWidth: 0,
             justifyContent: 'flex-start',
             gap: 0.75,
+            px: 0.5,
             borderRadius: RADIUS.control,
             color: 'text.secondary',
             fontSize: SMALL_TEXT,
           }}
         >
-          <MemberAvatar id={task.assigneeId} size={26} />
           <Box component="span" sx={{ ...titleSx, fontSize: '1rem' }}>
             {task.title}
           </Box>
@@ -191,15 +206,7 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
           </IconButton>
         )}
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-        <StatusMenu
-          title={task.title}
-          status={task.status}
-          disabled={archived}
-          compact={layout !== 'full'}
-          onChange={(status) => onStatus(task, status)}
-        />
-      </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'center' }}>{progress(layout !== 'full')}</Box>
       <Box
         title={dueText(task, today, archived) ?? undefined}
         sx={{

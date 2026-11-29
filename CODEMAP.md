@@ -45,6 +45,7 @@ resync/
 │   │   ├── questions.ts    Wording of the questions asked before changes
 │   │   ├── history.ts      History sentences
 │   │   ├── download.ts     Saves an exported file
+│   │   ├── focus.ts        Keeps keyboard focus when a task leaves a list
 │   │   └── *.test.ts       Tests (also in api/)
 │   ├── components/
 │   │   ├── Layout.tsx      Sidebar or menu drawer, skip link, offline banner
@@ -53,7 +54,7 @@ resync/
 │   │   ├── useSignOut.ts, CrashPage.tsx
 │   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, nameColumn, sizes
 │   │   ├── page.tsx        Page width, banner, panel, progress bar
-│   │   ├── TodoPanel.tsx, ProjectsPanel.tsx  Home’s panels
+│   │   ├── TodoPanel.tsx, ProjectsPanel.tsx, WelcomePanel.tsx  Home’s panels
 │   │   ├── TaskRows.tsx    Task list used by Home, projects and search
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
 │   │   ├── TaskUpdates.tsx  Short dated notes on a task
@@ -66,6 +67,9 @@ resync/
 │   │   ├── HistoryRow.tsx, PageTitle.tsx (small headings)
 │   │   ├── AddButton.tsx, ResponsiveDialog.tsx, ConfirmDialog.tsx, States.tsx
 │   │   ├── useFormGuard.ts  Asks before discarding typed changes
+│   │   ├── pages.tsx, forms.tsx, modules.ts  Pages and forms loaded when needed
+│   │   ├── DateProvider.tsx  Date picker setup, loaded with the forms
+│   │   ├── clamp.ts        Shortens long text to a few lines
 │   │   ├── MessageProvider.tsx, useMessages.ts   Undo / Retry messages
 │   │   └── useActions.ts   Quick changes (done, archive, delete, restore, color), each asked first
 │   └── pages/              WhoAreYou, Home, Announcements, Projects, Project, Team, Search, History, More, Guide, Trash, NotFound
@@ -80,6 +84,7 @@ resync/
 ├── PROJECTSPECS.md         Requirements and stack
 ├── PLAN-A-00.md            Concept
 ├── PLAN-A-01.md            Client (frontend) plan
+├── PLAN-A-02.md            Last UI/UX refinement plan and its results
 ├── PLAN-B-01.md            Server (backend) plan and API contract
 ├── AUDIT.md                Audit findings
 └── LOG.md                  Work history

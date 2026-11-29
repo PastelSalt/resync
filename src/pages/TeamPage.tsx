@@ -15,13 +15,13 @@ import { useMemberLookup, useTasks } from '../lib/queries.ts'
 import { dueLine, dueState } from '../lib/status.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
-
 export function TeamPage() {
   const query = useTasks()
   const lookup = useMemberLookup()
   const today = todayString()
   const rows = teamSummary(query.data ?? [], today)
+  const total = (key: 'open' | 'overdue' | 'blocked') =>
+    query.data ? rows.reduce((sum, row) => sum + row[key], 0) : undefined
 
   return (
     <Page>
@@ -29,9 +29,9 @@ export function TeamPage() {
         title="Team"
         text="Unfinished tasks in active projects. Choose someone to see theirs."
         figures={[
-          { value: sum(rows.map((row) => row.open)), label: 'Open' },
-          { value: sum(rows.map((row) => row.overdue)), label: 'Overdue', tone: 'overdue' },
-          { value: sum(rows.map((row) => row.blocked)), label: 'Blocked', tone: 'overdue' },
+          { label: 'Open', value: total('open'), to: '/search' },
+          { label: 'Overdue', value: total('overdue'), tone: 'overdue', to: '/search?due=overdue' },
+          { label: 'Blocked', value: total('blocked'), tone: 'overdue', to: '/search?progress=blocked' },
         ]}
       />
 
@@ -70,7 +70,7 @@ export function TeamPage() {
                 >
                   {/* A band in the member's own color. */}
                   <Box sx={{ height: 56, bgcolor: member.color.hex, borderBottom: `2px solid ${member.color.edge}` }} />
-                  <Box sx={{ display: 'grid', gap: 1.5, px: 2, pb: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5, px: 2, pb: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5, mt: -3.5 }}>
                       <Box sx={{ p: '4px', borderRadius: '50%', bgcolor: COLORS.white }}>
                         <MemberAvatar id={row.id} size={56} />

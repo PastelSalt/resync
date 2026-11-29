@@ -8,6 +8,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import type { AssignedTask } from '../../shared/types.js'
 import { weekAhead } from '../lib/overview.ts'
+import { useIsPhone } from '../lib/screen.ts'
 import { SOON_DAYS } from '../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 import { Panel } from './page.tsx'
@@ -27,7 +28,7 @@ const hidden = {
 } as const
 
 /** Seven days from today, with a dot for each task due on that day. */
-function Week({ tasks, today }: { tasks: AssignedTask[]; today: string }) {
+function Week({ tasks, today, below }: { tasks: AssignedTask[]; today: string; below: boolean }) {
   return (
     <Box
       component="ul"
@@ -40,7 +41,7 @@ function Week({ tasks, today }: { tasks: AssignedTask[]; today: string }) {
         px: { xs: 1, sm: 2 },
         py: 1.5,
         listStyle: 'none',
-        borderBottom: `1px solid ${COLORS.line}`,
+        [below ? 'borderTop' : 'borderBottom']: `1px solid ${COLORS.line}`,
       }}
     >
       {weekAhead(tasks, today).map(({ date, count }, index) => {
@@ -102,6 +103,9 @@ interface TodoPanelProps {
 export function TodoPanel({ tasks, today, onOpen, onDone }: TodoPanelProps) {
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? tasks : tasks.slice(0, SHORT_LIST)
+  // Phones list the tasks first, so they show without scrolling.
+  const phone = useIsPhone()
+  const week = <Week tasks={tasks} today={today} below={phone} />
 
   return (
     <Panel
@@ -113,7 +117,7 @@ export function TodoPanel({ tasks, today, onOpen, onDone }: TodoPanelProps) {
         </Typography>
       }
     >
-      <Week tasks={tasks} today={today} />
+      {!phone && week}
       {tasks.length === 0 ? (
         <Box sx={{ display: 'grid', justifyItems: 'center', gap: 1, textAlign: 'center', px: 3, py: 5 }}>
           <DoneAllIcon sx={{ fontSize: 40, color: 'primary.main' }} />
@@ -134,6 +138,7 @@ export function TodoPanel({ tasks, today, onOpen, onDone }: TodoPanelProps) {
           </Button>
         </Box>
       )}
+      {phone && week}
     </Panel>
   )
 }

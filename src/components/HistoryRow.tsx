@@ -9,6 +9,7 @@ import { describeEntry } from '../lib/history.ts'
 import { entryTarget } from '../lib/overview.ts'
 import { useMemberLookup } from '../lib/queries.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
+import { clampLines } from './clamp.ts'
 import { MemberAvatar } from './Member.tsx'
 
 /** One history entry. It opens its task or project when there is one. */
@@ -22,7 +23,7 @@ export function HistoryRow({ entry, today, isNew }: { entry: HistoryEntry; today
     <>
       <MemberAvatar id={entry.actorId} />
       <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'block' }}>
-        <Typography component="span" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+        <Typography component="span" sx={{ ...clampLines(3), overflowWrap: 'anywhere' }}>
           <Box component="strong" sx={{ fontWeight: 600 }}>
             {member.shortName}
           </Box>{' '}
@@ -33,7 +34,7 @@ export function HistoryRow({ entry, today, isNew }: { entry: HistoryEntry; today
             key={line}
             variant="body2"
             component="span"
-            sx={{ display: 'block', color: 'text.secondary', overflowWrap: 'anywhere' }}
+            sx={{ ...clampLines(2), color: 'text.secondary', overflowWrap: 'anywhere' }}
           >
             {line}
           </Typography>

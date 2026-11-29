@@ -3,10 +3,12 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import Box from '@mui/material/Box'
 import Card from '@mui/material/Card'
 import IconButton from '@mui/material/IconButton'
+import Skeleton from '@mui/material/Skeleton'
 import Typography from '@mui/material/Typography'
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PALETTE } from '../../shared/palette.js'
+import { useIsPhone } from '../lib/screen.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 
 /** The page's column. */
@@ -56,46 +58,85 @@ function BarArt() {
 }
 
 export interface Figure {
-  value: number
+  /** Leave undefined while it is still loading. */
+  value: number | undefined
   label: string
   /** Colors the number when it needs attention and is not zero. */
   tone?: 'overdue' | 'soon'
+  /** Opens the matching list. Only numbers with this look tappable. */
+  to?: string
 }
 
-/** Large numbers separated by thin lines, without boxes of their own. */
-function Figures({ figures }: { figures: Figure[] }) {
+const figureColor = ({ value, tone }: Figure) => (tone && value ? COLORS[tone] : COLORS.selectedText)
+
+const waiting = <Skeleton width={28} sx={{ display: 'inline-block' }} />
+
+/** Large numbers separated by thin lines; on phones, one line of text. */
+function Figures({ figures, phone }: { figures: Figure[]; phone: boolean }) {
   return (
-    <Box component="dl" sx={{ display: 'flex', m: 0, width: { xs: '100%', sm: 'auto' } }}>
-      {figures.map(({ value, label, tone }) => (
-        <Box
-          key={label}
-          sx={{
-            display: 'flex',
-            flexDirection: 'column-reverse',
-            alignItems: 'center',
-            flex: { xs: 1, sm: 'none' },
-            minWidth: { sm: 92 },
-            px: 1,
-            '& + &': { borderLeft: `2px solid ${COLORS.line}` },
-          }}
-        >
-          <Box component="dt" sx={{ fontSize: SMALL_TEXT, color: 'text.secondary', textAlign: 'center' }}>
-            {label}
+    <Box
+      component="ul"
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        m: 0,
+        // Phones line the first number up with the title, which keeps all three on one line.
+        ml: phone ? -0.5 : 0,
+        p: 0,
+        listStyle: 'none',
+        '& > li + li': phone ? {} : { borderLeft: `2px solid ${COLORS.line}` },
+      }}
+    >
+      {figures.map((figure) => {
+        const { value, label, to } = figure
+        return (
+          <Box component="li" key={label} sx={{ px: phone ? 0 : 0.5 }}>
+            <Box
+              {...(to ? { component: Link, to } : {})}
+              sx={{
+                display: 'flex',
+                flexDirection: phone ? 'row' : 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                columnGap: 0.75,
+                minHeight: 44,
+                minWidth: phone ? 0 : 92,
+                px: phone ? 0.5 : 1,
+                borderRadius: RADIUS.control,
+                color: 'inherit',
+                textDecoration: 'none',
+                ...(to && {
+                  '&:hover': { bgcolor: COLORS.white },
+                  '&:focus-visible': { outline: `3px solid ${COLORS.text}`, outlineOffset: 2 },
+                }),
+              }}
+            >
+              <Box
+                component="span"
+                sx={{
+                  fontSize: phone ? '1.25rem' : { md: '2.25rem', xs: '1.75rem' },
+                  fontWeight: 600,
+                  lineHeight: 1.15,
+                  color: figureColor(figure),
+                }}
+              >
+                {value ?? waiting}
+              </Box>
+              <Box
+                component="span"
+                sx={{
+                  fontSize: SMALL_TEXT,
+                  color: 'text.secondary',
+                  textDecoration: to ? 'underline' : 'none',
+                  textUnderlineOffset: 3,
+                }}
+              >
+                {phone ? label.toLowerCase() : label}
+              </Box>
+            </Box>
           </Box>
-          <Box
-            component="dd"
-            sx={{
-              m: 0,
-              fontSize: { xs: '1.75rem', md: '2.25rem' },
-              fontWeight: 600,
-              lineHeight: 1.15,
-              color: tone && value > 0 ? COLORS[tone] : COLORS.selectedText,
-            }}
-          >
-            {value}
-          </Box>
-        </Box>
-      ))}
+        )
+      })}
     </Box>
   )
 }
@@ -107,40 +148,58 @@ interface BannerProps {
   /** Where the back arrow leads, for pages reached from another. */
   back?: { to: string; label: string }
   actions?: ReactNode
+  /**
+   * The one button phones show beside the title, in place of the other actions
+   * and the line of text, so that the page's content starts higher.
+   */
+  phoneAction?: ReactNode
   /** Numbers on the right. Without them, a small drawing of chart bars. */
   figures?: Figure[]
   /** Extra content across the full width, such as search fields. */
   children?: ReactNode
 }
 
-export function Banner({ title, text, back, actions, figures, children }: BannerProps) {
+export function Banner({ title, text, back, actions, phoneAction, figures, children }: BannerProps) {
+  const phone = useIsPhone()
+  const short = phone && phoneAction !== undefined
+
   return (
     <Card
       component="header"
       sx={{
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr)',
-        gap: 2,
+        gap: { xs: 1.5, sm: 2 },
         p: { xs: 2, sm: 3 },
+        ...(short && { gap: 0.5, py: 1.5 }),
         background: `linear-gradient(115deg, ${COLORS.selected} 0%, ${COLORS.soft} 45%, ${COLORS.white} 100%)`,
       }}
     >
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, flex: '1 1 260px', minWidth: 0 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: short ? 0.5 : 2 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: short ? 'center' : 'flex-start',
+            gap: 1,
+            flex: short ? '1 1 100%' : '1 1 260px',
+            minWidth: 0,
+          }}
+        >
           {back && (
             <IconButton component={Link} to={back.to} aria-label={back.label} sx={{ ml: -1 }}>
               <ArrowBackIcon />
             </IconButton>
           )}
-          <Box sx={{ minWidth: 0 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="h1" sx={{ fontSize: { md: '2.125rem' }, overflowWrap: 'anywhere' }}>
               {title}
             </Typography>
-            {text && <Typography sx={{ color: 'text.secondary', mt: 0.5 }}>{text}</Typography>}
-            {actions && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>{actions}</Box>}
+            {!short && text && <Typography sx={{ color: 'text.secondary', mt: 0.5 }}>{text}</Typography>}
+            {!short && actions && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>{actions}</Box>}
           </Box>
+          {short && phoneAction}
         </Box>
-        {figures ? <Figures figures={figures} /> : <BarArt />}
+        {figures ? <Figures figures={figures} phone={phone} /> : <BarArt />}
       </Box>
       {children}
     </Card>

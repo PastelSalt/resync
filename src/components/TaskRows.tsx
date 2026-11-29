@@ -12,6 +12,7 @@ import { useMemberLookup } from '../lib/queries.ts'
 import { useIsPhone } from '../lib/screen.ts'
 import { dueLine, dueState } from '../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
+import { clampLines, oneLine } from './clamp.ts'
 import { ProgressTag } from './ProgressTag.tsx'
 import { StatusMenu } from './StatusMenu.tsx'
 
@@ -26,8 +27,9 @@ interface TaskRowsProps<T extends Row> {
   /** Name the project on each row. */
   showProject?: boolean
   onOpen: (task: T) => void
-  onToggleDone: (task: T) => void
-  /** Given where progress can be picked from a dropdown on each row. */
+  /** Gives each row a checkbox. */
+  onToggleDone?: (task: T) => void
+  /** Gives each row a progress dropdown instead. */
   onStatus?: (task: T, status: Progress) => void
 }
 
@@ -77,23 +79,26 @@ export function TaskRows<T extends Row>({
           <Box
             component="li"
             key={task.id}
+            data-task-row={task.id}
             sx={{
               display: 'flex',
               alignItems: 'center',
               gap: 0.5,
-              pl: 0.5,
+              pl: onToggleDone ? 0.5 : 1,
               pr: 1.5,
               py: 0.5,
               '& + &': { borderTop: `1px solid ${COLORS.line}` },
             }}
           >
-            <Checkbox
-              checked={done}
-              disabled={archived}
-              onChange={() => onToggleDone(task)}
-              slotProps={{ input: { 'aria-label': `Done: ${task.title}` } }}
-              sx={{ width: 48, height: 48 }}
-            />
+            {onToggleDone && (
+              <Checkbox
+                checked={done}
+                disabled={archived}
+                onChange={() => onToggleDone(task)}
+                slotProps={{ input: { 'aria-label': `Done: ${task.title}` } }}
+                sx={{ width: 48, height: 48 }}
+              />
+            )}
             <ButtonBase
               onClick={() => onOpen(task)}
               sx={{
@@ -107,10 +112,20 @@ export function TaskRows<T extends Row>({
                 '&:hover': { bgcolor: COLORS.soft },
               }}
             >
-              <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'grid', gap: 0.25 }}>
+              <Box
+                component="span"
+                // The column may not grow past the row, so long names end in "…".
+                sx={{ flex: 1, minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.25 }}
+              >
                 <Box
                   component="span"
-                  sx={{ fontWeight: 500, overflowWrap: 'anywhere', color: done ? 'text.secondary' : 'text.primary' }}
+                  title={task.title}
+                  sx={{
+                    ...clampLines(2),
+                    fontWeight: 500,
+                    overflowWrap: 'anywhere',
+                    color: done ? 'text.secondary' : 'text.primary',
+                  }}
                 >
                   {task.title}
                 </Box>
@@ -135,7 +150,7 @@ export function TaskRows<T extends Row>({
                     </Box>
                   )}
                   {showProject && (
-                    <Box component="span" sx={{ overflowWrap: 'anywhere' }}>
+                    <Box component="span" sx={oneLine}>
                       {task.projectName}
                       {task.milestoneName && ` › ${task.milestoneName}`}
                     </Box>

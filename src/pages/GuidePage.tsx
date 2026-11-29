@@ -57,9 +57,9 @@ const PARTS: Part[] = [
     icon: <HomeIcon />,
     to: '/',
     steps: [
-      'The banner counts what you still have to do, what is overdue and what is due soon.',
+      'The banner counts what you still have to do, what is overdue and what is due soon. Tap a number to see those tasks.',
       'Your to-do marks the next seven days, then lists your unfinished tasks, soonest first.',
-      'Announcements and project progress sit beside it, or above and below it on a phone.',
+      'Announcements and project progress sit beside it. On a phone, tap the announcement line to read it or to post one.',
       'Tick a task when it is done, or tap it to see and edit it.',
       'Add task asks which project it belongs to.',
     ],
@@ -91,7 +91,7 @@ const PARTS: Part[] = [
     icon: <FlagIcon />,
     steps: [
       'A milestone is a long-term goal with a due date. Tasks sit under it.',
-      'Choose Add milestone in a project (inside the ⋮ menu on a phone).',
+      'Choose Add milestone in a project (inside the ⋮ menu on a phone). On a phone, the ⓘ button shows a project’s dates.',
       'Use the milestone’s ⋮ menu to add a task under it, or pick the Milestone in a task.',
       'Its progress counts itself. Finished milestones fold away.',
       'Deleting a milestone keeps its tasks.',
@@ -115,7 +115,7 @@ const PARTS: Part[] = [
     steps: [
       'Team shows how many tasks each person has open, overdue or blocked.',
       'Tap a person to see their tasks.',
-      'Search finds tasks by title, notes, project or milestone, and filters by person and progress.',
+      'Search finds tasks by title, notes, project or milestone, and filters by person, progress and due date.',
     ],
   },
   {

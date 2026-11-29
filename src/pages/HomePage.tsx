@@ -9,15 +9,19 @@ import { useNavigate } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { AssignedTask } from '../../shared/types.js'
 import { AnnouncementDialog } from '../components/AnnouncementDialog.tsx'
+import { ProjectDialog, TaskDialog } from '../components/forms.tsx'
 import { HomeAnnouncements } from '../components/HomeAnnouncements.tsx'
-import { Banner, Page } from '../components/page.tsx'
+import { Banner, Page, type Figure } from '../components/page.tsx'
 import { ProjectsPanel } from '../components/ProjectsPanel.tsx'
 import { ErrorState, Loading } from '../components/States.tsx'
-import { TaskDialog } from '../components/TaskDialog.tsx'
 import { TodoPanel } from '../components/TodoPanel.tsx'
 import { useActions } from '../components/useActions.ts'
+import { useConfirm } from '../components/useConfirm.ts'
+import { WelcomePanel } from '../components/WelcomePanel.tsx'
 import { todayString } from '../lib/dates.ts'
 import { useAnnouncements, useMemberLookup, useProjects, useTasks } from '../lib/queries.ts'
+import { needsProjectQuestion } from '../lib/questions.ts'
+import { useIsPhone } from '../lib/screen.ts'
 import { attentionText, dueState } from '../lib/status.ts'
 
 export function HomePage({ memberId }: { memberId: MemberId }) {
@@ -31,20 +35,39 @@ function Home({ memberId }: { memberId: MemberId }) {
   const projects = useProjects('active')
   const news = useAnnouncements('active')
   const actions = useActions()
+  const ask = useConfirm()
+  const phone = useIsPhone()
   const navigate = useNavigate()
   const [editing, setEditing] = useState<{ task?: AssignedTask } | null>(null)
   const [announcing, setAnnouncing] = useState(false)
+  const [addingProject, setAddingProject] = useState(false)
   const today = todayString()
 
   const tasks = (query.data ?? []).filter((task) => task.assigneeId === memberId && task.status !== 'done')
   const count = (state: 'overdue' | 'soon') => tasks.filter((task) => dueState(task, today) === state).length
-  const hasNews = news.isError || (news.data?.length ?? 0) > 0
+  /** No project to put a task in yet. */
+  const starting = projects.data?.length === 0
+  // Phones always have the announcements line, which carries the Announce button.
+  const hasNews = phone || news.isError || (news.data?.length ?? 0) > 0
+  const announce = () => setAnnouncing(true)
 
-  function addTask() {
-    // A task belongs to a project, so without one the first step is to make it.
-    if (projects.data?.length === 0) navigate('/projects')
-    else setEditing({})
+  async function addTask() {
+    if (!starting) setEditing({})
+    else if (await ask(needsProjectQuestion)) setAddingProject(true)
   }
+
+  const figure = (label: string, value: number, due?: 'overdue' | 'soon'): Figure => ({
+    label,
+    value: query.data ? value : undefined,
+    tone: due,
+    to: `/search?person=me${due ? `&due=${due}` : ''}`,
+  })
+
+  const addButton = (
+    <Button variant="contained" startIcon={<AddIcon />} onClick={() => void addTask()}>
+      Add task
+    </Button>
+  )
 
   return (
     <Page>
@@ -53,24 +76,27 @@ function Home({ memberId }: { memberId: MemberId }) {
         text={
           <>
             {dayjs(today).format('dddd, MMMM D')}
-            {query.data && ` · ${attentionText(tasks, today)}`}
+            {query.data && !starting && ` · ${attentionText(tasks, today)}`}
           </>
         }
         actions={
           <>
-            <Button variant="outlined" startIcon={<CampaignIcon />} onClick={() => setAnnouncing(true)}>
+            <Button variant="outlined" startIcon={<CampaignIcon />} onClick={announce}>
               Announce
             </Button>
-            <Button variant="contained" startIcon={<AddIcon />} onClick={addTask}>
-              Add task
-            </Button>
+            {addButton}
           </>
         }
-        figures={[
-          { value: tasks.length, label: 'To do' },
-          { value: count('overdue'), label: 'Overdue', tone: 'overdue' },
-          { value: count('soon'), label: 'Due soon', tone: 'soon' },
-        ]}
+        phoneAction={addButton}
+        figures={
+          starting
+            ? undefined
+            : [
+                figure('To do', tasks.length),
+                figure('Overdue', count('overdue'), 'overdue'),
+                figure('Due soon', count('soon'), 'soon'),
+              ]
+        }
       />
 
       {/* On phones: announcements, to-do, projects. On desktop the to-do sits on the left. */}
@@ -81,19 +107,27 @@ function Home({ memberId }: { memberId: MemberId }) {
           gap: { xs: 2, md: 3 },
           gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 3fr) minmax(0, 2fr)' },
           gridTemplateAreas: {
-            xs: hasNews ? '"news" "todo" "projects"' : '"todo" "projects"',
-            md: hasNews ? '"todo news" "todo projects"' : '"todo projects"',
+            xs: [hasNews && '"news"', '"todo"', !starting && '"projects"'].filter(Boolean).join(' '),
+            md: starting
+              ? hasNews
+                ? '"todo news"'
+                : '"todo todo"'
+              : hasNews
+                ? '"todo news" "todo projects"'
+                : '"todo projects"',
           },
-          gridTemplateRows: { md: hasNews ? 'auto 1fr' : 'auto' },
+          gridTemplateRows: { md: hasNews && !starting ? 'auto 1fr' : 'auto' },
         }}
       >
         {hasNews && (
           <Box sx={{ gridArea: 'news' }}>
-            <HomeAnnouncements />
+            <HomeAnnouncements onAnnounce={announce} />
           </Box>
         )}
         <Box sx={{ gridArea: 'todo' }}>
-          {query.isPending ? (
+          {starting ? (
+            <WelcomePanel onAddProject={() => setAddingProject(true)} />
+          ) : query.isPending ? (
             <Loading rows={1} height={320} />
           ) : query.isError ? (
             <ErrorState error={query.error} onRetry={() => void query.refetch()} />
@@ -106,10 +140,16 @@ function Home({ memberId }: { memberId: MemberId }) {
             />
           )}
         </Box>
-        <ProjectsPanel today={today} sx={{ gridArea: 'projects' }} />
+        {!starting && <ProjectsPanel today={today} sx={{ gridArea: 'projects' }} />}
       </Box>
 
       {announcing && <AnnouncementDialog onClose={() => setAnnouncing(false)} />}
+      {addingProject && (
+        <ProjectDialog
+          onClose={() => setAddingProject(false)}
+          onSaved={(project) => navigate(`/projects/${project.id}`)}
+        />
+      )}
 
       {editing && (
         <TaskDialog

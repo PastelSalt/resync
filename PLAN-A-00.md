@@ -71,7 +71,7 @@ Each screen does **one job**.
 | Team | `/team` | How each member is doing |
 | More | `/more` | Account, tutorial, color, trash, backup, add to home screen |
 | Tutorial | `/guide` | How to use each part |
-| Search | `/search` | Find tasks by words, person or progress |
+| Search | `/search` | Find tasks by words, person, progress or due date |
 | History | `/history` | What changed, by whom, when |
 | Trash | `/trash` | Restore or permanently delete |
 
@@ -100,15 +100,17 @@ A **sidebar** on the left, in the style of chat apps:
 ```
 
 - On desktop it is always there and can be folded to a narrow strip of icons. It starts folded on small laptops, and the device remembers the choice.
+- Below 1200 px a project page folds it to give the chart room. Opening it there lasts until you leave that page, and the saved choice stays.
 - On phones and tablets a menu button in a slim top bar opens it. A dot on the button shows there is new history.
 - **More** lives in the account menu at the bottom, with **Tutorial** and **Sign out**.
-- **Your projects** lists up to 8 active projects.
+- **Your projects** lists up to 8 active projects, then **All projects** when there are more.
 
 ### Page layout
 
 Pages use the width of the screen instead of a narrow column at the top.
 
 - Each main page opens with a **banner**: a soft green panel with the title, one line of context, the main buttons and a few large numbers.
+- An underlined number opens the matching list. While loading, a placeholder stands where the number goes.
 - Below it, content sits in **panels**, side by side on desktop and stacked on phones. A panel has its own heading.
 - Each screen still does one job. The banner and side panels only summarize or filter it.
 
@@ -147,10 +149,14 @@ Group announcements and what **you** need to do next.
 +-----------------------------------------+ +-------------------------+
 ```
 
-- The banner counts your unfinished, overdue and due-soon tasks.
+- The banner counts your unfinished, overdue and due-soon tasks. Each number opens those tasks in Search.
 - The week strip marks the days on which your tasks are due.
 - **Projects** shows how far along each active project is.
-- On phones the order is banner, announcements, to-do, projects.
+- On phones the order is banner, announcements, to-do, projects, so the first task shows without scrolling:
+  - The banner is the greeting, **Add task** beside it, and the counts on one line.
+  - Announcements are one line with the newest title, which opens, and **See all**. **Announce** is inside it, or on the line when there are none.
+  - The week strip sits under the list.
+- With no projects, Home shows a welcome panel with the first steps, **Add a project** and **Open tutorial**. **Add task** explains that a project comes first and offers to add one.
 
 - Lists unfinished tasks assigned to the name chosen on the device, from all active projects, soonest deadline first.
 - Each row shows the title, project and due date. The date turns amber when due soon and red when overdue.
@@ -195,9 +201,9 @@ Desktop:
 | [Everyone v]                                   [Today] [ Day | Week ]|
 |----------------------------------------------------------------------|
 | Task                 Due       | Dec 1   2   3   4   5   6   7   8   |
-| [ ] (K) Wireframes   ! Dec 3   | (=========)     :                   |
-| [ ] (Y) Database     Tomorrow  |         (=======:===)               |
-| [ ] (C) Gantt UI     Dec 8     |                 :   (===========)   |
+| (K) Wireframes  [v]  ! Dec 3   | (=========)     :                   |
+| (Y) Database    [v]  Tomorrow  |         (=======:===)               |
+| (C) Gantt UI    [v]  Dec 8     |                 :   (===========)   |
 |----------------------------------------------------------------------|
 |                          [ Show 2 done tasks ]                       |
 +----------------------------------------------------------------------+
@@ -207,13 +213,13 @@ Phone: the same card, with two tabs, **Tasks** and **Chart**.
 
 ```
 +------------------------+    +------------------------+
-| <- Project name      : |    | <- Project name      : |
+| <- Project name  (i) : |    | <- Project name  (i) : |
 | 2 of 8 done  2 overdue |    | 2 of 8 done  2 overdue |
 | [ Tasks ]   Chart      |    |   Tasks    [ Chart ]   |
 | [Everyone v]           |    | [P] [Day|Wk] [T] [+]   |
-| [ ] Wireframes         |    |           3  4  5  6   |
+| Wireframes         [v] |    |           3  4  5  6   |
 |     Kyle  Overdue      |    | Wirefr.  ===)  :       |
-| [ ] Database           |    | Database (=====:==)    |
+| Database           [v] |    | Database (=====:==)    |
 |     Yhvhan  Tomorrow   |    |                :       |
 | [ Show 2 done tasks ]  |    | [ Show 2 done tasks ]  |
 |          [+ Add task]  |    |                        |
@@ -222,6 +228,8 @@ Phone: the same card, with two tabs, **Tasks** and **Chart**.
 ```
 
 - The header counts finished tasks and names only what needs attention: overdue, blocked and due soon.
+- On phones the header is the name and those counts. **Details** (the (i) button, with a dot when there is a warning) shows the warnings, description, target date and next milestone.
+- A long description shows two lines and **Read more**.
 - **Done tasks are tucked away** under a button at the bottom, in the list and the chart. When everything shown is done, they appear without asking.
 - The **person filter** shows everyone, only you, or one member. The device remembers it, and a message appears if that person has no tasks in the project.
 - Filters sit on the left; view controls (**Today**, **Day / Week**) on the right.
@@ -267,6 +275,7 @@ Yesterday
 - Links open in a new tab.
 - Tasks are sorted by start date, then deadline.
 - A task opened anywhere names its project.
+- In lists a title shows up to two lines, and in panels one, ending in "…". The task itself shows all of it.
 
 ### Progress
 
@@ -274,7 +283,8 @@ Yesterday
 
 - On a project, each task has a **progress dropdown** in the chart’s task column and in its task list. Picking another value asks first.
 - Also changed in the task form. Home and Search show progress only once a task is started and not yet done.
-- Ticking a task sets it to Done; unticking sets it to In progress.
+- Home and Search rows have a checkbox: ticking sets the task to Done, unticking sets it to In progress. Project rows have only the dropdown.
+- After a change, keyboard focus stays on the task, or moves to the next one if it left the list.
 - Choosing **Blocked** asks for an update saying why, right below.
 
 ### Updates
@@ -306,12 +316,12 @@ The list and the chart group tasks the same way. On the chart:
 | Task                       Due      | Nov 30  1   2   3   4   5   6   7 |
 | > (check) Planning    3/3  Nov 25   |                                   |
 | v (flag)  Design      1/3  Dec 5    | [####-------------]<>             |
-|     [ ] (K) Wireframes     Dec 3    | (=============)                   |
-|     [ ] (Y) Database       Dec 5    |         (=============)           |
+|     (K) Wireframes         Dec 3    | (=============)                   |
+|     (Y) Database           Dec 5    |         (=============)           |
 | v (flag)  Build       0/1  Dec 15   |                 [-----------------|
-|     [ ] (C) Gantt UI       Dec 12   |                     (=============|
+|     (C) Gantt UI           Dec 12   |                     (=============|
 | v No milestone                      |                                   |
-|     [ ] (B) Poster         Dec 20   |                                   |
+|     (B) Poster             Dec 20   |                                   |
 ```
 
 - A **milestone row** shows its name, finished tasks out of all, and due date. Tapping the arrow opens or folds it.
@@ -357,6 +367,7 @@ Short messages for the whole group, shown at the top of Home.
 - Its menu offers **Edit**, **Archive** and **Delete**. Anyone can use them.
 - Newest first. Home shows 3, with **Show all** for the rest. Long details open with **Read more**.
 - With no active announcements, Home shows only the button.
+- A long title shows two lines and long details three, with **Read more**.
 - **Archive** takes it off Home and keeps it under **Archived**. An archived announcement can be unarchived or deleted, not edited.
 - **Delete** moves it to the trash, with **Undo**.
 - **See all** and **More** open the Announcements page.
@@ -365,8 +376,8 @@ Short messages for the whole group, shown at the top of Home.
 ## Search
 
 - Finds tasks in active projects by words in the title, notes, project or milestone.
-- Filters by person and by progress; unfinished tasks show first by default.
-- Results show project, person, progress and deadline, soonest first.
+- Filters by person, progress and due date (any time, overdue or due soon); unfinished tasks show by default.
+- Results show project, person, progress and deadline, soonest first, 30 at a time with **Show more**.
 
 ## Gantt chart
 
@@ -375,7 +386,8 @@ The only chart view of the schedule.
 - One row per task, bar from start date to deadline, in the responsible person's color.
 - Dashed **today** line and a **Today** button that scrolls to it.
 - **Done:** faded bar with a check mark.
-- Progress is picked in the task column, not shown beside the bar. Narrower desktops show it as an icon.
+- Progress is picked in the task column, not shown beside the bar.
+- On desktop the dates always get room, so the task column follows the space the chart really has: progress in words, then an icon with an arrow, then title and person only. At the narrowest, such as 900 px with the sidebar open, change progress by opening the task or folding the sidebar.
 - A project's target date shows as a flagged line.
 - The name on a bar stays visible when the bar starts off screen.
 - **Due soon** (not done, deadline today or within 2 days): amber bar outline, with a clock icon and "Today", "Tomorrow" or "In 2 days" in the task column.

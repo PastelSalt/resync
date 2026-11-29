@@ -1,16 +1,22 @@
 // The top of the project card: what the project is and how it is going.
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import FlagIcon from '@mui/icons-material/FlagRounded'
+import InfoIcon from '@mui/icons-material/InfoOutlined'
+import Alert from '@mui/material/Alert'
+import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
+import Collapse from '@mui/material/Collapse'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { ProjectDetail } from '../../shared/types.js'
 import { formatDay } from '../lib/dates.ts'
 import { nextMilestone } from '../lib/milestones.ts'
 import { dueLine, dueState, summarize, targetInfo, targetText } from '../lib/status.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
+import { clampLines, useClipped } from './clamp.ts'
 import { ProjectCounts } from './ProjectCounts.tsx'
 
 interface ProjectHeaderProps {
@@ -18,9 +24,36 @@ interface ProjectHeaderProps {
   today: string
   /** Buttons shown at the top right, such as Add task and the menu. */
   actions: ReactNode
+  /** A short header: the description and dates wait behind a Details button. */
+  phone: boolean
+  /** Date problems, shown inside Details on phones. */
+  warnings: string[]
 }
 
-export function ProjectHeader({ project, today, actions }: ProjectHeaderProps) {
+/** The description, cut to two lines until asked for. */
+function Description({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  const [ref, clipped] = useClipped(text)
+  return (
+    <Box sx={{ display: 'grid', justifyItems: 'start', gap: 0.5 }}>
+      <Typography
+        ref={ref}
+        variant="body2"
+        sx={{ color: 'text.secondary', overflowWrap: 'anywhere', ...(!open && clampLines(2)) }}
+      >
+        {text}
+      </Typography>
+      {(clipped || open) && (
+        <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? 'Show less' : 'Read more'}
+        </Button>
+      )}
+    </Box>
+  )
+}
+
+export function ProjectHeader({ project, today, actions, phone, warnings }: ProjectHeaderProps) {
+  const [details, setDetails] = useState(false)
   const archived = Boolean(project.archivedAt)
   const summary = summarize(project.tasks, today, archived)
   const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
@@ -28,6 +61,50 @@ export function ProjectHeader({ project, today, actions }: ProjectHeaderProps) {
   const next = archived ? undefined : nextMilestone(project.milestones, project.tasks, today)
   const nextDue = next ? { deadline: next.dueDate, status: 'todo' as const } : null
   const urgency = nextDue ? dueState(nextDue, today) : null
+
+  const targetLine = project.targetDate && (
+    <Box
+      component="span"
+      sx={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 0.5,
+        fontWeight: 600,
+        color: target?.passed ? 'error.main' : 'text.primary',
+      }}
+    >
+      <FlagIcon aria-hidden sx={{ fontSize: 18 }} />
+      Target {formatDay(project.targetDate, today)}
+      {target && unfinished && `, ${targetText(target.daysLeft).toLowerCase()}`}
+    </Box>
+  )
+  const counts = (
+    <>
+      <Box component="span" sx={{ color: 'text.secondary' }}>
+        {summary.total === 0 ? 'No tasks yet' : `${summary.done} of ${summary.total} done`}
+      </Box>
+      <ProjectCounts overdue={summary.overdue} blocked={summary.blocked} soon={summary.soon} />
+    </>
+  )
+  const nextLine = next && nextDue && (
+    <Box
+      component="span"
+      sx={{
+        overflowWrap: 'anywhere',
+        color: urgency === 'overdue' ? COLORS.overdue : urgency === 'soon' ? COLORS.soon : 'text.primary',
+      }}
+    >
+      Next milestone: <strong>{next.name}</strong> · {dueLine(nextDue, today)}
+    </Box>
+  )
+  const line = {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 2,
+    rowGap: 0.25,
+    fontSize: SMALL_TEXT,
+  } as const
 
   return (
     <Box
@@ -37,10 +114,10 @@ export function ProjectHeader({ project, today, actions }: ProjectHeaderProps) {
         // On phones the details use the full width under the title.
         gridTemplateAreas: { xs: '"back title actions" "details details details"', sm: '"back title actions" ". details details"' },
         alignItems: 'center',
-        columnGap: 1,
+        columnGap: { xs: 0.5, sm: 1 },
         px: { xs: 1, sm: 1.5 },
-        pt: 1.5,
-        pb: 2,
+        pt: { xs: 0.75, sm: 1.5 },
+        pb: { xs: 1, sm: 2 },
       }}
     >
       <IconButton
@@ -51,54 +128,57 @@ export function ProjectHeader({ project, today, actions }: ProjectHeaderProps) {
       >
         <ArrowBackIcon />
       </IconButton>
-      <Typography variant="h1" sx={{ gridArea: 'title', overflowWrap: 'anywhere' }}>
+      <Typography
+        variant="h1"
+        title={project.name}
+        sx={{ gridArea: 'title', overflowWrap: 'anywhere', ...(phone && { fontSize: '1.25rem', ...clampLines(2) }) }}
+      >
         {project.name}
       </Typography>
-      <Box sx={{ gridArea: 'actions', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      <Box sx={{ gridArea: 'actions', display: 'flex', alignItems: 'center', gap: { xs: 0, sm: 0.5 } }}>
+        {phone && (
+          <IconButton
+            aria-label={warnings.length > 0 ? 'Project details, with date warnings' : 'Project details'}
+            aria-expanded={details}
+            onClick={() => setDetails(!details)}
+          >
+            <Badge variant="dot" color="warning" invisible={warnings.length === 0}>
+              <InfoIcon />
+            </Badge>
+          </IconButton>
+        )}
         {actions}
       </Box>
-      <Box sx={{ gridArea: 'details', display: 'grid', gap: 0.5, px: { xs: 1, sm: 0 } }}>
-        {project.description && (
-          <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
-            {project.description}
-          </Typography>
-        )}
-        <Box
-          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 0.25, fontSize: SMALL_TEXT }}
-        >
-          {project.targetDate && (
-            <Box
-              component="span"
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 0.5,
-                fontWeight: 600,
-                color: target?.passed ? 'error.main' : 'text.primary',
-              }}
-            >
-              <FlagIcon aria-hidden sx={{ fontSize: 18 }} />
-              Target {formatDay(project.targetDate, today)}
-              {target && unfinished && `, ${targetText(target.daysLeft).toLowerCase()}`}
+      {phone ? (
+        <Box sx={{ gridArea: 'details', px: 1 }}>
+          <Box sx={{ ...line, columnGap: 1.5 }}>{counts}</Box>
+          <Collapse in={details} unmountOnExit>
+            <Box sx={{ display: 'grid', gap: 1, pt: 1 }}>
+              {warnings.length > 0 && (
+                <Alert severity={target?.passed ? 'error' : 'warning'}>{warnings.join(' ')}</Alert>
+              )}
+              {project.description && (
+                <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
+                  {project.description}
+                </Typography>
+              )}
+              <Box sx={line}>
+                {targetLine}
+                {nextLine}
+              </Box>
             </Box>
-          )}
-          <Box component="span" sx={{ color: 'text.secondary' }}>
-            {summary.total === 0 ? 'No tasks yet' : `${summary.done} of ${summary.total} done`}
-          </Box>
-          <ProjectCounts overdue={summary.overdue} blocked={summary.blocked} soon={summary.soon} />
-          {next && nextDue && (
-            <Box
-              component="span"
-              sx={{
-                overflowWrap: 'anywhere',
-                color: urgency === 'overdue' ? COLORS.overdue : urgency === 'soon' ? COLORS.soon : 'text.primary',
-              }}
-            >
-              Next milestone: <strong>{next.name}</strong> · {dueLine(nextDue, today)}
-            </Box>
-          )}
+          </Collapse>
         </Box>
-      </Box>
+      ) : (
+        <Box sx={{ gridArea: 'details', display: 'grid', gap: 0.5 }}>
+          {project.description && <Description text={project.description} />}
+          <Box sx={line}>
+            {targetLine}
+            {counts}
+            {nextLine}
+          </Box>
+        </Box>
+      )}
     </Box>
   )
 }

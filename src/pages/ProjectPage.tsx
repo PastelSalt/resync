@@ -20,13 +20,12 @@ import type { Progress } from '../../shared/progress.js'
 import type { Milestone, Task } from '../../shared/types.js'
 import { AddButton } from '../components/AddButton.tsx'
 import { GanttChart, type GanttHandle } from '../components/gantt/GanttChart.tsx'
-import { MilestoneDialog } from '../components/MilestoneDialog.tsx'
+import { MilestoneDialog, TaskDialog } from '../components/forms.tsx'
 import { MilestoneList } from '../components/MilestoneList.tsx'
 import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
 import { ProjectHeader } from '../components/ProjectHeader.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
-import { TaskDialog } from '../components/TaskDialog.tsx'
 import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
 import { ApiError } from '../lib/api/errors.ts'
@@ -42,7 +41,7 @@ import {
 } from '../lib/milestones.ts'
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
-import { useIsDesktop, useIsNarrowDesktop, useIsPhone } from '../lib/screen.ts'
+import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
 import { splitDone, targetInfo } from '../lib/status.ts'
 import { COLORS } from '../theme/colors.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
@@ -62,7 +61,6 @@ export function ProjectPage({ memberId }: { memberId: MemberId }) {
 function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const query = useProject(id)
   const desktop = useIsDesktop()
-  const narrow = useIsNarrowDesktop()
   const phone = useIsPhone()
   const navigate = useNavigate()
   const actions = useActions()
@@ -199,9 +197,10 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
-        gap: { xs: 0.75, sm: 1 },
-        p: { xs: 1, sm: 1.5 },
-        '& .MuiToggleButton-root, & .MuiButton-root': { px: { xs: 1.25, sm: 2 } },
+        gap: { xs: 0.5, sm: 1 },
+        p: { xs: 0.75, sm: 1.5 },
+        // Tight enough on phones for one line at 320 px.
+        '& .MuiToggleButton-root, & .MuiButton-root': { px: { xs: 1, sm: 2 } },
       }}
     >
       {/* Left: what is shown. Right: how it is shown. */}
@@ -273,7 +272,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         </Alert>
       )}
 
-      {warnings.length > 0 && (
+      {/* Phones keep these inside the header's Details. */}
+      {!phone && warnings.length > 0 && (
         <Alert severity={target?.passed ? 'error' : 'warning'}>{warnings.join(' ')}</Alert>
       )}
 
@@ -313,6 +313,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         <ProjectHeader
           project={project}
           today={today}
+          phone={phone}
+          warnings={warnings}
           actions={
             <>
               {!archived && !phone && (
@@ -333,7 +335,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         {hasContent && (
           <>
             {!desktop && (
-              <Box sx={{ ...divided, p: { xs: 1, sm: 1.5 } }}>
+              <Box sx={{ ...divided, p: { xs: 0.75, sm: 1.5 } }}>
                 <Tabs
                   value={tab}
                   onChange={(_event, next: 'tasks' | 'chart') => setParam('view', next === 'chart' ? next : null)}
@@ -362,7 +364,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     archived={archived}
                     zoom={zoom}
                     targetDate={project.targetDate}
-                    layout={desktop ? (narrow ? 'compact' : 'full') : phone ? 'phone' : 'tablet'}
+                    device={desktop ? 'desktop' : phone ? 'phone' : 'tablet'}
                     onOpen={openTask}
                     onStatus={changeStatus}
                     onDates={actions.setDates}
@@ -375,7 +377,6 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     actions={milestoneActions}
                     onToggle={toggleGroup}
                     onOpen={openTask}
-                    onToggleDone={(task) => changeStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
                     onStatus={changeStatus}
                   />
                 ) : (
@@ -386,7 +387,6 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     showPerson
                     onStatus={changeStatus}
                     onOpen={openTask}
-                    onToggleDone={(task) => changeStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
                   />
                 )}
               </Box>

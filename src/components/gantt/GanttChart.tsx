@@ -31,7 +31,7 @@ import type { MilestoneActions } from '../MilestoneMenu.tsx'
 import { GanttBar } from './GanttBar.tsx'
 import { MilestoneRow } from './MilestoneRow.tsx'
 import { NameCell, NameHeader } from './NameCell.tsx'
-import { HEADER_HEIGHT, isWide, NAME_WIDTH, ROW_HEIGHT, type GanttLayout } from './sizes.ts'
+import { chartColumns, HEADER_HEIGHT, ROW_HEIGHT, type Device } from './sizes.ts'
 
 export interface GanttHandle {
   scrollToToday: () => void
@@ -48,7 +48,7 @@ interface GanttChartProps {
   today: string
   archived: boolean
   zoom: Zoom
-  layout: GanttLayout
+  device: Device
   /** When the whole project is due, drawn as a flagged line. */
   targetDate: string | null
   onOpen: (task: Task) => void
@@ -75,7 +75,7 @@ export function GanttChart({
   today,
   archived,
   zoom,
-  layout,
+  device,
   targetDate,
   onOpen,
   onStatus,
@@ -98,7 +98,9 @@ export function GanttChart({
   const range = ganttRange([...shown, ...spans], today, zoom, targetDate)
   const dates = rangeDates(range)
   const dayWidth = DAY_WIDTH[zoom]
-  const nameWidth = NAME_WIDTH[layout]
+  // The room the chart has, measured. The window is only a first guess.
+  const [room, setRoom] = useState(() => window.innerWidth - 300)
+  const { layout, nameWidth } = chartColumns(device, room)
   const timelineWidth = range.days * dayWidth
   const todayAt = todayOffset(range.start, today, dayWidth)
   const opening = openingDate([...shown, ...spans.filter((span) => !span.finished)], today)
@@ -108,6 +110,17 @@ export function GanttChart({
   const weekWidth = dayWidth * 7
   // The line sits at the end of the target day.
   const targetAt = targetDate ? (daysBetween(range.start, targetDate) + 1) * dayWidth : null
+
+  useLayoutEffect(() => {
+    const element = scroller.current
+    if (!element) return
+    const measure = () => setRoom(element.clientWidth)
+    // Once before the first paint, then on every change of size.
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   // The chart goes to its opening date when first shown, on a new zoom or screen
   // size, and when other tasks are shown. A change of dates leaves the view where
@@ -167,6 +180,7 @@ export function GanttChart({
       <NameCell
         task={task}
         layout={layout}
+        nameWidth={nameWidth}
         today={today}
         archived={archived}
         indent={indent}
@@ -182,7 +196,7 @@ export function GanttChart({
           dayWidth={dayWidth}
           nameWidth={nameWidth}
           scroller={scroller}
-          draggable={isWide(layout)}
+          draggable={device === 'desktop'}
           onOpen={onOpen}
           onDrop={drop}
         />
@@ -207,7 +221,7 @@ export function GanttChart({
         overflow: 'auto',
         isolation: 'isolate',
         maxHeight: {
-          xs: 'max(320px, calc(100dvh - 360px))',
+          xs: 'max(320px, calc(100dvh - 290px))',
           sm: 'max(320px, calc(100dvh - 360px))',
           md: 'max(320px, calc(100dvh - 308px))',
         },
@@ -232,7 +246,7 @@ export function GanttChart({
             borderBottom: BORDER.card,
           }}
         >
-          <NameHeader layout={layout} />
+          <NameHeader layout={layout} nameWidth={nameWidth} />
           <Box aria-hidden sx={{ width: timelineWidth, flexShrink: 0, position: 'relative' }}>
             {targetAt !== null && (
               <FlagIcon
@@ -356,6 +370,7 @@ export function GanttChart({
                   <MilestoneRow
                     group={group}
                     layout={layout}
+                    nameWidth={nameWidth}
                     today={today}
                     archived={archived}
                     range={range}

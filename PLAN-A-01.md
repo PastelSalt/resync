@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–17 are built and run on sample data. Step 18 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–17 and rounds 1–5 of the last UI/UX refinement ([PLAN-A-02.md](PLAN-A-02.md)) are built and run on sample data. Its round 6 and step 18 are open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -128,7 +128,7 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 | Item | Value |
 |---|---|
 | Body, inputs | Fredoka 400, 16 px, line height 1.5 |
-| Smallest text | 14 px |
+| Smallest text | 14 px, including field labels, helper text and badges; only avatar letters may be smaller |
 | Buttons, task and card titles | 500, 15–18 px |
 | Page titles | 600, 28 px (24 px on phones) |
 | Corners | Cards and dialogs 16 px, buttons and inputs 12 px, bars 8 px, chips round |
@@ -139,15 +139,15 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 
 | Screen | Look |
 |---|---|
-| Sidebar | White column with a 2 px line; current item filled soft green and outlined; account button at the bottom. 264 px, or 76 px folded; starts folded below 1200 px |
+| Sidebar | White column with a 2 px line; current item filled soft green and outlined; account button at the bottom. 264 px, or 76 px folded; starts folded below 1200 px, where project pages fold it for the visit. Names that do not fit end in "…" |
 | Phone and tablet bar | Menu button (with a dot for new history) and name |
 | Question dialogs | Title as a question, details as a short list, **Cancel** and one clear action; red for deleting |
 | Tutorial | One card per part, opened one at a time |
 | Who are you? | One card; each name button outlined in its member color |
-| Banner | Card with a soft green wash fading to white; title, one line, buttons on the left; large numbers or chart-bar art on the right |
+| Banner | Card with a soft green wash fading to white; title, one line, buttons on the left; large numbers or chart-bar art on the right. Numbers that open a list are underlined. Phone Home: title, one button, one line of numbers |
 | Panel | Card with a heading row (icon, title, count or button) and a thin line below |
 | Page width | Up to 1200 px; two columns from 900 px |
-| Home | Banner; to-do panel with week strip; announcements and project progress beside it |
+| Home | Banner; to-do panel with week strip; announcements and project progress beside it. Phones: one-line announcement, week strip under the list. A welcome panel when there are no projects |
 | Announcements card | Strong green outline, soft green heading with a megaphone, so it is the first thing seen |
 | Projects | Equal-height cards with a progress bar; counts as colored words |
 | Team | A card per member with a band in their color and large numbers |
@@ -162,7 +162,7 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 
 | Part | Look |
 |---|---|
-| Header | Back arrow, name, description; target date, done count and attention counts on one line; **Add task** and menu on the right |
+| Header | Back arrow, name, description; target date, done count and attention counts on one line; **Add task** and menu on the right. Phones: name, counts and a **Details** button |
 | Toolbar | Person filter on the left; **Today** and **Day / Week** on the right; all 44 px tall |
 | Done toggle | Full-width button under the tasks |
 
@@ -172,9 +172,9 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 +------------------------------+-------------------------------------+
 | Task                Due      | November             December       |
 |                              | 26  27 :28  29: (30)  1   2   3     |
-| [ ] (K) Wireframes  ! Nov 27 | [====]:      :  |                   |
-| [ ] (Y) Database    Tomorrow |    [===:======:]|                   |
-| [x] (C) Gantt UI    Dec 3    |        :      :  |[============]    |
+| (K) Wireframes  [v] ! Nov 27 | [====]:      :  |                   |
+| (Y) Database    [v] Tomorrow |    [===:======:]|                   |
+| (C) Gantt UI    [v] Dec 3    |        :      :  |[============]    |
 +------------------------------+-------------------------------------+
    : weekend tint      (30) today      ! overdue
 ```
@@ -182,7 +182,7 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 | Part | Look |
 |---|---|
 | Header | Soft green with a 2 px line below |
-| Name column | Checkbox, avatar, title, progress dropdown, due date with an icon when it needs attention. 520 px from 1200 px wide; 440 px below, with an icon-only dropdown |
+| Name column | Sized from the chart’s measured width so dates keep 420 px on desktop. 520 px: avatar, title, progress in words, due date. 440 px: the same with an icon dropdown. Otherwise 150–360 px: title over person, with the dropdown from 240 px. Tablet 200 px, phone 120 px |
 | Progress dropdown | Pill in the progress color with its icon, words and an arrow; 44 px tall to tap; asks before saving, and opens the task after **Blocked** |
 | Rows | The row under the pointer is tinted across names and dates |
 | Grid | Inner lines at each week and between rows; 2 px line after the name column; weekends tinted |
@@ -222,6 +222,7 @@ public/               Icons and app manifest
 | Dates | Day.js and MUI X Date Pickers; "today" is the device date |
 | Gantt | Own component using CSS grid, no chart library |
 | Breakpoints | MUI defaults: phone below 600, tablet 600–899, desktop 900 and up |
+| Loading code | Home and the frame load first; other pages and the dated forms load when needed, and are fetched ahead 1.5 s after the app opens |
 | Install | Web app manifest and icons; no offline storage |
 | Router | React Router data router, so an open form can catch the back button |
 | Dragging | Pointer events with pointer capture, no drag library |
@@ -246,7 +247,7 @@ public/               Icons and app manifest
 | `/projects` | Projects (Active / Archived) |
 | `/team` | Team |
 | `/projects/:id` | Project (`?view=chart`, `?task=` opens a task) |
-| `/search` | Search (`?q=`, `?person=`, `?progress=`) |
+| `/search` | Search (`?q=`, `?person=`, `?progress=`, `?due=`) |
 | `/history` | History (`?project=` and `?member=` filters) |
 | `/more` | Account, tutorial, color, trash, backup, install steps |
 | `/guide` | Tutorial |
@@ -262,6 +263,7 @@ public/               Icons and app manifest
 | Saving a form | Button shows progress and cannot be pressed twice; on failure the form stays open with **Retry** |
 | Any change | Asks first (see the concept); one shared dialog, `useConfirm` |
 | Marking done | After confirming, changes at once and reverts with a message if saving fails |
+| Focus after a change | Stays on the task; if it left the list, moves to the next or previous one, or the page |
 | Deleting | Confirm, then message with **Undo** (restores from trash) |
 | Dragging a bar | The bar waits at the new place while asking; Cancel puts it back |
 | Back while asking | Closes only the question |
@@ -278,7 +280,7 @@ public/               Icons and app manifest
 ## Gantt chart rules
 
 - One scrolling grid for names and bars, so rows always line up. The date header and name column stay fixed.
-- Phone name column is about 120 px; desktop shows task, who and due date.
+- The name column follows the room available (see **Chart**).
 - Rows 56 px tall, bars 30 px.
 - Day columns 44 px; week zoom about 18 px per day.
 - Range: 7 days before the earliest start to 14 days after the latest deadline, always including today.

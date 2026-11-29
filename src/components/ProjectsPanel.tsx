@@ -9,6 +9,7 @@ import type { SxProps, Theme } from '@mui/material/styles'
 import { useProjects } from '../lib/queries.ts'
 import { summarize, targetInfo, targetText } from '../lib/status.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
+import { oneLine } from './clamp.ts'
 import { Panel, ProgressBar } from './page.tsx'
 
 /** How many projects show before the rest are left to the Projects page. */
@@ -54,7 +55,7 @@ export function ProjectsPanel({ today, sx }: { today: string; sx?: SxProps<Theme
                     '&.Mui-focusVisible': { outlineOffset: -3 },
                   }}
                 >
-                  <Box component="span" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                  <Box component="span" title={project.name} sx={{ ...oneLine, fontWeight: 600 }}>
                     {project.name}
                   </Box>
                   <ProgressBar done={done} total={total} label={`${project.name}: ${count}`} />

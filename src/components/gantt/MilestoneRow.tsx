@@ -19,6 +19,7 @@ const DIAMOND = 14
 interface MilestoneRowProps {
   group: MilestoneGroup
   layout: GanttLayout
+  nameWidth: number
   today: string
   archived: boolean
   range: GanttRange
@@ -27,7 +28,13 @@ interface MilestoneRowProps {
   onToggle: (group: MilestoneGroup) => void
 }
 
-function Timeline({ group, today, archived, range, dayWidth }: Omit<MilestoneRowProps, 'layout' | 'onToggle'>) {
+function Timeline({
+  group,
+  today,
+  archived,
+  range,
+  dayWidth,
+}: Omit<MilestoneRowProps, 'layout' | 'nameWidth' | 'onToggle'>) {
   const { milestone, state, done, total } = group
   if (!milestone) return null
   const { name, count, due } = milestoneLook(group, today, archived)
@@ -77,7 +84,7 @@ function Timeline({ group, today, archived, range, dayWidth }: Omit<MilestoneRow
 }
 
 export function MilestoneRow(props: MilestoneRowProps) {
-  const { group, layout, today, archived, actions, onToggle } = props
+  const { group, layout, nameWidth, today, archived, actions, onToggle } = props
   const { name, Icon, color, shortDate } = milestoneLook(group, today, archived)
   const flagged = group.state === 'overdue' || group.state === 'soon'
   const tally = group.milestone ? `${group.done}/${group.total}` : ''
@@ -94,7 +101,14 @@ export function MilestoneRow(props: MilestoneRowProps) {
       }}
     >
       {isWide(layout) ? (
-        <Box sx={{ ...cellSx(layout, COLORS.soft), display: 'grid', gridTemplateColumns: columns(layout), alignItems: 'center' }}>
+        <Box
+          sx={{
+            ...cellSx(nameWidth, COLORS.soft),
+            display: 'grid',
+            gridTemplateColumns: columns(layout),
+            alignItems: 'center',
+          }}
+        >
           <IconButton
             aria-label={toggleLabel}
             aria-expanded={!group.folded}
@@ -142,14 +156,15 @@ export function MilestoneRow(props: MilestoneRowProps) {
           </Box>
         </Box>
       ) : (
-        <Box sx={cellSx(layout, COLORS.soft)}>
+        <Box sx={{ ...cellSx(nameWidth, COLORS.soft), display: 'flex', alignItems: 'center' }}>
           <ButtonBase
             aria-label={toggleLabel}
             aria-expanded={!group.folded}
             onClick={() => onToggle(group)}
             title={name}
             sx={{
-              width: '100%',
+              flex: 1,
+              minWidth: 0,
               height: '100%',
               justifyContent: 'flex-start',
               gap: 0.25,
@@ -171,6 +186,10 @@ export function MilestoneRow(props: MilestoneRowProps) {
               )}
             </Box>
           </ButtonBase>
+          {/* Phones and tablets use the Tasks tab for the menu. */}
+          {layout === 'slim' && group.milestone && actions && (
+            <MilestoneMenu small milestone={group.milestone} {...actions} />
+          )}
         </Box>
       )}
       <Box sx={{ position: 'relative', flex: 1 }}>

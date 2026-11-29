@@ -15,6 +15,7 @@ import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
 import { formatRange, todayString } from '../lib/dates.ts'
 import { downloadFile } from '../lib/download.ts'
+import { rememberPlace } from '../lib/focus.ts'
 import type { TaskDates } from '../lib/gantt.ts'
 import {
   archiveQuestion,
@@ -96,15 +97,18 @@ export function useActions() {
     run,
     /** Changes a task's progress and puts it back if saving fails. */
     setStatus: async (task: Task, status: Progress) => {
+      const keepPlace = rememberPlace(task.id)
       if (!(await ask(statusQuestion(task.title, task.status, status)))) return false
       showNow(task, { status })
-      return run(() => api.updateTask(task.id, { status }), {
+      const saved = await run(() => api.updateTask(task.id, { status }), {
         text:
           status === 'done'
             ? `Marked “${task.title}” as done`
             : `“${task.title}” is now ${progressLabel(status)}`,
         undo: () => api.updateTask(task.id, { status: task.status }),
       })
+      keepPlace()
+      return saved
     },
     /** Moves or resizes a task and puts it back if saving fails. */
     setDates: async (task: Task, dates: TaskDates) => {
@@ -141,8 +145,12 @@ export function useActions() {
       remove('project', project.id, project.name, () => api.deleteProject(project.id)),
     deleteMilestone: (milestone: Milestone) =>
       remove('milestone', milestone.id, milestone.name, () => api.deleteMilestone(milestone.id), '. Its tasks stay.'),
-    deleteTask: (task: { id: string; title: string }) =>
-      remove('task', task.id, task.title, () => api.deleteTask(task.id)),
+    deleteTask: async (task: { id: string; title: string }) => {
+      const keepPlace = rememberPlace(task.id)
+      const removed = await remove('task', task.id, task.title, () => api.deleteTask(task.id))
+      if (removed) keepPlace()
+      return removed
+    },
     deleteAnnouncement: (item: Announcement) =>
       remove('announcement', item.id, item.title, () => api.deleteAnnouncement(item.id)),
     restore: (type: TrashType, id: string, name: string) =>

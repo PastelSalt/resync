@@ -19,7 +19,6 @@ interface MilestoneListProps {
   actions?: MilestoneActions
   onToggle: (group: MilestoneGroup) => void
   onOpen: (task: Task) => void
-  onToggleDone: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
 }
 

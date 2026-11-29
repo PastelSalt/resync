@@ -44,6 +44,7 @@ npm run dev -- --host
 - [CODEMAP.md](CODEMAP.md) — where things live
 - [PLAN-A-00.md](PLAN-A-00.md) — concept
 - [PLAN-A-01.md](PLAN-A-01.md) — client (frontend) plan
+- [PLAN-A-02.md](PLAN-A-02.md) — last UI/UX refinement
 - [PLAN-B-01.md](PLAN-B-01.md) — server (backend) plan and API contract
 - [AUDIT.md](AUDIT.md) — audit findings
 - [LOG.md](LOG.md) — work history

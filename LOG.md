@@ -2,6 +2,22 @@
 
 Newest entry first.
 
+## 2026-11-29 — Refinement rounds 1–5
+
+- Text is at least 14 px; long titles, names and descriptions are shortened.
+- Phone Home and project headers are shorter, so tasks and the chart start higher.
+- The chart’s task column follows the room available; project pages fold the sidebar on small laptops.
+- Welcome panel for an empty app, banner numbers that open lists, a due-date filter and **Show more** in Search, **All projects** in the sidebar.
+- Project rows lost their checkbox; keyboard focus stays in the list after a change.
+- Pages and forms load when needed: first load went from 323 to 244 kB compressed.
+- Build, lint and 72 tests pass. Real phones and screen readers are not tried (round 6).
+
+## 2026-11-29 — Final audit and refinement plan
+
+- Audited the committed app: code, dependencies, widths, heavy and empty data, keyboard and the production build. Findings F1–F16 are in AUDIT.md.
+- Main problems: task titles smaller than intended, the to-do list below the first screen on phones, and a cramped chart on small laptops.
+- Planned the fixes in six rounds in PLAN-A-02.md. Nothing in the app changed.
+
 ## 2026-11-29 — Progress dropdown
 
 - Project tasks have a progress dropdown in the chart’s task column and the task list; it asks before saving.

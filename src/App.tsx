@@ -1,6 +1,4 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
 import type { ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -9,19 +7,21 @@ import { ConfirmProvider } from './components/ConfirmProvider.tsx'
 import { CrashPage } from './components/CrashPage.tsx'
 import { Layout } from './components/Layout.tsx'
 import { MessageProvider } from './components/MessageProvider.tsx'
+import {
+  AnnouncementsPage,
+  GuidePage,
+  HistoryPage,
+  MorePage,
+  ProjectPage,
+  ProjectsPage,
+  SearchPage,
+  TeamPage,
+  TrashPage,
+} from './components/pages.tsx'
 import { useMemberId } from './lib/device.ts'
 import { queryClient } from './lib/queries.ts'
-import { AnnouncementsPage } from './pages/AnnouncementsPage.tsx'
-import { GuidePage } from './pages/GuidePage.tsx'
-import { HistoryPage } from './pages/HistoryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
-import { MorePage } from './pages/MorePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
-import { ProjectPage } from './pages/ProjectPage.tsx'
-import { ProjectsPage } from './pages/ProjectsPage.tsx'
-import { SearchPage } from './pages/SearchPage.tsx'
-import { TeamPage } from './pages/TeamPage.tsx'
-import { TrashPage } from './pages/TrashPage.tsx'
 import { WhoAreYouPage } from './pages/WhoAreYouPage.tsx'
 
 /** Nothing else is shown until this device knows who is using it. */
@@ -62,13 +62,11 @@ const router = createBrowserRouter([
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <LocalizationProvider dateAdapter={AdapterDayjs}>
-        <MessageProvider>
-          <ConfirmProvider>
-            <RouterProvider router={router} />
-          </ConfirmProvider>
-        </MessageProvider>
-      </LocalizationProvider>
+      <MessageProvider>
+        <ConfirmProvider>
+          <RouterProvider router={router} />
+        </ConfirmProvider>
+      </MessageProvider>
     </QueryClientProvider>
   )
 }

@@ -12,6 +12,7 @@ import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
+import { DateProvider } from './DateProvider.tsx'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
@@ -75,55 +76,57 @@ export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps)
   }
 
   return (
-    <ResponsiveDialog
-      title={project ? 'Edit project' : 'Add project'}
-      dirty={dirty}
-      onClose={onClose}
-      onSubmit={(requestClose) => void submit(requestClose)}
-      actions={(requestClose) => (
-        <>
-          <Button onClick={requestClose}>Cancel</Button>
-          <Button type="submit" variant="contained" loading={save.isPending}>
-            {save.isError ? 'Retry' : project ? 'Save' : 'Add project'}
-          </Button>
-        </>
-      )}
-    >
-      {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
-      <TextField
-        autoFocus
-        required
-        label="Project name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={Boolean(errors.name)}
-        helperText={errors.name}
-        slotProps={{ htmlInput: { maxLength: LIMITS.projectName } }}
-      />
-      <TextField
-        label="Description (optional)"
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        multiline
-        minRows={3}
-        error={Boolean(errors.description)}
-        helperText={errors.description}
-        slotProps={{ htmlInput: { maxLength: LIMITS.projectDescription } }}
-      />
-      <DatePicker
-        label="Target date (optional)"
-        format="MMM D, YYYY"
-        value={target}
-        onChange={setTarget}
-        slotProps={{
-          field: { clearable: true },
-          textField: {
-            fullWidth: true,
-            error: Boolean(errors.targetDate),
-            helperText: errors.targetDate ?? 'When the whole project is due',
-          },
-        }}
-      />
-    </ResponsiveDialog>
+    <DateProvider>
+      <ResponsiveDialog
+        title={project ? 'Edit project' : 'Add project'}
+        dirty={dirty}
+        onClose={onClose}
+        onSubmit={(requestClose) => void submit(requestClose)}
+        actions={(requestClose) => (
+          <>
+            <Button onClick={requestClose}>Cancel</Button>
+            <Button type="submit" variant="contained" loading={save.isPending}>
+              {save.isError ? 'Retry' : project ? 'Save' : 'Add project'}
+            </Button>
+          </>
+        )}
+      >
+        {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
+        <TextField
+          autoFocus
+          required
+          label="Project name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          error={Boolean(errors.name)}
+          helperText={errors.name}
+          slotProps={{ htmlInput: { maxLength: LIMITS.projectName } }}
+        />
+        <TextField
+          label="Description (optional)"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          multiline
+          minRows={3}
+          error={Boolean(errors.description)}
+          helperText={errors.description}
+          slotProps={{ htmlInput: { maxLength: LIMITS.projectDescription } }}
+        />
+        <DatePicker
+          label="Target date (optional)"
+          format="MMM D, YYYY"
+          value={target}
+          onChange={setTarget}
+          slotProps={{
+            field: { clearable: true },
+            textField: {
+              fullWidth: true,
+              error: Boolean(errors.targetDate),
+              helperText: errors.targetDate ?? 'When the whole project is due',
+            },
+          }}
+        />
+      </ResponsiveDialog>
+    </DateProvider>
   )
 }

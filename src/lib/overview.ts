@@ -35,17 +35,26 @@ export function weekAhead(tasks: Pick<AssignedTask, 'deadline'>[], today: string
 /** "unfinished" is every progress except done. */
 export type ProgressFilter = 'unfinished' | 'all' | Progress
 
+export type DueFilter = 'any' | 'overdue' | 'soon'
+
 export interface TaskSearch {
   query: string
   person: PersonFilter
   progress: ProgressFilter
+  due?: DueFilter
 }
 
-export function searchTasks(tasks: AssignedTask[], search: TaskSearch, me: MemberId): AssignedTask[] {
+export function searchTasks(
+  tasks: AssignedTask[],
+  search: TaskSearch,
+  me: MemberId,
+  today: string,
+): AssignedTask[] {
   const words = search.query.toLowerCase().split(/\s+/).filter(Boolean)
   return sortByDeadline(
     tasks.filter((task) => {
       if (!matchesPerson(task.assigneeId, search.person, me)) return false
+      if (search.due && search.due !== 'any' && dueState(task, today) !== search.due) return false
       if (search.progress === 'unfinished' && task.status === 'done') return false
       if (search.progress !== 'unfinished' && search.progress !== 'all' && task.status !== search.progress) {
         return false

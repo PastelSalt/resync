@@ -7,6 +7,7 @@ import Card from '@mui/material/Card'
 import Typography from '@mui/material/Typography'
 import type { MemberId } from '../../shared/members.js'
 import type { TrashType } from '../../shared/types.js'
+import { clampLines } from '../components/clamp.ts'
 import { Banner, Page } from '../components/page.tsx'
 import { SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
@@ -96,7 +97,9 @@ export function TrashPage() {
               {group.items.map((item) => (
                 <Card key={item.id} sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
                   <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{item.name}</Typography>
+                    <Typography sx={{ ...clampLines(2), fontWeight: 500, overflowWrap: 'anywhere' }}>
+                      {item.name}
+                    </Typography>
                     <Typography variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
                       {item.detail} · Deleted by {lookup(item.deletedBy).shortName} on{' '}
                       {formatDay(todayString(new Date(item.deletedAt)), today)}

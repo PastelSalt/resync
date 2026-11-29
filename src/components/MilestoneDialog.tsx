@@ -12,6 +12,7 @@ import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
+import { DateProvider } from './DateProvider.tsx'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
@@ -66,45 +67,47 @@ export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDial
   }
 
   return (
-    <ResponsiveDialog
-      title={milestone ? 'Edit milestone' : 'Add milestone'}
-      dirty={dirty}
-      onClose={onClose}
-      onSubmit={(requestClose) => void submit(requestClose)}
-      actions={(requestClose) => (
-        <>
-          <Button onClick={requestClose}>Cancel</Button>
-          <Button type="submit" variant="contained" loading={save.isPending}>
-            {save.isError ? 'Retry' : milestone ? 'Save' : 'Add milestone'}
-          </Button>
-        </>
-      )}
-    >
-      {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
-      <TextField
-        autoFocus
-        required
-        label="Milestone name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        error={Boolean(errors.name)}
-        helperText={errors.name ?? 'A long-term goal, such as “Prototype ready”'}
-        slotProps={{ htmlInput: { maxLength: LIMITS.milestoneName } }}
-      />
-      <DatePicker
-        label="Due date"
-        format="MMM D, YYYY"
-        value={due}
-        onChange={setDue}
-        slotProps={{
-          textField: {
-            fullWidth: true,
-            required: true,
-            error: Boolean(errors.dueDate),
-            helperText: errors.dueDate,
-          },
-        }}
-      />
-    </ResponsiveDialog>
+    <DateProvider>
+      <ResponsiveDialog
+        title={milestone ? 'Edit milestone' : 'Add milestone'}
+        dirty={dirty}
+        onClose={onClose}
+        onSubmit={(requestClose) => void submit(requestClose)}
+        actions={(requestClose) => (
+          <>
+            <Button onClick={requestClose}>Cancel</Button>
+            <Button type="submit" variant="contained" loading={save.isPending}>
+              {save.isError ? 'Retry' : milestone ? 'Save' : 'Add milestone'}
+            </Button>
+          </>
+        )}
+      >
+        {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
+        <TextField
+          autoFocus
+          required
+          label="Milestone name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          error={Boolean(errors.name)}
+          helperText={errors.name ?? 'A long-term goal, such as “Prototype ready”'}
+          slotProps={{ htmlInput: { maxLength: LIMITS.milestoneName } }}
+        />
+        <DatePicker
+          label="Due date"
+          format="MMM D, YYYY"
+          value={due}
+          onChange={setDue}
+          slotProps={{
+            textField: {
+              fullWidth: true,
+              required: true,
+              error: Boolean(errors.dueDate),
+              helperText: errors.dueDate,
+            },
+          }}
+        />
+      </ResponsiveDialog>
+    </DateProvider>
   )
 }

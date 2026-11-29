@@ -67,6 +67,7 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
   const { pathname } = useLocation()
   const projects = useProjects('active')
   const listed = folded ? [] : (projects.data ?? []).slice(0, LISTED)
+  const total = projects.data?.length ?? 0
   // A listed project marks its own line, otherwise the Projects entry is marked.
   const openProject = listed.find((project) => pathname === `/projects/${project.id}`)
   const section = openProject ? null : sectionOf(pathname)
@@ -99,7 +100,7 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
       </Box>
 
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', scrollbarWidth: 'thin' }}>
-        <Box component="nav" aria-label="Main" sx={{ display: 'grid', gap: 0.25 }}>
+        <Box component="nav" aria-label="Main" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.25 }}>
           {PAGES.map((page) => {
             const current = section === page.section
             const count = page.section === 'history' ? newCount : 0
@@ -148,7 +149,11 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
         </Box>
 
         {listed.length > 0 && (
-          <Box component="nav" aria-labelledby="your-projects" sx={{ display: 'grid', gap: 0.25, mt: 2 }}>
+          <Box
+            component="nav"
+            aria-labelledby="your-projects"
+            sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.25, mt: 2 }}
+          >
             <Typography
               id="your-projects"
               variant="body2"
@@ -175,6 +180,16 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
                 </ButtonBase>
               )
             })}
+            {total > LISTED && (
+              <ButtonBase
+                component={Link}
+                to="/projects"
+                onClick={onChoose}
+                sx={{ ...entry(false), color: COLORS.greenText, textDecoration: 'underline' }}
+              >
+                All projects ({total})
+              </ButtonBase>
+            )}
           </Box>
         )}
       </Box>

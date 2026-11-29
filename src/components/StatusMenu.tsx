@@ -74,6 +74,8 @@ export function StatusMenu({ title, status, disabled, compact, onChange }: Statu
           return (
             <MenuItem
               key={item.key}
+              role="menuitemradio"
+              aria-checked={item.key === status}
               selected={item.key === status}
               onClick={() => {
                 setAnchor(null)

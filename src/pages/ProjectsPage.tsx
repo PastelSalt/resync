@@ -11,10 +11,11 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ProjectSummary, ProjectView } from '../../shared/types.js'
+import { clampLines } from '../components/clamp.ts'
 import { MemberAvatar } from '../components/Member.tsx'
 import { Banner, Page, ProgressBar } from '../components/page.tsx'
 import { ProjectCounts } from '../components/ProjectCounts.tsx'
-import { ProjectDialog } from '../components/ProjectDialog.tsx'
+import { ProjectDialog } from '../components/forms.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { formatDay, todayString } from '../lib/dates.ts'
@@ -35,7 +36,7 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 1.5, p: 2.5 }}
       >
         <Box sx={{ pr: 6 }}>
-          <Typography variant="h3" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+          <Typography variant="h3" component="h2" sx={{ ...clampLines(2), overflowWrap: 'anywhere' }}>
             {project.name}
           </Typography>
           {project.description && (
@@ -106,7 +107,6 @@ export function ProjectsPage() {
   const view: ProjectView = params.get('view') === 'archived' ? 'archived' : 'active'
   const [adding, setAdding] = useState(false)
   const projects = useProjects(view)
-  const active = useProjects('active')
   const tasks = useTasks()
   const navigate = useNavigate()
   const today = todayString()
@@ -114,6 +114,8 @@ export function ProjectsPage() {
   const firstProject = view === 'active' && projects.data?.length === 0
 
   const open = (tasks.data ?? []).filter((task) => task.status !== 'done')
+  const loaded = tasks.data !== undefined
+  const due = (state: 'overdue' | 'soon') => open.filter((task) => dueState(task, today) === state).length
   const addProject = (
     <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)}>
       Add project
@@ -127,13 +129,9 @@ export function ProjectsPage() {
         text="Each project holds its milestones and tasks."
         actions={!firstProject && addProject}
         figures={[
-          { value: active.data?.length ?? 0, label: 'Active' },
-          { value: open.length, label: 'Open tasks' },
-          {
-            value: open.filter((task) => dueState(task, today) === 'overdue').length,
-            label: 'Overdue',
-            tone: 'overdue',
-          },
+          { label: 'Open tasks', value: loaded ? open.length : undefined, to: '/search' },
+          { label: 'Overdue', value: loaded ? due('overdue') : undefined, tone: 'overdue', to: '/search?due=overdue' },
+          { label: 'Due soon', value: loaded ? due('soon') : undefined, tone: 'soon', to: '/search?due=soon' },
         ]}
       />
 
