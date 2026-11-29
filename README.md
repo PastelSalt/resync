@@ -8,7 +8,7 @@ React + MUI + Neon + Vercel. No login: anyone with the link can view, edit and d
 
 Pick a name to sign in (no password), then use the sidebar. **More → Tutorial** explains each part.
 
-Nothing is deployed yet. Without a database, the app runs on **made-up sample data saved in the browser**, and nothing is shared between devices. With one, it uses the server in `server/`.
+The site is live at [resync-syncra.vercel.app](https://resync-syncra.vercel.app); pushing to `main` deploys it. On your computer, without a database address, the app runs on **made-up sample data saved in the browser**.
 
 ## Setup
 

@@ -2,6 +2,7 @@
 // `npm run db:restore -- path/to/resync-backup.json`.
 import { readFile } from 'node:fs/promises'
 import pg from 'pg'
+import { strictSsl } from '../server/databaseUrl.ts'
 import { migrate } from '../server/migrate.ts'
 import { pgDatabase } from '../server/pg.ts'
 import { restore } from '../server/restore.ts'
@@ -17,7 +18,7 @@ if (!url || !file) {
   process.exit(1)
 }
 
-const pool = new pg.Pool({ connectionString: url, max: 1 })
+const pool = new pg.Pool({ connectionString: strictSsl(url), max: 1 })
 try {
   const text = await readFile(file, 'utf8')
   // The host shows which database this is, without the password.

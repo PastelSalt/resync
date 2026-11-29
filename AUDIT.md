@@ -1,6 +1,8 @@
 # Audit
 
-Newest pass first. The frontend runs on sample data; the backend does not exist yet, so it has not been audited.
+Newest pass first. The passes below checked the frontend on sample data. The backend was built afterwards: it is tested, but has had no audit pass of its own.
+
+The site was deployed on 2026-11-29 at an address that is easy to guess. With no login, **anyone who finds it can see the members’ names and view, change and delete everything.**
 
 ## Refinement check — 2026-11-29
 

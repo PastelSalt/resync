@@ -1,6 +1,6 @@
 # PLAN-B-01 — Server (Backend)
 
-**Status:** Steps 0–2 and 4 are built, and step 5 is written. All of it is tested on Postgres running inside Node. Nothing is deployed and no database exists online. Step 3 needs accounts; the rest of 5 and step 6 follow it. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** A working first version is live at [resync-syncra.vercel.app](https://resync-syncra.vercel.app); saving was confirmed there on 2026-11-29. Still open: the preview database, a restore into Neon and the rest of step 6. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
 
 ## Goal
 
@@ -334,7 +334,7 @@ There is no login, as decided. Anyone with the address can read, change and dele
 
 | Measure | Detail |
 |---|---|
-| Address | A hard-to-guess Vercel domain; not listed by search engines |
+| Address | `resync-syncra.vercel.app`, chosen by the group. Not listed by search engines, but **easy to guess** |
 | Other sites | Writes need a custom header and no CORS is allowed, so another site cannot send them from a member’s browser |
 | Flooding | The one rate-limit rule of the free plan, on `/api` |
 | Previews | Need a Vercel sign-in and use the `dev` database branch |
@@ -348,8 +348,8 @@ Checked on 2026-11-29. Check again when setting up.
 |---|---|
 | Free (Hobby) Vercel: 12 functions, 4.5 MB bodies (streamed replies excepted), 300 s per request, 1 million calls a month | One function; stream the backup |
 | Hobby deploys a private repository only for commits authored by the account owner, and not from an organization | The repository is personal and commits so far are by its owner. Others’ commits would not deploy |
-| Vercel’s pages do not say how a co-author line is treated | Test it in the trial deployment |
-| Functions run in the US (`iad1`) unless set | Set Singapore (`sin1`), next to the database; confirm the free plan accepts it |
+| Vercel’s pages do not say how a co-author line is treated; a commit with one deployed | Nothing to change |
+| Functions run in the US (`iad1`) unless set | `vercel.json` sets Singapore (`sin1`), next to the database; the free plan accepted it |
 | Node 24 is available; 26 is the default | Keep `engines` at `24.x` |
 | Free Neon: 1 GB storage, 100 compute hours a month, sleeps after 5 idle minutes, 6-hour restore window, 1 manual snapshot | Cap compute at 0.25; back up nightly |
 
@@ -380,13 +380,16 @@ Steps 1 and 2 need no accounts.
 
 Needs a Vercel account connected to the repository owner’s GitHub account, and a Neon account.
 
-- [ ] Neon project in Singapore with a `dev` branch.
-- [ ] Vercel project in the same region (`"regions": ["sin1"]` in `vercel.json`), with a hard-to-guess domain.
-- [ ] `DATABASE_URL`: production branch for Production, `dev` for Preview and `.env.local`.
-- [ ] Run `npm run db:setup` on both branches.
-- [ ] Merge the work into `main`, which production deploys from.
-- [ ] Confirm: the commit deploys, paths reach the function, the region is accepted, production opens without a Vercel sign-in, previews use `dev`.
-- [ ] Add the rate-limit rule.
+- [x] Neon project `resync` in Singapore with a `dev` branch, compute capped at 0.25.
+- [x] Vercel project `resync-syncra` in the same region, linked to the repository.
+- [x] `DATABASE_URL` for Production.
+- [ ] `DATABASE_URL` of the `dev` branch for Preview and `.env.local`. Until then previews cannot load data.
+- [x] Tables and members on both branches, created with the same SQL through Neon’s tools.
+- [x] Merge the work into `main`, which production deploys from.
+- [x] Confirmed: the commit deploys, paths reach the function, the region is accepted, production opens without a Vercel sign-in and reads the database.
+- [x] Saving confirmed on the deployed site.
+- [ ] Confirm that previews use `dev`.
+- [x] Rate-limit rule: 600 requests a minute from one address on `/api`. Not tested by exceeding it.
 
 ### 4. Connect the app
 
@@ -397,14 +400,15 @@ Needs a Vercel account connected to the repository owner’s GitHub account, and
 - [x] Restore script and `npm run db:restore`, tested on Postgres inside Node.
 - [ ] Try it into an empty branch.
 - [x] Nightly job: `.github/workflows/backup.yml`.
-- [ ] Merge it into `main`, add the `SITE_URL` secret, run it, and check the downloaded file.
+- [x] On `main` with the `SITE_URL` secret; one run by hand passed its format check.
+- [ ] Download a backup and look through it, once there is data.
 
 ### 6. Check
 
 - [ ] Every screen on the deployed site, on a phone and a computer.
 - [ ] Two devices editing different fields of one task keep both changes.
-- [ ] `npm run build`, `npm run lint` and `npm test` pass.
-- [ ] Update PROJECTSPECS, CODEMAP.md, README.md and LOG.md.
+- [x] `npm run build`, `npm run lint` and `npm test` pass.
+- [x] Update PROJECTSPECS, CODEMAP.md, README.md and LOG.md.
 
 ## Done when
 

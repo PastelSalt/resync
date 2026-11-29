@@ -40,7 +40,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Undo and trash.
 - Typed changes are never discarded without asking.
 - Project archive.
-- JSON backup and CSV export. A nightly backup job and a restore script are written; neither has run on a real site.
+- JSON backup and CSV export. A backup is saved every night, and a script restores one into an empty database.
 - Add to home screen (needs internet).
 
 ## Look
@@ -65,8 +65,8 @@ Light theme only: white with a soft green dot pattern, outlined cards and contro
 | Frontend | React 19 + TypeScript, built with Vite 8 |
 | UI | MUI 9 (Material UI, icons, X Date Pickers) + Day.js |
 | Routing | React Router 8 |
-| API | One Vercel Function in `/api` (built, not deployed) |
-| Database | Neon Postgres via `pg` (no database online yet) |
+| API | One Vercel Function in `/api` |
+| Database | Neon Postgres via `pg` |
 | Font | Fredoka (`@fontsource-variable/fredoka`) |
 | Data loading | TanStack Query |
 | Tests | Vitest, with PGlite (Postgres inside Node) for the server |
@@ -84,7 +84,7 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 - Other sites cannot show Resync inside a frame (`X-Frame-Options`).
 - Search engines are asked not to index the site (`robots.txt`, meta tag, `X-Robots-Tag` header). This does not block access.
 - `Referrer-Policy: no-referrer` keeps the address from leaking to outside sites through links.
-- Use a Vercel domain that is hard to guess.
+- The site is at `resync-syncra.vercel.app`, an address chosen by the group. It is easy to guess, so treat it as public.
 - The repository stays **private** (it contains member names).
 - `DATABASE_URL` is server-side only and never committed.
 

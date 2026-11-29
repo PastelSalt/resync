@@ -23,7 +23,7 @@ resync/
 │   ├── pg.ts, pglite.ts    Postgres over the network; inside Node for tests
 │   ├── migrate.ts          Applies migrations and the seed
 │   ├── restore.ts          Loads a backup
-│   ├── databaseUrl.ts      Whether a value is a database address
+│   ├── databaseUrl.ts      Recognizes a database address and keeps its SSL check strict
 │   ├── vitePlugin.ts, node.ts  Serve /api during development
 │   └── *.test.ts, testing.ts  Tests and their helpers
 ├── tests/apiContract.ts    API tests run on sample data and on the server

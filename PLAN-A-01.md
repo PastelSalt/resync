@@ -472,7 +472,7 @@ Needs the `shared/` step of PLAN-B-01.
 
 Replacing the sample data needs PLAN-B-01 finished.
 
-- [ ] Replace sample data with the real API. The app connects to it (see [PLAN-B-01.md](PLAN-B-01.md#the-apps-side)); it waits for a deployment.
+- [x] Replace sample data with the real API (see [PLAN-B-01.md](PLAN-B-01.md#the-apps-side)).
 - [x] Add Vitest; test dates, chart math and status.
 - [ ] Check 360, 390, 768, 1024 and 1440 px, plus a phone turned sideways.
 - [ ] Check keyboard use, focus outlines, touch target sizes and contrast.

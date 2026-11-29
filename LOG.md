@@ -2,6 +2,24 @@
 
 Newest entry first.
 
+## 2026-11-29 — Warning in the live logs
+
+- Vercel’s logs showed errors from before the database address was added (expected), and a warning from the database library about `sslmode=require` on each new function instance.
+- The server and scripts now ask for the full certificate check by name, which keeps today’s behaviour and removes the warning.
+
+## 2026-11-29 — Working first version
+
+- Tried on the live site: a project, a milestone, two tasks, an edit and an announcement were saved, with their history.
+- Accepted as a working first version. Not yet done: trying it on teammates’ phones, a restore into Neon and the preview database.
+
+## 2026-11-29 — First deployment
+
+- Live at resync-syncra.vercel.app (the preferred name, resync, appeared to be taken). Functions and database are in Singapore.
+- Created the Neon project and `dev` branch with the tables, and the Vercel project linked to the repository; merged into `main`.
+- `DATABASE_URL` was added in Vercel by hand, for Production only.
+- Added a rate limit on `/api` and the `SITE_URL` secret; one backup run by hand passed.
+- Checked on the live site: pages, reading from the database, the export and refused changes. Saving has not been tried there.
+
 ## 2026-11-29 — App connected to the server, backups written
 
 - The app talks to the API over the network; a build uses it, and development uses sample data while there is no database.
