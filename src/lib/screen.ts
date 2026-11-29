@@ -18,6 +18,11 @@ export function useIsShort() {
   return useMediaQuery('(min-width: 600px) and (max-height: 800px)', { noSsr: true })
 }
 
+/** So little height that headers and forms must be tighter, as on a phone turned sideways. */
+export function useIsLow() {
+  return useMediaQuery('(max-height: 500px)', { noSsr: true })
+}
+
 export function useIsDesktop() {
   const theme = useTheme()
   return useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })

@@ -1,6 +1,6 @@
 # PLAN-S-01 — Team Suggestions
 
-**Status:** All four releases were built and published on 2026-11-29 (commit `75507c5`). Saving through the new forms has not yet been tried on the live site. Carries out [SUGGESTIONS.md](SUGGESTIONS.md). Earlier plans: [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-B-01.md](PLAN-B-01.md) (backend and API contract).
+**Status:** All four releases were built and published on 2026-11-29 (commit `75507c5`). What came on top, including later changes to them, is in [Added beyond the requests](#added-beyond-the-requests). Saving through the new forms has not yet been tried on the live site. Carries out [SUGGESTIONS.md](SUGGESTIONS.md). Earlier plans: [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-B-01.md](PLAN-B-01.md) (backend and API contract).
 
 ## Goal
 
@@ -265,5 +265,64 @@ All were answered with the recommendations under **Your call**.
 
 ### Not yet checked
 - Saving on the live site: several people, a prerequisite and a dragged task.
-- Real phones and a screen reader.
+- Real phones and a screen reader. Phone sizes were checked in a desktop browser only.
 - Dragging with a trackpad, and scrolling during a drag in a long project.
+
+---
+
+## Added beyond the requests
+
+The team asked for what is in [SUGGESTIONS.md](SUGGESTIONS.md). Everything here came on top. The releases above are left as planned; [Changed from the plan](#changed-from-the-plan) says where the app now differs.
+
+**From** says where each addition started:
+
+- **You:** you asked for it.
+- **Plan:** decided while planning or building these releases.
+- **Check:** came from the usability check ([PLAN-A-03.md](PLAN-A-03.md)) or the phone pass ([AUDIT.md](AUDIT.md#phone-pass--2026-11-29)) that you asked for.
+
+### With the releases (published, `75507c5`)
+
+| Item | Added | From |
+|---|---|---|
+| 1 Dragging | **Undo**, and **Retry** if saving fails; **Escape** cancels; folded milestones and **No milestone** accept a task; a note when it ends after the new due date | Plan |
+| 2 Several people | Color bands and “Harry +2” on shared bars; **Team** totals count a shared task once; **Save and add another** keeps the picks | Plan |
+| 4b Prerequisites | A mark on tasks still waiting; loops refused; links to trashed tasks kept; a question before leaving unsaved changes | Plan |
+| 5 Themes | A ready-made **Dark green**; any custom color adjusted until readable; the theme set before the page first draws | Plan |
+| 2, 4b | History sentences; every name and a **Prerequisites** column in the CSV export; backup format 4, with format 3 still restorable | Plan |
+| All | Pages left open during the update keep working; the tutorial and sample data cover the new parts | Plan |
+
+### Later the same day (published, `3b5cbea`)
+
+| Item | Added | From |
+|---|---|---|
+| 3 Monthly view | A **Chart**, **Month** or **Both** switch on computers, remembered on the device. **Both** keeps the month below | You |
+| 3 Monthly view | Opens on the next deadline; a **Deadlines** title and a key; **Next up** with the next five; counts on phones; empty weeks take less height | Check |
+| 1 Dragging | The handle always shows and is wider; a one-time line over the chart explains dragging | Check |
+| 4b Prerequisites | **Back to …** after opening one; task lists say “Waiting on 2” | Check |
+| 5 Themes | **Appearance** in the menu under your name | Check |
+| Chart | An **All** zoom for the whole project, arrows, dragging empty space, a **Key** to the symbols, and a chart that fills the window | Check |
+| Reading | Web addresses can be opened; announcement previews skip empty lines; milestones without tasks say so | Check |
+| Finding things | The team’s deadlines on Home; the progress menu on Home and Search; names under the folded sidebar’s icons; an arrow on project cards | Check |
+| Screens | A shorter project header; shorter banners on low screens; wider task names on the phone chart; a smaller **Add task** while scrolling; larger touch targets | Check |
+
+### Phone pass (not yet published)
+
+| Item | Added | From |
+|---|---|---|
+| 2, 4b | Long task titles wrap in the form; a larger **×** on a prerequisite on touch screens | Check |
+| 3 Monthly view | Fixed: late in a month, a phone now chooses a next deadline that falls in the grid’s grey days | Check |
+| All | Long names wrap or are shortened in forms, messages, History, milestone headings and menus | Check |
+| Sideways phones | A short project header, full-screen forms, a chart that fits the screen, and date picker buttons in view | Check |
+| Tablets and Trash | Project buttons on their own row; Trash buttons on one line each | Check |
+
+### Changed from the plan
+
+| Item | Planned above | Now |
+|---|---|---|
+| 1 | A handle that appears on hover | It shows faintly, darker under the pointer; devices without a mouse do not show it |
+| 3 | A **Month** card under the chart on computers | Your choice of **Chart** (shown first), **Month** or **Both** |
+| 3 | Three items, then “+2 more” | A day with up to four lists them all; with more, three and “+N more” |
+| 3 | Dots on phones | A count in a colored mark |
+| 3 | A **Today** button | **This month** on computers, **Today** on phones |
+| 4b | A mark with the number of waiting tasks | In task lists, the words “Waiting on” and the number; the chart’s name column keeps the mark |
+| 5 | **Appearance** on **More** | Also opened from the account menu |

@@ -2,6 +2,19 @@
 
 Newest entry first.
 
+## 2026-11-29 — Documents brought up to date
+
+- PLAN-S-01.md now lists what was added beyond the team’s requests, who it came from, and where the app differs from that plan.
+- The concept, frontend plan, specs, code map, readme, report, audit and other plans were checked against the code and updated. The phone pass has its findings in AUDIT.md.
+
+## 2026-11-29 — Phone pass
+
+- Checked on sample data with very long names, upright at 320–430 px, sideways at 667×375 and 844×390, and on a tablet width, in light and in dark. No page scrolled sideways.
+- Fixed: long names and titles now wrap in their forms, and Enter still saves; long names no longer fill the pop-up message, History, milestone headings or project lists in menus.
+- Fixed on sideways phones: a short project header, full-screen forms, a chart that fits under the top bar, and date picker buttons that show without scrolling.
+- Also: tablets give the project buttons their own row, the × on a prerequisite is larger on touch screens, and Trash buttons keep their text on one line.
+- Not checked on a real phone or with a screen reader. Not committed or published.
+
 ## 2026-11-29 — Easier-to-find features published
 
 - Commit `3b5cbea` merged into `main` and deployed. No database change.

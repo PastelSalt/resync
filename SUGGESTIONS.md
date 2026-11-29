@@ -2,7 +2,7 @@
 
 Requests from the team after trying the live site, recorded on November 29, 2026.
 
-**Status: built as planned in [PLAN-S-01.md](PLAN-S-01.md) and published on 2026-11-29.** The screens described below are the app before these changes.
+**Status: built as planned in [PLAN-S-01.md](PLAN-S-01.md) and published on 2026-11-29.** The screens described below are the app before these changes. This file holds only what the team asked for; what was added on top is listed in [PLAN-S-01.md](PLAN-S-01.md#added-beyond-the-requests).
 
 **Sources:** screenshots of the chat messages, and clearer screenshots of the screens they refer to (Resync, plus two Notion pages shown as examples). The Resync screenshots were taken while signed in as Carlos David Jamandre, on desktop. The screenshot files are not saved in this project, so each one is described here.
 

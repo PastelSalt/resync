@@ -39,7 +39,11 @@ export function HistoryRow({ entry, today, isNew }: { entry: HistoryEntry; today
             {line}
           </Typography>
         ))}
-        <Typography variant="caption" component="span" sx={{ display: 'block', color: 'text.secondary', mt: 0.25 }}>
+        <Typography
+          variant="caption"
+          component="span"
+          sx={{ ...clampLines(2), color: 'text.secondary', mt: 0.25, overflowWrap: 'anywhere' }}
+        >
           {formatTime(entry.createdAt)}
           {isTask && entry.projectName && ` · ${entry.projectName}`}
         </Typography>

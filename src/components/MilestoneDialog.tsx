@@ -1,6 +1,5 @@
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
-import TextField from '@mui/material/TextField'
 import { DatePicker } from '@mui/x-date-pickers/DatePicker'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useState } from 'react'
@@ -15,6 +14,7 @@ import { useChange } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { DateProvider } from './DateProvider.tsx'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { NameField } from './NameField.tsx'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
@@ -88,15 +88,15 @@ export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDial
         )}
       >
         {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
-        <TextField
+        <NameField
           autoFocus
           required
           label="Milestone name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={setName}
           error={Boolean(errors.name)}
           helperText={errors.name ?? 'A long-term goal, such as “Prototype ready”'}
-          slotProps={{ htmlInput: { maxLength: LIMITS.milestoneName } }}
+          maxLength={LIMITS.milestoneName}
         />
         <DatePicker
           label="Due date"

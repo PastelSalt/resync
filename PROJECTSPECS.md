@@ -4,7 +4,7 @@
 
 Resync is the private project management web app of the group **Syncra**. It shows who does what, by when, and what changed.
 
-Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-A-02.md](PLAN-A-02.md) (last UI/UX refinement) and [PLAN-B-01.md](PLAN-B-01.md) (backend). Changes the team asked for are in [PLAN-S-01.md](PLAN-S-01.md). This page includes them; they are live.
+Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-A-02.md](PLAN-A-02.md) (a UI/UX refinement) and [PLAN-B-01.md](PLAN-B-01.md) (backend). Changes the team asked for, and what was added with them, are in [PLAN-S-01.md](PLAN-S-01.md); making features easier to find is in [PLAN-A-03.md](PLAN-A-03.md). This page includes them all. They are live, except the latest phone fixes (see [LOG.md](LOG.md)).
 
 ## Requirements
 
@@ -15,7 +15,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Tasks can be grouped under **milestones**: long-term goals with a due date.
 - Each task has a **deadline** and **one or more responsible people**.
 - A task can list **prerequisites**: tasks of the same project to finish first. They are shown, and block nothing.
-- The schedule shows as a **Gantt chart** and a **monthly calendar**. On computers each person chooses **Chart**, **Month** or **Both** (month below). No kanban or dashboard charts.
+- The schedule shows as a **Gantt chart** and a **monthly calendar**. On computers each person chooses **Chart**, **Month** or **Both** (month below); phones and tablets have **Tasks**, **Chart** and **Month** tabs. No kanban or dashboard charts.
 - **No login.** The site is private and the link is shared only with the group.
 - Pick your name first; **sign out** to change it. No password.
 - **Ask before every change**: nothing is added, edited or deleted on a single click.
@@ -24,7 +24,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Page layouts that use the screen: a banner and side-by-side panels.
 - A **history** of every change.
 - Each person **picks their own color** for the chart.
-- **Easy to use**, and equally good on **phone and desktop**.
+- **Easy to use**, and equally good on **phone and desktop**, also with a phone turned sideways.
 - A **home page** that shows the chosen person what to do next, with deadlines.
 - **Not overwhelming:** each screen does one job, with detail shown when asked for.
 - Task **progress** (not started, in progress, blocked, for review, done) and short **updates**.
@@ -38,6 +38,9 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Drag a task onto another milestone (desktop, with a mouse).
 - A chart zoom for the whole project, arrows to move along, and a **Key** to the symbols.
 - Web addresses in announcements, notes and updates can be opened.
+- **Next up** in the month view lists the next five deadlines.
+- Opening a prerequisite offers a way back.
+- **Appearance** is also in the account menu.
 - Home shows the team’s coming deadlines when you have few of your own.
 - **Themes** on each device: light, dark, dark green, or any color.
 - Person filter on each project.

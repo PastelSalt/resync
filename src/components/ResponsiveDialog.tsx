@@ -6,7 +6,7 @@ import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
 import IconButton from '@mui/material/IconButton'
 import { useId, type FormEvent, type ReactNode } from 'react'
-import { useIsPhone } from '../lib/screen.ts'
+import { useIsLow, useIsPhone } from '../lib/screen.ts'
 import { ConfirmDialog } from './ConfirmDialog.tsx'
 import { useFormGuard } from './useFormGuard.ts'
 
@@ -22,7 +22,7 @@ interface ResponsiveDialogProps {
   children: ReactNode
 }
 
-/** A form dialog that fills the screen on phones. */
+/** A form dialog that fills the screen on phones, upright or sideways. */
 export function ResponsiveDialog({
   title,
   dirty = false,
@@ -32,12 +32,13 @@ export function ResponsiveDialog({
   children,
 }: ResponsiveDialogProps) {
   const phone = useIsPhone()
+  const low = useIsLow()
   const titleId = useId()
   const guard = useFormGuard(dirty, onClose)
 
   return (
     <>
-      <Dialog open onClose={guard.requestClose} fullScreen={phone} fullWidth maxWidth="sm" aria-labelledby={titleId}>
+      <Dialog open onClose={guard.requestClose} fullScreen={phone || low} fullWidth maxWidth="sm" aria-labelledby={titleId}>
         <Box
           component="form"
           noValidate
@@ -49,7 +50,7 @@ export function ResponsiveDialog({
         >
           <DialogTitle
             component="div"
-            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, pr: 1.5 }}
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, pr: 1.5, ...(low && { py: 0.75 }) }}
           >
             <Box component="h2" id={titleId} sx={{ m: 0, fontSize: '1.25rem' }}>
               {title}
@@ -65,8 +66,8 @@ export function ResponsiveDialog({
           <DialogActions
             sx={{
               px: 3,
-              py: 2,
-              pb: 'calc(16px + env(safe-area-inset-bottom))',
+              pt: low ? 1 : 2,
+              pb: `calc(${low ? 8 : 16}px + env(safe-area-inset-bottom))`,
               flexWrap: 'wrap',
               gap: 1,
               '& > :not(style) ~ :not(style)': { ml: 0 },

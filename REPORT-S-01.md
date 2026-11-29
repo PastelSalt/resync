@@ -1,12 +1,12 @@
 # REPORT-S-01 — Compliance With the Team’s Suggestions
 
 **Date:** November 29, 2026
-**Live at:** [resync-syncra.vercel.app](https://resync-syncra.vercel.app), commit `75507c5`
+**Live at:** [resync-syncra.vercel.app](https://resync-syncra.vercel.app). The requests were published in commit `75507c5`, later changes in `3b5cbea`
 **Requests:** [SUGGESTIONS.md](SUGGESTIONS.md). **Plan:** [PLAN-S-01.md](PLAN-S-01.md).
 
 ## Executive summary
 
-All of the team’s requests were built and published on November 29, 2026. Tasks can now be **dragged onto milestones** (on computers), have **several responsible people** and **prerequisites** that open when clicked, and show their **start date beside the deadline** (above it on phones). Each project has a new **monthly calendar** under the chart (a **Month** tab on phones and tablets), and each device can use a **light, dark, dark green or custom-color theme** from **More → Appearance**. Existing data came through the update with nothing lost or changed, and 233 automated tests passed. Still to do: try saving the new features on the live site, check real phones and a screen reader, and confirm with the person who made the requests that the results match what they meant.
+All of the team’s requests were built and published on November 29, 2026. Tasks can now be **dragged onto milestones** (on computers), have **several responsible people** and **prerequisites** that open when clicked, and show their **start date beside the deadline** (above it on phones). Each project has a new **monthly calendar** (on computers choose **Chart**, **Month**, or **Both** to keep it under the chart; a **Month** tab on phones and tablets), and each device can use a **light, dark, dark green or custom-color theme** from **Appearance**, in **More** or the menu under your name. Existing data came through the update with nothing lost or changed, and 233 automated tests passed at that publication. Things the team did not ask for were added too ([listed here](PLAN-S-01.md#added-beyond-the-requests)); the latest phone fixes among them are not yet published. Still to do: try saving the new features on the live site, check real phones and a screen reader, and confirm with the person who made the requests that the results match what they meant.
 
 ## Result
 
@@ -16,7 +16,7 @@ All of the team’s requests were built and published on November 29, 2026. Task
 |---|---|---|
 | 1 | Drag tasks into milestones | Met on computers with a mouse |
 | 2 | Several people responsible, no limit | Met |
-| 3 | Monthly view, placed below | Met; a tab on phones and tablets |
+| 3 | Monthly view, placed below | Met with **Both** on computers; a tab on phones and tablets |
 | 4a | Start date beside the deadline | Met; stacked on phones |
 | 4b | Prerequisites: pick several, click to open | Met |
 | 5 | Light, dark and custom themes with a hex picker | Met |
@@ -29,7 +29,7 @@ There is no number 5 in the chat messages; the themes request was numbered 6 the
 
 | Asked | Added | Met |
 |---|---|---|
-| Drag a task in the list into a milestone | A handle appears when you point at a task name beside the chart. Drag it onto a milestone | Yes |
+| Drag a task in the list into a milestone | A handle sits beside each task name next to the chart. Drag it onto a milestone | Yes |
 
 **Also included:** moving between milestones and back to **No milestone**; a question before saving, with a note if the task ends after the new due date; **Undo**; **Escape** cancels.
 
@@ -55,7 +55,7 @@ There is no number 5 in the chat messages; the themes request was numbered 6 the
 | Asked or shown in the example | Added | Met |
 |---|---|---|
 | A monthly view | A calendar for each project | Yes |
-| Placed below | Under the chart on computers | Yes; on phones and tablets it is a **Month** tab |
+| Placed below | Under the chart on computers, with **Both** chosen | Yes; on phones and tablets it is a **Month** tab |
 | Month name, previous, Today, next | The same controls | Yes |
 | Sunday to Saturday, shaded weekends, today marked | The same layout; today is marked in the theme’s color, not red | Yes |
 | “The page will refresh” | Changing month redraws the calendar only | Our reading |
@@ -97,7 +97,7 @@ There is no number 5 in the chat messages; the themes request was numbered 6 the
 
 | Asked | Added | Met |
 |---|---|---|
-| Switch themes in settings | **More → Appearance** (the app has no separate Settings page) | Yes |
+| Switch themes in settings | **More → Appearance**, also in the menu under your name (the app has no separate Settings page) | Yes |
 | Dark and light options | **Light** and **Dark** | Yes |
 | Others open a hex picker | **Custom** opens a color picker and a hex field, on a light or dark base | Yes |
 | Color it dark green | A ready-made **Dark green**, or any hex code under **Custom** | Yes |
@@ -111,8 +111,11 @@ There is no number 5 in the chat messages; the themes request was numbered 6 the
 - Backups use a new format; older backups can still be restored.
 - The tutorial covers the new features.
 - Pages left open during the update keep working; reload to see the new features.
+- Everything added without being asked, including later changes: [PLAN-S-01.md](PLAN-S-01.md#added-beyond-the-requests).
 
 ## How it was checked
+
+At the publication of `75507c5`.
 
 | Item | On sample data, in a browser | On the live site |
 |---|---|---|

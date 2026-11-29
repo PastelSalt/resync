@@ -25,9 +25,9 @@ interface ProjectHeaderProps {
   today: string
   /** Buttons shown at the top right, such as Add task and the menu. */
   actions: ReactNode
-  /** A short header: the description and dates wait behind a Details button. */
-  phone: boolean
-  /** Date problems; phones show them inside Details. */
+  /** A short header for phones: the description and dates wait behind a Details button. */
+  compact: boolean
+  /** Date problems; the short header shows them inside Details. */
   warnings: string[]
 }
 
@@ -66,7 +66,7 @@ function Description({ text }: { text: string }) {
   )
 }
 
-export function ProjectHeader({ project, today, actions, phone, warnings }: ProjectHeaderProps) {
+export function ProjectHeader({ project, today, actions, compact, warnings }: ProjectHeaderProps) {
   const [details, setDetails] = useState(false)
   const archived = Boolean(project.archivedAt)
   const summary = summarize(project.tasks, today, archived)
@@ -125,9 +125,11 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
       sx={{
         display: 'grid',
         gridTemplateColumns: 'auto minmax(0, 1fr) auto',
-        // On phones the details use the full width under the title.
-        // Phones put the details under the title; elsewhere they share its column.
-        gridTemplateAreas: { xs: '"back title actions" "details details details"', sm: '"back title actions"' },
+        // The short header puts the details under it. A tablet gives the buttons their
+        // own row, so that the title is not squeezed.
+        gridTemplateAreas: compact
+          ? '"back title actions" "details details details"'
+          : { sm: '"back title title" ". actions actions"', md: '"back title actions"' },
         alignItems: 'center',
         columnGap: { xs: 0.5, sm: 1 },
         px: { xs: 1, sm: 1.5 },
@@ -143,7 +145,7 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
       >
         <ArrowBackIcon />
       </IconButton>
-      {phone ? (
+      {compact ? (
         <Typography
           variant="h1"
           title={project.name}
@@ -184,7 +186,7 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
         </Box>
       )}
       <Box sx={{ gridArea: 'actions', display: 'flex', alignItems: 'center', gap: { xs: 0, sm: 0.5 } }}>
-        {phone && (
+        {compact && (
           <IconButton
             aria-label={warnings.length > 0 ? 'Project details, with date warnings' : 'Project details'}
             aria-expanded={details}
@@ -197,7 +199,7 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
         )}
         {actions}
       </Box>
-      {phone && (
+      {compact && (
         <Box sx={{ gridArea: 'details', px: 1 }}>
           <Box sx={{ ...line, columnGap: 1.5 }}>{counts}</Box>
           <Collapse in={details} unmountOnExit>

@@ -110,7 +110,7 @@ export function TrashPage() {
                       </Typography>
                     )}
                   </Box>
-                  <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, ml: 'auto', '& .MuiButton-root': { whiteSpace: 'nowrap' } }}>
                     <Button
                       variant="outlined"
                       startIcon={<RestoreIcon />}

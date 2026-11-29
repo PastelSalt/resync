@@ -37,7 +37,7 @@ import {
 } from '../lib/milestones.ts'
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
-import { useIsDesktop, useIsNarrowDesktop, useIsPhone } from '../lib/screen.ts'
+import { useIsDesktop, useIsLow, useIsNarrowDesktop, useIsPhone } from '../lib/screen.ts'
 import { trailProps, type Visit } from '../lib/taskTrail.ts'
 import { splitDone, targetInfo, waitingOn } from '../lib/status.ts'
 import { COLORS } from '../theme/colors.ts'
@@ -62,6 +62,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const query = useProject(id)
   const desktop = useIsDesktop()
   const phone = useIsPhone()
+  const low = useIsLow()
   const narrow = useIsNarrowDesktop()
   const monthCard = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
@@ -316,7 +317,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         <ProjectHeader
           project={project}
           today={today}
-          phone={phone}
+          compact={phone || low}
           warnings={warnings}
           actions={
             <>

@@ -206,11 +206,17 @@ export function MonthCalendar({
   const weeks = monthWeeks(month)
 
   const inMonth = (date: string) => date.startsWith(month)
-  const chosen = inMonth(picked)
+  // The grid also shows a few days of the months beside it, which can be chosen.
+  const chosen = weeks.flat().includes(picked)
     ? picked
     : inMonth(today)
       ? today
       : ([...dates.keys()].sort().find(inMonth) ?? `${month}-01`)
+  /** Moving to another month forgets the chosen day. */
+  const turn = (by: number) => {
+    setMonth(shiftMonth(month, by))
+    setPicked('')
+  }
   const title = dayjs(`${month}-01`).format('MMMM YYYY')
   const itemProps = {
     today,
@@ -344,7 +350,7 @@ export function MonthCalendar({
           {/* Shortened on phones, to stay on one line. */}
           {compact ? dayjs(`${month}-01`).format('MMM YYYY') : `Deadlines · ${title}`}
         </Typography>
-        <IconButton aria-label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))}>
+        <IconButton aria-label="Previous month" onClick={() => turn(-1)}>
           <PreviousIcon />
         </IconButton>
         <Button
@@ -356,7 +362,7 @@ export function MonthCalendar({
           {/* Not “Today”, which the chart's button above already says. */}
           {compact ? 'Today' : 'This month'}
         </Button>
-        <IconButton aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+        <IconButton aria-label="Next month" onClick={() => turn(1)}>
           <NextIcon />
         </IconButton>
       </Box>
@@ -418,10 +424,7 @@ export function MonthCalendar({
                           <ButtonBase
                             aria-label={`${dayName(date)}: ${countText(items.length)}`}
                             aria-pressed={date === chosen}
-                            onClick={() => {
-                              setPicked(date)
-                              setMonth(date.slice(0, 7))
-                            }}
+                            onClick={() => setPicked(date)}
                             sx={{
                               width: '100%',
                               height: 56,

@@ -15,6 +15,7 @@ import { useChange } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { DateProvider } from './DateProvider.tsx'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { NameField } from './NameField.tsx'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
@@ -96,15 +97,15 @@ export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps)
         )}
       >
         {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
-        <TextField
+        <NameField
           autoFocus
           required
           label="Project name"
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={setName}
           error={Boolean(errors.name)}
           helperText={errors.name}
-          slotProps={{ htmlInput: { maxLength: LIMITS.projectName } }}
+          maxLength={LIMITS.projectName}
         />
         <TextField
           label="Description (optional)"

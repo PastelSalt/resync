@@ -11,6 +11,7 @@ import { changedFields } from '../lib/patch.ts'
 import { useChange } from '../lib/queries.ts'
 import { addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { NameField } from './NameField.tsx'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
@@ -76,15 +77,15 @@ export function AnnouncementDialog({ announcement, onClose }: AnnouncementDialog
       )}
     >
       {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
-      <TextField
+      <NameField
         autoFocus
         required
         label="Title"
         value={title}
-        onChange={(event) => setTitle(event.target.value)}
+        onChange={setTitle}
         error={Boolean(errors.title)}
         helperText={errors.title ?? 'What everyone should know'}
-        slotProps={{ htmlInput: { maxLength: LIMITS.announcementTitle } }}
+        maxLength={LIMITS.announcementTitle}
       />
       <TextField
         label="Details (optional)"

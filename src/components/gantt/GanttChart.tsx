@@ -280,9 +280,10 @@ export function GanttChart({
       sx={{
         overflow: 'auto',
         isolation: 'isolate',
+        // On a low screen it still fits under the top bar.
         maxHeight: maxHeight ?? {
-          xs: 'max(320px, calc(100dvh - 290px))',
-          sm: 'max(320px, calc(100dvh - 360px))',
+          xs: 'max(min(320px, calc(100dvh - 80px)), calc(100dvh - 290px))',
+          sm: 'max(min(320px, calc(100dvh - 80px)), calc(100dvh - 360px))',
         },
         // The dates can be taken hold of and moved with a mouse.
         '@media (hover: hover)': { cursor: 'grab', '& .gantt-name, & .gantt-head': { cursor: 'default' } },

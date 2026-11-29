@@ -1,6 +1,6 @@
 # PLAN-A-02 — Last UI/UX Refinement
 
-**Status:** Rounds 1–5 are built and checked in a desktop browser at phone and desktop widths. Round 6 needs people and real phones, and is open. Findings (F1–F16) and results are in [AUDIT.md](AUDIT.md). Follows [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** Rounds 1–5 are built and checked in a desktop browser at phone and desktop widths. Round 6 was not run; [round 6 of PLAN-A-03.md](PLAN-A-03.md#round-6--try-it-with-people) takes its place. Findings (F1–F16) and results are in [AUDIT.md](AUDIT.md). Follows [PLAN-A-01.md](PLAN-A-01.md). This page is a record: [PLAN-S-01.md](PLAN-S-01.md) and [PLAN-A-03.md](PLAN-A-03.md) later changed some of it, such as adding themes and a month view.
 
 ## Goal
 

@@ -1,8 +1,32 @@
 # Audit
 
-Newest pass first. The passes below checked the frontend on sample data. The backend was built afterwards: it is tested, but has had no audit pass of its own.
+Newest pass first. The passes checked the frontend, mostly on sample data. The backend is tested, but has had no audit pass of its own. The usability check of the live site, with its findings U1–U22, is in [PLAN-A-03.md](PLAN-A-03.md).
 
 The site was deployed on 2026-11-29 at an address that is easy to guess. With no login, **anyone who finds it can see the members’ names and view, change and delete everything.**
+
+## Phone pass — 2026-11-29
+
+Made after commit `3b5cbea`, on the dev server in Claude’s browser pane, on sample data with very long names: upright at 320–430 px, sideways at 667×375 and 844×390, a tablet width and a desktop width, in light and dark. Not every screen was viewed at every size. The fixes are **not yet published**.
+
+| Id | Level | Finding | Fix |
+|---|---|---|---|
+| P1 | Medium | With a long task name, the pop-up message covered a third of a phone screen and sat over forms | At most 3 lines |
+| P2 | Medium | Long titles and names could not be read in their one-line fields | The fields wrap; Enter still saves |
+| P3 | Medium | A long project name made menu lists scroll sideways | Menu items wrap |
+| P4 | Low | A long milestone name took about six lines of a phone’s task list | 2 lines |
+| P5 | Low | A long project name was cut off in History | It wraps, to 2 lines |
+| P6 | Medium | Late in a month, the phone calendar did not choose a next deadline in the grid’s grey days | It does |
+| P7 | Medium | Sideways: the project header could fill the first screen, and forms had about 155–170 px to scroll in | The short header, and full-screen forms |
+| P8 | Medium | Sideways: **Cancel** and **OK** of the date picker were below the screen until scrolled to | They sit beside the calendar |
+| P9 | Low | Sideways: the chart was a little taller than the room under the top bar | It fits |
+| P10 | Low | Tablet: the project buttons squeezed the name | Buttons on their own row |
+| P11 | Low | A small **×** on prerequisites for touch; **Delete forever** on two lines at 320 px | Larger **×**; one line per button |
+
+No page scrolled sideways. `npm run lint`, `npm test` (244 tests) and `npm run build` pass.
+
+Left as it is: sideways, the side menu shows a few items at a time and scrolls; at 320 px, calendar days are 40 px wide.
+
+Not checked: real phones, a screen reader, other browsers.
 
 ## Refinement check — 2026-11-29
 

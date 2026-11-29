@@ -78,6 +78,19 @@ export const createAppTheme = ({ mode, tokens }: ThemeColors) => createTheme({
           },
         },
         '.MuiPickerPopper-paper': { border: BORDER.card, boxShadow: 'none' },
+        // A phone turned sideways: Cancel and OK move beside the calendar, so both show.
+        '@media (max-height: 500px)': {
+          '.MuiDialog-paper.MuiDialog-paper:has(.MuiPickersLayout-landscape)': {
+            margin: 8,
+            maxHeight: 'calc(100% - 16px)',
+          },
+          '.MuiPickersLayout-root.MuiPickersLayout-landscape > .MuiPickersLayout-actionBar': {
+            gridColumn: '1 / 2',
+            gridRow: '2',
+            alignSelf: 'end',
+            padding: 8,
+          },
+        },
         // The calendar is 320 px wide: on the smallest phones, side lines would not fit.
         '@media (max-width: 359.95px)': {
           '.MuiDialog-paper:has(.MuiDateCalendar-root)': { borderLeftWidth: 0, borderRightWidth: 0 },
@@ -206,6 +219,9 @@ export const createAppTheme = ({ mode, tokens }: ThemeColors) => createTheme({
       styleOverrides: {
         root: {
           minHeight: 44,
+          // Long project and task names wrap instead of making the list scroll sideways.
+          whiteSpace: 'normal',
+          overflowWrap: 'anywhere',
           '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible': selected,
         },
       },
@@ -258,6 +274,10 @@ export const createAppTheme = ({ mode, tokens }: ThemeColors) => createTheme({
           fontSize: SMALL_TEXT,
           backgroundColor: COLORS.surface,
           border: `1.5px solid ${COLORS.outline}`,
+        },
+        // A finger needs a larger × than a mouse does.
+        deletable: {
+          '@media (pointer: coarse)': { height: 40, '& .MuiChip-deleteIcon': { fontSize: 28 } },
         },
       },
     },

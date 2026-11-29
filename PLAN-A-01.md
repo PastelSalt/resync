@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–17 and rounds 1–5 of the last UI/UX refinement ([PLAN-A-02.md](PLAN-A-02.md)) are built and run on sample data. Its round 6 and step 18 are open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–17 and rounds 1–5 of [PLAN-A-02.md](PLAN-A-02.md) are built and live, and step 18 is partly done. The look and screen tables below describe the app as of 2026-11-29, including [PLAN-S-01.md](PLAN-S-01.md), [PLAN-A-03.md](PLAN-A-03.md) and the phone pass (not yet published); the steps are the record of the first build. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -139,22 +139,22 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 
 | Screen | Look |
 |---|---|
-| Sidebar | White column with a 2 px line; current item filled soft green and outlined; account button at the bottom. 264 px, or 76 px folded; starts folded below 1200 px, where project pages fold it for the visit. Names that do not fit end in "…" |
+| Sidebar | White column with a 2 px line; current item filled soft green and outlined; account button at the bottom. 264 px, or 88 px folded with short names under the icons; starts folded below 1200 px, where project pages fold it for the visit. Names that do not fit end in "…" |
 | Phone and tablet bar | Menu button (with a dot for new history) and name |
 | Question dialogs | Title as a question, details as a short list, **Cancel** and one clear action; red for deleting |
 | Tutorial | One card per part, opened one at a time |
 | Who are you? | One card; each name button outlined in its member color |
-| Banner | Card with a soft green wash fading to white; title, one line, buttons on the left; large numbers or chart-bar art on the right. Numbers that open a list are underlined. Phone Home: title, one button, one line of numbers |
+| Banner | Card with a soft green wash fading to white; title, one line, buttons on the left; large numbers or chart-bar art on the right. Numbers that open a list are underlined. Screens under 800 px tall: one band, no art. Phone Home: title, one button, one line of numbers |
 | Panel | Card with a heading row (icon, title, count or button) and a thin line below |
 | Page width | Up to 1200 px; two columns from 900 px |
 | Home | Banner; to-do panel with week strip; announcements and project progress beside it. Phones: one-line announcement, week strip under the list. A welcome panel when there are no projects |
 | Announcements card | Strong green outline, soft green heading with a megaphone, so it is the first thing seen |
-| Projects | Equal-height cards with a progress bar; counts as colored words |
+| Projects | Equal-height cards with a progress bar and an arrow; counts as colored words |
 | Team | A card per member with a band in their color and large numbers |
 | Project | Header, toolbar and tasks in one card (below) |
 | Task lists, search results | One card of rows, not a card per task |
 | History | Filter panel beside a timeline: a line joins the pictures |
-| Dialogs, messages | White or soft fill with an outline; full screen on phones |
+| Dialogs, messages | White or soft fill with an outline. Form dialogs fill the screen on phones and on screens under 500 px tall. Messages show at most 3 lines |
 
 ### Project page
 
@@ -162,9 +162,9 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 
 | Part | Look |
 |---|---|
-| Header | Back arrow, name, description; target date, done count and attention counts on one line; **Add task** and menu on the right. Phones: name, counts and a **Details** button |
-| Toolbar | Person filter on the left; **Today** and **Day / Week** on the right; all 44 px tall |
-| Done toggle | Full-width button under the tasks |
+| Header | Back arrow, name with the description beside it; target date, done count, attention counts and date warnings under them; **Add milestone**, **Add task** and menu on the right, on their own row on tablets. Phones and screens under 500 px tall: name (2 lines), counts and a **Details** button |
+| Toolbar | Computers: **Chart / Month / Both**, person filter and done toggle on the left; arrows, **Today**, **Day / Week / All** and **Key** on the right, and **To month** in **Both**. Tablets: the same without the view switch and **To month**. Phones: person filter, **Today**, **Day / Week** and **+** |
+| Done toggle | In the toolbar on computers; under the tasks elsewhere, with **Key** on phones |
 
 ### Chart
 
@@ -182,7 +182,8 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 | Part | Look |
 |---|---|
 | Header | Soft green with a 2 px line below |
-| Name column | Sized from the chart’s measured width so dates keep 420 px on desktop. 520 px: avatar, title, progress in words, due date. 440 px: the same with an icon dropdown. Otherwise 150–360 px: title over person, with the dropdown from 240 px. Tablet 200 px, phone 120 px |
+| Name column | Sized from the chart’s measured width so dates keep 420 px on desktop. 520 px: avatar, title, progress in words, due date. 440 px: the same with an icon dropdown. Otherwise 150–360 px: title over person, with the dropdown from 240 px. Tablet 200 px; phone 42% of the chart, 128–156 px |
+| Task handle | Six dots at the left of a row, faint until pointed at; not shown without a mouse |
 | Progress dropdown | Pill in the progress color with its icon, words and an arrow; 44 px tall to tap; asks before saving, and opens the task after **Blocked** |
 | Rows | The row under the pointer is tinted across names and dates |
 | Grid | Inner lines at each week and between rows; 2 px line after the name column; weekends tinted |
@@ -216,7 +217,7 @@ public/               Icons and app manifest
 
 | Topic | Decision |
 |---|---|
-| Theme | Light only; values in **Look** above, kept in `theme/colors.ts`; outlines set once in the theme |
+| Theme | Light by default (values in **Look** above), plus dark, dark green and custom. `theme/tokens.ts` holds every color, `theme/colors.ts` names them as CSS variables, and outlines are set once in the theme |
 | Font | `@fontsource-variable/fredoka`, family `Fredoka Variable` |
 | Loading data | TanStack Query: reload on focus, retry, refresh after changes |
 | Dates | Day.js and MUI X Date Pickers; "today" is the device date |
@@ -234,7 +235,10 @@ public/               Icons and app manifest
 | `resync.memberId` | Chosen name; ask again if missing or unknown |
 | `resync.person` | Person filter: everyone, you or one member |
 | `resync.seen.<member>` | Last history entry that member has seen |
-| `resync.zoom` | Day or week |
+| `resync.zoom` | Day, week or the whole project |
+| `resync.view` | Chart, month or both, on computers |
+| `resync.theme`, `resync.themeStart` | Chosen theme, and what the page shows before it loads |
+| `resync.hint.chart` | The dragging hint was dismissed |
 | `resync.folds` | Milestones opened or folded by hand |
 | `resync.sidebar` | Whether the desktop sidebar is folded |
 
@@ -246,10 +250,10 @@ public/               Icons and app manifest
 | `/announcements` | Announcements (Active / Archived) |
 | `/projects` | Projects (Active / Archived) |
 | `/team` | Team |
-| `/projects/:id` | Project (`?view=chart`, `?task=` opens a task) |
+| `/projects/:id` | Project (`?view=chart`, `month` or `both`; `?task=` opens a task) |
 | `/search` | Search (`?q=`, `?person=`, `?progress=`, `?due=`) |
 | `/history` | History (`?project=` and `?member=` filters) |
-| `/more` | Account, tutorial, color, trash, backup, install steps |
+| `/more` | Account, tutorial, color, appearance (`#appearance`), trash, backup, install steps |
 | `/guide` | Tutorial |
 | `/trash` | Trash |
 | anything else | Not found, with a way back |
@@ -281,8 +285,9 @@ public/               Icons and app manifest
 
 - One scrolling grid for names and bars, so rows always line up. The date header and name column stay fixed.
 - The name column follows the room available (see **Chart**).
-- Rows 56 px tall, bars 30 px.
-- Day columns 44 px; week zoom about 18 px per day.
+- Rows 48 px tall (64 on phones, with two lines of a name), bars 30 px.
+- Day columns 44 px; week zoom about 18 px per day; **All** fits the whole project to the width and is not offered on phones.
+- On computers the chart fills the window; in **Both** it shows every row and its date header follows the page. It fits under the top bar on low screens.
 - Range: 7 days before the earliest start to 14 days after the latest deadline, always including today.
 - A change of dates keeps the view where it is, even when the range grows or shrinks.
 - Opens on today, or on the first task when all the work is well before or after today.
@@ -474,7 +479,7 @@ Replacing the sample data needs PLAN-B-01 finished.
 
 - [x] Replace sample data with the real API (see [PLAN-B-01.md](PLAN-B-01.md#the-apps-side)).
 - [x] Add Vitest; test dates, chart math and status.
-- [ ] Check 360, 390, 768, 1024 and 1440 px, plus a phone turned sideways.
+- [x] Check 360, 390, 768, 1024 and 1440 px, plus a phone turned sideways (in a desktop browser; sizes between 320 and 1920 px across several checks).
 - [ ] Check keyboard use, focus outlines, touch target sizes and contrast.
 - [ ] Try on a real iPhone and Android phone, in the browser and installed.
 - [x] `npm run build` and `npm run lint` pass.

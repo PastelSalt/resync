@@ -7,6 +7,7 @@ import type { Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import type { MilestoneGroup } from '../lib/milestones.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
+import { clampLines } from './clamp.ts'
 import { MilestoneMenu, type MilestoneActions } from './MilestoneMenu.tsx'
 import { milestoneLook } from './milestoneStyle.ts'
 import { TaskRows } from './TaskRows.tsx'
@@ -55,7 +56,7 @@ export function MilestoneList({ groups, today, archived, actions, onToggle, ...r
                 <ExpandIcon aria-hidden sx={{ transform: group.folded ? 'rotate(-90deg)' : 'none' }} />
                 {Icon && <Icon aria-hidden sx={{ color, fontSize: 20 }} />}
                 <Box component="span" sx={{ minWidth: 0, display: 'grid' }}>
-                  <Box component="span" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>
+                  <Box component="span" title={name} sx={{ ...clampLines(2), fontWeight: 600, overflowWrap: 'anywhere' }}>
                     {name}
                   </Box>
                   {group.milestone && (

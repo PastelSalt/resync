@@ -35,6 +35,7 @@ import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
 import { DateProvider } from './DateProvider.tsx'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { NameField } from './NameField.tsx'
 import { TaskUpdates } from './TaskUpdates.tsx'
 import { useActions } from './useActions.ts'
 import { useConfirm } from './useConfirm.ts'
@@ -377,16 +378,17 @@ export function TaskDialog({
           </TextField>
         )}
 
-        <TextField
+        <NameField
           autoFocus={!task}
           required
           label="Title"
           inputRef={titleInput}
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={setTitle}
           error={Boolean(errors.title)}
           helperText={errors.title}
-          slotProps={{ htmlInput: { maxLength: LIMITS.taskTitle, readOnly } }}
+          maxLength={LIMITS.taskTitle}
+          readOnly={readOnly}
         />
 
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>

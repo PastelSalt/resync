@@ -1,8 +1,10 @@
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import { COLORS, faded } from '../theme/colors.ts'
 import Button from '@mui/material/Button'
 import Snackbar from '@mui/material/Snackbar'
 import { useCallback, useState, type ReactNode } from 'react'
+import { clampLines } from './clamp.ts'
 import { MessageContext, type Message } from './useMessages.ts'
 
 export function MessageProvider({ children }: { children: ReactNode }) {
@@ -46,7 +48,10 @@ export function MessageProvider({ children }: { children: ReactNode }) {
             ) : undefined
           }
         >
-          {current?.text}
+          {/* A long task name must not make the message cover the page. */}
+          <Box component="span" sx={{ ...clampLines(3), overflowWrap: 'anywhere' }}>
+            {current?.text}
+          </Box>
         </Alert>
       </Snackbar>
     </MessageContext.Provider>

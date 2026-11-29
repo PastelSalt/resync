@@ -63,7 +63,7 @@ resync/
 │   │   │   └── sample.ts   Made-up projects and history
 │   │   ├── queries.ts      Data loading and changes
 │   │   ├── device.ts       Settings saved on the device, offline state
-│   │   ├── screen.ts       Phone / desktop checks
+│   │   ├── screen.ts       Phone / desktop and low-screen checks
 │   │   ├── dates.ts        Date math and formatting
 │   │   ├── status.ts       Overdue, due soon, target date; sorting, done tasks
 │   │   ├── overview.ts     Team view, search, what is new
@@ -90,7 +90,7 @@ resync/
 │   │   ├── ProjectToolbar.tsx  What a project shows, whose tasks, which dates
 │   │   ├── KeyButton.tsx, ChartHint.tsx  The symbol key and the dragging hint
 │   │   ├── LinkedText.tsx, TeamNext.tsx  Openable addresses; the team’s coming tasks
-│   │   ├── MonthCalendar.tsx  The month under the chart
+│   │   ├── MonthCalendar.tsx  The month view and Next up
 │   │   ├── ThemePicker.tsx  Appearance choices on More
 │   │   ├── page.tsx        Page width, banner, panel, progress bar
 │   │   ├── TodoPanel.tsx, ProjectsPanel.tsx, WelcomePanel.tsx  Home’s panels
@@ -109,26 +109,30 @@ resync/
 │   │   ├── pages.tsx, forms.tsx, modules.ts  Pages and forms loaded when needed
 │   │   ├── DateProvider.tsx  Date picker setup, loaded with the forms
 │   │   ├── clamp.ts        Shortens long text to a few lines
+│   │   ├── NameField.tsx   A name or title field that wraps
 │   │   ├── MessageProvider.tsx, useMessages.ts   Undo / Retry messages
 │   │   └── useActions.ts   Quick changes (done, archive, delete, restore, color), each asked first
 │   └── pages/              WhoAreYou, Home, Announcements, Projects, Project, Team, Search, History, More, Guide, Trash, NotFound
 ├── .env.example            Environment variable template
 ├── .gitattributes          LF line endings
+├── .gitignore              Keeps secrets, builds and downloaded data out of Git
+├── backups/                Downloaded copies of the live data (not in Git)
 ├── .oxlintrc.json          Lint rules
 ├── index.html              HTML entry (noindex, icons, manifest)
 ├── package.json            Dependencies and scripts
 ├── tsconfig*.json          TypeScript config (app, tools, server)
 ├── vercel.json             SPA rewrite and privacy headers
 ├── vite.config.ts          Vite config
+├── README.md               Setup and commands
 ├── PROJECTSPECS.md         Requirements and stack
 ├── PLAN-A-00.md            Concept
 ├── PLAN-A-01.md            Client (frontend) plan
-├── PLAN-A-02.md            Last UI/UX refinement plan and its results
+├── PLAN-A-02.md            UI/UX refinement plan and its results
 ├── PLAN-A-03.md            Plan to make features easier to find
 ├── PLAN-B-01.md            Server (backend) plan and API contract
 ├── SUGGESTIONS.md          Requests from the team, as received
-├── PLAN-S-01.md            Plan for those requests
-├── REPORT-S-01.md          What was asked and what was added
+├── PLAN-S-01.md            Plan for those requests, and what was added beyond them
+├── REPORT-S-01.md          What was asked and what was built
 ├── AUDIT.md                Audit findings
 └── LOG.md                  Work history
 ```

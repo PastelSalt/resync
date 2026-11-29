@@ -49,7 +49,7 @@ api/       index.ts: the one function, and the TypeScript settings Vercel reads
 server/    Router, request checks, rules, queries and history, database access
 shared/    API interface, types, errors, members, input checks, history diffs, exports
 db/        migrations/ (numbered SQL files), seed.sql
-scripts/   Database setup (restore comes with step 5)
+scripts/   Database setup and restore
 tests/     The API tests that sample data and server both run
 ```
 
@@ -412,7 +412,7 @@ Needs a Vercel account connected to the repository owner’s GitHub account, and
 - [ ] Try it into an empty branch.
 - [x] Nightly job: `.github/workflows/backup.yml`.
 - [x] On `main` with the `SITE_URL` secret; one run by hand passed its format check.
-- [ ] Download a backup and look through it, once there is data.
+- [x] Download a backup and look through it: on 2026-11-29 the live data was compared before and after migration 002.
 
 ### 6. Check
 
