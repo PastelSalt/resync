@@ -31,6 +31,7 @@ interface Item {
 const PURGE_TEXT: Record<TrashType, string> = {
   project: 'The project and all its tasks are removed. This cannot be undone.',
   task: 'The task is removed. This cannot be undone.',
+  milestone: 'The milestone is removed. Its tasks stay. This cannot be undone.',
   announcement: 'The announcement is removed. This cannot be undone.',
 }
 
@@ -50,6 +51,14 @@ export function TrashPage() {
         type: 'project',
         detail: project.taskCount === 1 ? '1 task' : `${project.taskCount} tasks`,
         canRestore: true,
+      })),
+    },
+    {
+      title: 'Milestones',
+      items: (trash.data?.milestones ?? []).map((milestone) => ({
+        ...milestone,
+        type: 'milestone',
+        detail: `In ${milestone.projectName}`,
       })),
     },
     {
@@ -89,7 +98,7 @@ export function TrashPage() {
       ) : trash.isError ? (
         <ErrorState error={trash.error} onRetry={() => void trash.refetch()} />
       ) : isEmpty ? (
-        <EmptyState icon={<DeleteIcon />} title="The trash is empty" text="Deleted projects, tasks and announcements appear here." />
+        <EmptyState icon={<DeleteIcon />} title="The trash is empty" text="Deleted items appear here." />
       ) : (
         groups
           .filter((group) => group.items.length > 0)

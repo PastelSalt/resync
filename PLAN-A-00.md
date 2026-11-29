@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 7.
+**Status:** Draft 8.
 
 ## Idea
 
@@ -170,6 +170,7 @@ Phone: the same card, with two tabs, **Tasks** and **Chart**.
 - The **person filter** shows everyone, only you, or one member. The device remembers it, and a message appears if that person has no tasks in the project.
 - Filters sit on the left; view controls (**Today**, **Day / Week**) on the right.
 - A phone remembers the open tab when the page reloads.
+- In a project with milestones, tasks are grouped under them (see **Milestones**).
 
 ### History
 
@@ -202,6 +203,7 @@ Yesterday
 | Progress | Yes | Not started |
 | Notes | No | Empty; plain text, up to 2,000 characters |
 | Link | No | Empty; one web address (`http` or `https`) |
+| Milestone | No | None, or the milestone you added it from |
 
 - A new task first asks only for **title, responsible person and deadline**. Start date, progress, notes and link sit under **More details**.
 - An existing task also shows its progress up front. Its updates sit under **More details**, which is open when the task has notes, a link or updates, or is blocked.
@@ -223,6 +225,67 @@ Yesterday
 - Short dated notes on a task, such as "Waiting for the logo", up to 1,000 characters.
 - Newest first, each with the writer's name. They cannot be edited or removed.
 - The list shows how many updates a task has.
+
+## Milestones
+
+Long-term goals, with the short-term tasks under them. Exactly two levels:
+
+```
+Project
+  Milestone      long term: a goal with a due date
+    Task         short term: one person, a start and a deadline
+```
+
+| Field | Required | Limit |
+|---|---|---|
+| Name | Yes | 100 characters |
+| Due date | Yes | |
+
+### How it looks
+
+The list and the chart group tasks the same way. On the chart:
+
+```
+| Task                       Due      | Nov 30  1   2   3   4   5   6   7 |
+| > (check) Planning    3/3  Nov 25   |                                   |
+| v (flag)  Design      1/3  Dec 5    | [####-------------]<>             |
+|     [ ] (K) Wireframes     Dec 3    | (=============)                   |
+|     [ ] (Y) Database       Dec 5    |         (=============)           |
+| v (flag)  Build       0/1  Dec 15   |                 [-----------------|
+|     [ ] (C) Gantt UI       Dec 12   |                     (=============|
+| v No milestone                      |                                   |
+|     [ ] (B) Poster         Dec 20   |                                   |
+```
+
+- A **milestone row** shows its name, finished tasks out of all, and due date. Tapping the arrow opens or folds it.
+- On the chart it has a thin bar from its first task's start to its due date, filled by the share of tasks done, with a diamond on the due date. With no tasks, only the diamond shows.
+- Tasks sit indented under their milestone. Tasks without one come last, under **No milestone**.
+- A project without milestones looks exactly as it does now.
+
+### Order and progress
+
+- Milestones are ordered by due date, and tasks inside them by start date, then deadline. Nothing is ordered by hand.
+- Progress is worked out from the tasks and never set by hand: **done** when it has tasks and all are done, otherwise **overdue** or **due soon** by its due date, with the same rules as tasks.
+- Finished milestones start folded; the others start open. The device remembers what you fold.
+- Opening a finished milestone shows its tasks. In other milestones, **Show done tasks** works as before.
+- The person filter hides milestones with none of that person's tasks. Counts still cover the whole milestone.
+- A warning appears when tasks end after their milestone, or a milestone ends after the project's target date.
+
+### Adding and changing
+
+- **Add milestone** sits beside **Add task** (in the menu on phones).
+- A milestone's menu has **Add task**, **Edit** and **Delete**.
+- The task form has a **Milestone** field once the project has one. Change it to move a task.
+- **Delete** happens right away, with **Undo**. Its tasks stay, under **No milestone**, and return to it if it is restored.
+- Milestone bars cannot be dragged, and tasks cannot be dragged between milestones.
+- In an archived project, milestones are view-only.
+
+### Elsewhere
+
+- Home and Search show **Project › Milestone** on a task.
+- The project header names the next unfinished milestone.
+- History records milestones added, edited, deleted and restored, and tasks moved between them.
+- The CSV export gains a Milestone column, and the backup includes milestones.
 
 ## Announcements
 
@@ -304,11 +367,11 @@ With a mouse on a desktop screen:
 
 ## Undo and trash
 
-- Deleting a **task** or an **announcement** happens right away, with an **Undo** button in the message.
+- Deleting a **task**, a **milestone** or an **announcement** happens right away, with an **Undo** button in the message.
 - Deleting a **project** asks for confirmation first, then also offers **Undo**.
 - Deleted items go to the **Trash**, which shows what was deleted, by whom and when.
 - **Restore** brings an item back. A restored project returns with its tasks.
-- A task deleted on its own can be restored only while its project is not in the trash.
+- A task or milestone deleted on its own can be restored only while its project is not in the trash.
 - **Delete forever** asks for confirmation and cannot be undone.
 - Nothing is removed from the trash automatically.
 
@@ -372,9 +435,19 @@ projects
   deleted_at   timestamptz     (set = in trash)
   deleted_by   text, references members
 
+milestones
+  id           uuid, primary key
+  project_id   uuid, references projects (delete cascades)
+  name         text, required
+  due_date     date, required
+  created_at   timestamptz
+  deleted_at   timestamptz     (set = in trash)
+  deleted_by   text, references members
+
 tasks
   id           uuid, primary key
   project_id   uuid, references projects (delete cascades)
+  milestone_id uuid, references milestones (optional)
   title        text, required
   assignee_id  text, references members
   start_date   date, required
@@ -396,6 +469,7 @@ history
   project_name text            (name at the time)
   task_title   text            (title at the time)
   announcement_title text      (title at the time)
+  milestone_name text          (name at the time)
   changes      jsonb           (old and new values)
 
 announcements
@@ -428,9 +502,10 @@ The six members are added once when the database is set up.
 | `/api/announcements` | GET (active or archived), POST |
 | `/api/announcements?id=` | PATCH (edit, archive), DELETE (to trash) |
 | `/api/projects` | GET (active or archived), POST |
-| `/api/projects/[id]` | GET (with tasks), PATCH (edit, archive), DELETE (to trash) |
-| `/api/projects/[id]/tasks` | POST |
-| `/api/tasks` | GET (all tasks of active projects) |
+| `/api/projects/[id]` | GET (with milestones and tasks), PATCH (edit, archive), DELETE (to trash) |
+| `/api/milestones` | POST |
+| `/api/milestones?id=` | PATCH, DELETE (to trash) |
+| `/api/tasks` | GET (all tasks of active projects), POST |
 | `/api/tasks/[id]` | PATCH, DELETE (to trash) |
 | `/api/tasks/[id]/updates` | GET, POST |
 | `/api/history` | GET (filter by project, person; paged) |

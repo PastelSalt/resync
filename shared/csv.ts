@@ -1,6 +1,6 @@
 import { memberSeed } from './members.js'
 import { progressLabel } from './progress.js'
-import type { Task } from './types.js'
+import type { Milestone, Task } from './types.js'
 
 function cell(value: string): string {
   // A leading quote stops spreadsheets from running the cell as a formula.
@@ -13,9 +13,10 @@ export function toCsv(rows: string[][]): string {
   return `﻿${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`
 }
 
-export function tasksCsv(tasks: Task[]): string {
+export function tasksCsv(tasks: Task[], milestones: Milestone[] = []): string {
+  const names = new Map(milestones.map((milestone) => [milestone.id, milestone.name]))
   return toCsv([
-    ['Title', 'Responsible', 'Start date', 'Deadline', 'Progress', 'Notes', 'Link'],
+    ['Title', 'Responsible', 'Start date', 'Deadline', 'Progress', 'Notes', 'Link', 'Milestone'],
     ...tasks.map((task) => [
       task.title,
       memberSeed(task.assigneeId).name,
@@ -24,6 +25,7 @@ export function tasksCsv(tasks: Task[]): string {
       progressLabel(task.status),
       task.notes,
       task.link,
+      names.get(task.milestoneId ?? '') ?? '',
     ]),
   ])
 }

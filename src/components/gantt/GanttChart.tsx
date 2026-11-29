@@ -3,7 +3,15 @@
 import FlagIcon from '@mui/icons-material/FlagRounded'
 import Box from '@mui/material/Box'
 import dayjs from 'dayjs'
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
+import {
+  Fragment,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+} from 'react'
 import type { Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
 import { daysBetween, weekday } from '../../lib/dates.ts'
@@ -17,8 +25,11 @@ import {
   type TaskDates,
   type Zoom,
 } from '../../lib/gantt.ts'
+import type { MilestoneGroup } from '../../lib/milestones.ts'
 import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
+import type { MilestoneActions } from '../MilestoneMenu.tsx'
 import { GanttBar } from './GanttBar.tsx'
+import { MilestoneRow } from './MilestoneRow.tsx'
 import { NameCell, NameHeader } from './NameCell.tsx'
 import { HEADER_HEIGHT, NAME_WIDTH, ROW_HEIGHT, type GanttLayout } from './sizes.ts'
 
@@ -28,7 +39,12 @@ export interface GanttHandle {
 
 interface GanttChartProps {
   ref?: Ref<GanttHandle>
+  /** The rows of a project without milestones. */
   tasks: Task[]
+  /** Given instead when the project has milestones. */
+  groups?: MilestoneGroup[]
+  milestoneActions?: MilestoneActions
+  onToggle: (group: MilestoneGroup) => void
   today: string
   archived: boolean
   zoom: Zoom
@@ -53,6 +69,9 @@ const MOVED_MS = 2500
 export function GanttChart({
   ref,
   tasks,
+  groups,
+  milestoneActions,
+  onToggle,
   today,
   archived,
   zoom,
@@ -63,13 +82,26 @@ export function GanttChart({
   onDates,
 }: GanttChartProps) {
   const scroller = useRef<HTMLDivElement>(null)
-  const range = ganttRange(tasks, today, zoom, targetDate)
+  const shown = groups ? groups.flatMap((group) => (group.folded ? [] : group.tasks)) : tasks
+  // A milestone reaches from its first task to its due date, even while folded.
+  const spans = (groups ?? []).flatMap(({ milestone, start, state }) =>
+    milestone
+      ? [
+          {
+            startDate: start && start < milestone.dueDate ? start : milestone.dueDate,
+            deadline: milestone.dueDate,
+            finished: state === 'done',
+          },
+        ]
+      : [],
+  )
+  const range = ganttRange([...shown, ...spans], today, zoom, targetDate)
   const dates = rangeDates(range)
   const dayWidth = DAY_WIDTH[zoom]
   const nameWidth = NAME_WIDTH[layout]
   const timelineWidth = range.days * dayWidth
   const todayAt = todayOffset(range.start, today, dayWidth)
-  const opening = openingDate(tasks, today)
+  const opening = openingDate([...shown, ...spans.filter((span) => !span.finished)], today)
   const openingAt = daysBetween(range.start, opening) * dayWidth
   // Where the first Monday falls, so that week lines and weekend tints line up.
   const mondayAt = ((8 - weekday(range.start)) % 7) * dayWidth
@@ -80,8 +112,7 @@ export function GanttChart({
   // The chart goes to its opening date when first shown, on a new zoom or screen
   // size, and when other tasks are shown. A change of dates leaves the view where
   // it is, even when the chart's range grows or shrinks.
-  const shownIds = tasks
-    .map((task) => task.id)
+  const shownIds = [...shown.map((task) => task.id), ...(groups ?? []).map((group) => group.key)]
     .sort()
     .join()
   const view = useRef<{ start: string; ids: string; opening: string; dayWidth: number; nameWidth: number }>(null)
@@ -113,6 +144,51 @@ export function GanttChart({
     setMoved({ id: task.id })
     return onDates(task, next)
   }
+
+  const taskRow = (task: Task, indent: boolean) => (
+    <Box
+      key={task.id}
+      sx={{
+        display: 'flex',
+        height: ROW_HEIGHT,
+        borderBottom: `1px solid ${COLORS.line}`,
+        '&:last-of-type': { borderBottom: 0 },
+        // The tint follows the pointer from the name across to the dates.
+        '@media (hover: hover)': {
+          '&:hover': { backgroundColor: `${COLORS.primary}14` },
+          '&:hover .gantt-name': { backgroundColor: COLORS.soft },
+        },
+        ...(moved?.id === task.id && {
+          '&, &:hover': { backgroundColor: `${COLORS.primary}26` },
+          '& .gantt-name, &:hover .gantt-name': { backgroundColor: COLORS.selected },
+        }),
+      }}
+    >
+      <NameCell
+        task={task}
+        layout={layout}
+        today={today}
+        archived={archived}
+        indent={indent}
+        onOpen={onOpen}
+        onStatus={onStatus}
+      />
+      <Box sx={{ position: 'relative', width: timelineWidth, flexShrink: 0 }}>
+        <GanttBar
+          task={task}
+          today={today}
+          archived={archived}
+          range={range}
+          dayWidth={dayWidth}
+          nameWidth={nameWidth}
+          scroller={scroller}
+          draggable={layout === 'full'}
+          onOpen={onOpen}
+          onDrop={drop}
+        />
+      </Box>
+    </Box>
+  )
 
   useImperativeHandle(ref, () => ({
     scrollToToday: () => {
@@ -270,49 +346,23 @@ export function GanttChart({
             )}
           </Box>
 
-          {tasks.map((task) => (
-            <Box
-              key={task.id}
-              sx={{
-                display: 'flex',
-                height: ROW_HEIGHT,
-                borderBottom: `1px solid ${COLORS.line}`,
-                '&:last-of-type': { borderBottom: 0 },
-                // The tint follows the pointer from the name across to the dates.
-                '@media (hover: hover)': {
-                  '&:hover': { backgroundColor: `${COLORS.primary}14` },
-                  '&:hover .gantt-name': { backgroundColor: COLORS.soft },
-                },
-                ...(moved?.id === task.id && {
-                  '&, &:hover': { backgroundColor: `${COLORS.primary}26` },
-                  '& .gantt-name, &:hover .gantt-name': { backgroundColor: COLORS.selected },
-                }),
-              }}
-            >
-              <NameCell
-                task={task}
-                layout={layout}
-                today={today}
-                archived={archived}
-                onOpen={onOpen}
-                onStatus={onStatus}
-              />
-              <Box sx={{ position: 'relative', width: timelineWidth, flexShrink: 0 }}>
-                <GanttBar
-                  task={task}
-                  today={today}
-                  archived={archived}
-                  range={range}
-                  dayWidth={dayWidth}
-                  nameWidth={nameWidth}
-                  scroller={scroller}
-                  draggable={layout === 'full'}
-                  onOpen={onOpen}
-                  onDrop={drop}
-                />
-              </Box>
-            </Box>
-          ))}
+          {groups
+            ? groups.map((group) => (
+                <Fragment key={group.key}>
+                  <MilestoneRow
+                    group={group}
+                    layout={layout}
+                    today={today}
+                    archived={archived}
+                    range={range}
+                    dayWidth={dayWidth}
+                    actions={milestoneActions}
+                    onToggle={onToggle}
+                  />
+                  {!group.folded && group.tasks.map((task) => taskRow(task, true))}
+                </Fragment>
+              ))
+            : tasks.map((task) => taskRow(task, false))}
         </Box>
       </Box>
     </Box>

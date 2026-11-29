@@ -8,12 +8,14 @@ import type {
   Announcement,
   HistoryAction,
   HistoryChanges,
+  Milestone,
   Project,
   Task,
   TaskInput,
 } from '../../../shared/types.js'
 import {
   validateAnnouncement,
+  validateMilestone,
   validateProject,
   validateTask,
   validateUpdate,
@@ -22,10 +24,12 @@ import {
 import { sortByDeadline, sortTasks } from '../status.ts'
 import { ApiError } from './errors.ts'
 import {
+  addSampleMilestones,
   sampleAnnouncements,
   sampleDatabase,
   type Database,
   type StoredAnnouncement,
+  type StoredMilestone,
   type StoredProject,
   type StoredTask,
 } from './sample.ts'
@@ -48,9 +52,20 @@ function newId(): string {
 
 const toProject = ({ deletedAt: _deletedAt, deletedBy: _deletedBy, ...project }: StoredProject): Project => project
 
+const toMilestone = ({ deletedAt: _deletedAt, deletedBy: _deletedBy, ...milestone }: StoredMilestone): Milestone =>
+  milestone
+
+/** The milestone a task is shown under. One in the trash counts as none. */
+const shownMilestone = (data: Database, task: StoredTask) =>
+  data.milestones.find((item) => item.id === task.milestoneId && !item.deletedAt) ?? null
+
 const toTask = (data: Database, stored: StoredTask): Task => {
   const { deletedAt: _deletedAt, deletedBy: _deletedBy, ...task } = stored
-  return { ...task, updateCount: data.updates.filter((update) => update.taskId === task.id).length }
+  return {
+    ...task,
+    milestoneId: shownMilestone(data, stored)?.id ?? null,
+    updateCount: data.updates.filter((update) => update.taskId === task.id).length,
+  }
 }
 
 const toAnnouncement = ({ deletedAt: _deletedAt, deletedBy: _deletedBy, ...item }: StoredAnnouncement): Announcement =>
@@ -71,6 +86,11 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         if (data.version === 2) {
           // Saved before announcements existed: add them and keep everything else.
           data.announcements ??= sampleAnnouncements(now())
+          // The same for milestones.
+          if (!data.milestones) {
+            for (const task of data.tasks) task.milestoneId = null
+            data.milestones = addSampleMilestones(data.tasks, now())
+          }
           return data
         }
       }
@@ -128,8 +148,45 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       taskId: task?.id ?? null,
       taskTitle: task?.title ?? null,
       announcementTitle: null,
+      milestoneName: null,
       changes,
     })
+  }
+
+  function recordMilestone(
+    data: Database,
+    actor: MemberId,
+    action: HistoryAction,
+    project: StoredProject | null,
+    milestone: StoredMilestone,
+    changes: HistoryChanges | null = null,
+  ) {
+    record(data, actor, action, project, null, changes)
+    data.history.at(-1)!.milestoneName = milestone.name
+  }
+
+  function liveMilestone(data: Database, id: string): StoredMilestone {
+    const milestone = data.milestones.find((item) => item.id === id && !item.deletedAt)
+    if (!milestone) throw new ApiError('not_found')
+    return milestone
+  }
+
+  const milestonesOf = (data: Database, projectId: string) =>
+    data.milestones
+      .filter((item) => item.projectId === projectId && !item.deletedAt)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.createdAt.localeCompare(b.createdAt))
+      .map(toMilestone)
+
+  /** A task may only go under a milestone of its own project. */
+  function pickedMilestone(data: Database, projectId: string, id: string | null): StoredMilestone | null {
+    if (id === null) return null
+    const milestone = data.milestones.find(
+      (item) => item.id === id && item.projectId === projectId && !item.deletedAt,
+    )
+    if (!milestone) {
+      throw new ApiError('validation_failed', { milestoneId: 'Pick a milestone from this project' })
+    }
+    return milestone
   }
 
   function recordNews(data: Database, actor: MemberId, action: HistoryAction, item: StoredAnnouncement) {
@@ -248,7 +305,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
     getProject: (id) =>
       read((data) => {
         const project = liveProject(data, id)
-        return { ...toProject(project), tasks: tasksOf(data, id) }
+        return { ...toProject(project), milestones: milestonesOf(data, id), tasks: tasksOf(data, id) }
       }),
 
     updateProject: (id, patch) =>
@@ -293,6 +350,54 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         record(data, actor, 'project.deleted', project)
       }),
 
+    createMilestone: (projectId, input) =>
+      write((data, actor) => {
+        const project = editableProject(data, projectId)
+        const values = { name: input.name.trim(), dueDate: input.dueDate }
+        check(validateMilestone(values))
+        const milestone: StoredMilestone = {
+          id: newId(),
+          projectId,
+          ...values,
+          createdAt: now().toISOString(),
+          deletedAt: null,
+          deletedBy: null,
+        }
+        data.milestones.push(milestone)
+        recordMilestone(data, actor, 'milestone.created', project, milestone)
+        return toMilestone(milestone)
+      }),
+
+    updateMilestone: (id, patch) =>
+      write((data, actor) => {
+        const milestone = liveMilestone(data, id)
+        const project = editableProject(data, milestone.projectId)
+        const next = {
+          name: patch.name?.trim() ?? milestone.name,
+          dueDate: patch.dueDate ?? milestone.dueDate,
+        }
+        check(validateMilestone(next))
+        const changes: HistoryChanges = {}
+        for (const key of ['name', 'dueDate'] as const) {
+          if (next[key] !== milestone[key]) changes[key] = { from: milestone[key], to: next[key] }
+        }
+        Object.assign(milestone, next)
+        if (Object.keys(changes).length > 0) {
+          recordMilestone(data, actor, 'milestone.edited', project, milestone, changes)
+        }
+        return toMilestone(milestone)
+      }),
+
+    deleteMilestone: (id) =>
+      write((data, actor) => {
+        const milestone = liveMilestone(data, id)
+        const project = editableProject(data, milestone.projectId)
+        // Its tasks keep the link, so restoring brings the grouping back.
+        milestone.deletedAt = now().toISOString()
+        milestone.deletedBy = actor
+        recordMilestone(data, actor, 'milestone.deleted', project, milestone)
+      }),
+
     listTasks: () =>
       read((data) => {
         const names = new Map(
@@ -304,6 +409,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         return sortByDeadline(listed).map((task) => ({
           ...toTask(data, task),
           projectName: names.get(task.projectId)!,
+          milestoneName: shownMilestone(data, task)?.name ?? null,
         }))
       }),
 
@@ -314,6 +420,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           id: newId(),
           projectId,
           ...cleanTask(input),
+          milestoneId: pickedMilestone(data, projectId, input.milestoneId ?? null)?.id ?? null,
           createdAt: now().toISOString(),
           deletedAt: null,
           deletedBy: null,
@@ -335,6 +442,13 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           if (next[key] === task[key]) continue
           // History records that notes changed, not their text.
           changes[key] = key === 'notes' ? { from: null, to: null } : { from: task[key], to: next[key] }
+        }
+        // Only a different choice moves a task, so a link to a trashed milestone survives saving.
+        const before = shownMilestone(data, task)
+        if (patch.milestoneId !== undefined && patch.milestoneId !== (before?.id ?? null)) {
+          const after = pickedMilestone(data, task.projectId, patch.milestoneId)
+          changes.milestone = { from: before?.name ?? null, to: after?.name ?? null }
+          task.milestoneId = after?.id ?? null
         }
         Object.assign(task, next)
         if (Object.keys(changes).length > 0) {
@@ -456,6 +570,21 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
 
     getTrash: () =>
       read((data) => ({
+        milestones: data.milestones
+          .filter((milestone) => milestone.deletedAt)
+          .map((milestone) => {
+            const project = data.projects.find((item) => item.id === milestone.projectId)
+            return {
+              id: milestone.id,
+              name: milestone.name,
+              projectId: milestone.projectId,
+              projectName: project?.name ?? 'Unknown project',
+              deletedAt: milestone.deletedAt!,
+              deletedBy: milestone.deletedBy!,
+              canRestore: Boolean(project && !project.deletedAt && !project.archivedAt),
+            }
+          })
+          .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)),
         projects: data.projects
           .filter((project) => project.deletedAt)
           .map((project) => ({
@@ -510,6 +639,17 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           record(data, actor, 'project.restored', project)
           return
         }
+        if (type === 'milestone') {
+          const milestone = data.milestones.find((item) => item.id === id && item.deletedAt)
+          const owner = data.projects.find((item) => item.id === milestone?.projectId)
+          if (!milestone || !owner) throw new ApiError('not_found')
+          if (owner.deletedAt) throw new ApiError('project_in_trash')
+          if (owner.archivedAt) throw new ApiError('project_archived')
+          milestone.deletedAt = null
+          milestone.deletedBy = null
+          recordMilestone(data, actor, 'milestone.restored', owner, milestone)
+          return
+        }
         const task = data.tasks.find((item) => item.id === id && item.deletedAt)
         const project = data.projects.find((item) => item.id === task?.projectId)
         if (!task || !project) throw new ApiError('not_found')
@@ -534,7 +674,17 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           if (!project) throw new ApiError('not_found')
           record(data, actor, 'project.purged', project)
           data.projects = data.projects.filter((item) => item.id !== id)
+          data.milestones = data.milestones.filter((item) => item.projectId !== id)
           dropTasks(data, (item) => item.projectId !== id)
+          return
+        }
+        if (type === 'milestone') {
+          const milestone = data.milestones.find((item) => item.id === id && item.deletedAt)
+          if (!milestone) throw new ApiError('not_found')
+          const owner = data.projects.find((item) => item.id === milestone.projectId) ?? null
+          recordMilestone(data, actor, 'milestone.purged', owner, milestone)
+          data.milestones = data.milestones.filter((item) => item.id !== id)
+          for (const item of data.tasks) if (item.milestoneId === id) item.milestoneId = null
           return
         }
         const task = data.tasks.find((item) => item.id === id && item.deletedAt)
@@ -550,9 +700,10 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         mime: 'application/json',
         content: JSON.stringify(
           {
-            formatVersion: 2,
+            formatVersion: 3,
             members: data.members,
             projects: data.projects,
+            milestones: data.milestones,
             tasks: data.tasks,
             updates: data.updates,
             announcements: data.announcements,
@@ -570,7 +721,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         return {
           filename: `resync-${slug || 'project'}-${date}.csv`,
           mime: 'text/csv;charset=utf-8',
-          content: tasksCsv(tasksOf(data, projectId)),
+          content: tasksCsv(tasksOf(data, projectId), milestonesOf(data, projectId)),
         }
       }),
   }

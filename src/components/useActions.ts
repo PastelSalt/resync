@@ -3,6 +3,7 @@ import { progressLabel, type Progress } from '../../shared/progress.js'
 import type {
   Announcement,
   AssignedTask,
+  Milestone,
   Project,
   ProjectDetail,
   Task,
@@ -93,6 +94,11 @@ export function useActions() {
       run(() => api.deleteProject(project.id), {
         text: `Moved “${project.name}” to the trash`,
         undo: undoDelete('project', project.id),
+      }),
+    deleteMilestone: (milestone: Milestone) =>
+      run(() => api.deleteMilestone(milestone.id), {
+        text: `Moved “${milestone.name}” to the trash. Its tasks stay.`,
+        undo: undoDelete('milestone', milestone.id),
       }),
     deleteTask: (task: { id: string; title: string }) =>
       run(() => api.deleteTask(task.id), {

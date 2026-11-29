@@ -12,6 +12,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 
 - Create projects.
 - Each project has a task list.
+- Tasks can be grouped under **milestones**: long-term goals with a due date.
 - Each task has a **deadline** and **one responsible person**.
 - The **Gantt chart is the only chart view** of the schedule. No kanban, calendar or dashboard charts.
 - **No login.** The site is private and the link is shared only with the group.
@@ -90,4 +91,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login, roles and passcode; other schedule views; task dependencies; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in; offline use; dark theme.
+Login, roles and passcode; other schedule views; task dependencies; subtasks under tasks or more than two levels; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in; offline use; dark theme.

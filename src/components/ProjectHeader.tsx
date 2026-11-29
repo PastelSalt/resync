@@ -8,8 +8,9 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { ProjectDetail } from '../../shared/types.js'
 import { formatDay } from '../lib/dates.ts'
-import { summarize, targetInfo, targetText } from '../lib/status.ts'
-import { SMALL_TEXT } from '../theme/colors.ts'
+import { nextMilestone } from '../lib/milestones.ts'
+import { dueLine, dueState, summarize, targetInfo, targetText } from '../lib/status.ts'
+import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
 import { ProjectCounts } from './ProjectCounts.tsx'
 
 interface ProjectHeaderProps {
@@ -24,6 +25,9 @@ export function ProjectHeader({ project, today, actions }: ProjectHeaderProps) {
   const summary = summarize(project.tasks, today, archived)
   const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
   const unfinished = summary.done < summary.total
+  const next = archived ? undefined : nextMilestone(project.milestones, project.tasks, today)
+  const nextDue = next ? { deadline: next.dueDate, status: 'todo' as const } : null
+  const urgency = nextDue ? dueState(nextDue, today) : null
 
   return (
     <Box
@@ -82,6 +86,17 @@ export function ProjectHeader({ project, today, actions }: ProjectHeaderProps) {
             {summary.total === 0 ? 'No tasks yet' : `${summary.done} of ${summary.total} done`}
           </Box>
           <ProjectCounts overdue={summary.overdue} blocked={summary.blocked} soon={summary.soon} />
+          {next && nextDue && (
+            <Box
+              component="span"
+              sx={{
+                overflowWrap: 'anywhere',
+                color: urgency === 'overdue' ? COLORS.overdue : urgency === 'soon' ? COLORS.soon : 'text.primary',
+              }}
+            >
+              Next milestone: <strong>{next.name}</strong> · {dueLine(nextDue, today)}
+            </Box>
+          )}
         </Box>
       </Box>
     </Box>

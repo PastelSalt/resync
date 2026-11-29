@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–14 are built and run on sample data. Step 15 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–15 are built and run on sample data. Step 16 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -188,6 +188,9 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 | Scrollbar | Thin |
 | Draggable bar | Grab cursor; on hover, a short grip line at each end with a resize cursor |
 | While dragging | Bar lifted with a soft shadow; new dates in a small outlined label |
+| Milestone row | Soft tint across, fold arrow, bold name, count and due date; 48 px tall |
+| Milestone bar | 12 px, green edge, filled by share done; diamond on the due date, red or amber when late or close |
+| Grouped task rows | Name column indented one step |
 
 Nothing sits beside the bars, so the timeline stays clear.
 
@@ -225,6 +228,7 @@ public/               Icons and app manifest
 | `resync.person` | Person filter: everyone, you or one member |
 | `resync.seen.<member>` | Last history entry that member has seen |
 | `resync.zoom` | Day or week |
+| `resync.folds` | Milestones opened or folded by hand |
 
 ## Routes
 
@@ -291,6 +295,21 @@ public/               Icons and app manifest
 | History | A move of both dates reads "moved “Title”", with the start and deadline lines |
 
 No server change is needed: `PATCH /api/tasks/[id]` already takes both dates and records them in history.
+
+## Milestone rules
+
+| Topic | Rule |
+|---|---|
+| Grouping | One pure function in `lib/milestones.ts` builds the groups for both the list and the chart, tested |
+| Order | By due date, then creation; **No milestone** last; tasks keep their usual order |
+| Empty groups | A milestone without tasks shows unless the person filter is on; **No milestone** shows only when it has tasks |
+| State | Done, overdue, due soon or open, worked out from the tasks and due date |
+| Folding | Done ones fold by default; a manual choice is remembered per milestone |
+| Done tasks | Hidden in unfinished groups until **Show done tasks**; a finished group shows all of its tasks |
+| Linked task | Opening a task from history or search unfolds its milestone |
+| Chart range | Includes every milestone due date |
+| Menus | On the Tasks tab and the desktop chart; phone and tablet chart rows only fold |
+| Saving | The task form sends `milestoneId` only when it is changed |
 
 ## Steps
 
@@ -408,7 +427,18 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Trash and history show announcements.
 - [x] Sample data already saved in a browser gains the new list without being reset.
 
-### 15. Check and ship
+### 15. Milestones
+
+- [x] Types, input checks, sample data and sample API, with trash, history and export.
+- [x] Sample data already saved in a browser gains sample milestones without being reset.
+- [x] `lib/milestones.ts`: grouping, order, progress and folding, tested.
+- [x] Add, edit and delete a milestone; **Milestone** field in the task form.
+- [x] Grouped task list.
+- [x] Grouped chart: milestone rows, bars and diamonds.
+- [x] Next milestone in the project header; **Project › Milestone** on Home and Search.
+- [x] Try at desktop and phone widths, with and without milestones.
+
+### 16. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 
@@ -427,3 +457,4 @@ Replacing the sample data needs PLAN-B-01 finished.
 - Every control and box has a visible outline, and the current page or choice is obvious at a glance.
 - Text stays easy to read over the pattern, and nothing is hidden behind a floating button.
 - On desktop, a task can be moved or resized on the chart and undone; a plain click still opens it.
+- A member can make a milestone, put tasks under it and see how far along it is, and a project without milestones is unchanged.

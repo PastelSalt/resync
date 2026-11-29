@@ -40,6 +40,15 @@ export const useTasks = () => useQuery({ queryKey: ['tasks'], queryFn: () => api
 export const useProject = (id: string) =>
   useQuery({ queryKey: ['project', id], queryFn: () => api.getProject(id) })
 
+/** A project's milestones, for the task form. Nothing is loaded until a project is known. */
+export const useMilestones = (projectId: string) =>
+  useQuery({
+    queryKey: ['project', projectId],
+    queryFn: () => api.getProject(projectId),
+    enabled: projectId !== '',
+    select: (project) => project.milestones,
+  })
+
 export const useUpdates = (taskId: string) =>
   useQuery({ queryKey: ['updates', taskId], queryFn: () => api.listUpdates(taskId) })
 

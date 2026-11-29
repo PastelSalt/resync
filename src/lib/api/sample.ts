@@ -6,6 +6,7 @@ import type {
   HistoryAction,
   HistoryEntry,
   Member,
+  Milestone,
   Project,
   Task,
   TaskUpdate,
@@ -20,11 +21,13 @@ interface Deletable {
 export type StoredProject = Project & Deletable
 export type StoredTask = Omit<Task, 'updateCount'> & Deletable
 export type StoredAnnouncement = Announcement & Deletable
+export type StoredMilestone = Milestone & Deletable
 
 export interface Database {
   version: 2
   members: Member[]
   projects: StoredProject[]
+  milestones: StoredMilestone[]
   tasks: StoredTask[]
   updates: TaskUpdate[]
   history: HistoryEntry[]
@@ -118,6 +121,28 @@ const PROJECTS: Seed[] = [
   },
 ]
 
+/** Sample milestones: one finished, two under way. One task stays outside them. */
+const MILESTONES = [
+  { id: 'sample-planning', name: 'Planning', projectId: 'sample-capstone', rows: [1, 2] },
+  { id: 'sample-build', name: 'Build', projectId: 'sample-capstone', rows: [3, 4, 5] },
+  { id: 'sample-handover', name: 'Testing and handover', projectId: 'sample-capstone', rows: [6, 7] },
+]
+
+/**
+ * Puts sample tasks under sample milestones. Each is due when its last task ends,
+ * so the dates fit data that was saved on an earlier day.
+ */
+export function addSampleMilestones(tasks: StoredTask[], now: Date = new Date()): StoredMilestone[] {
+  return MILESTONES.flatMap(({ id, name, projectId, rows }, index) => {
+    const under = rows.flatMap((row) => tasks.find((task) => task.id === `${projectId}-${row}`) ?? [])
+    if (under.length === 0) return []
+    for (const task of under) task.milestoneId = id
+    const dueDate = under.map((task) => task.deadline).sort().at(-1)!
+    const createdAt = new Date(now.getTime() - (13 * 86_400_000 - index * 60_000)).toISOString()
+    return [{ id, projectId, name, dueDate, createdAt, deletedAt: null, deletedBy: null }]
+  })
+}
+
 /** One current and one archived announcement. */
 export function sampleAnnouncements(now: Date = new Date()): StoredAnnouncement[] {
   const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString()
@@ -170,6 +195,7 @@ export function sampleDatabase(now: Date = new Date()): Database {
       taskId: task?.id ?? null,
       taskTitle: task?.title ?? null,
       announcementTitle: null,
+      milestoneName: null,
       changes,
     })
 
@@ -193,6 +219,7 @@ export function sampleDatabase(now: Date = new Date()): Database {
       tasks.push({
         ...task,
         projectId: seed.id,
+        milestoneId: null,
         assigneeId: who,
         startDate: addDays(today, start),
         deadline: addDays(today, end),
@@ -222,13 +249,22 @@ export function sampleDatabase(now: Date = new Date()): Database {
   const announcements = sampleAnnouncements(now)
   for (const item of announcements) {
     const posted = { createdAt: item.createdAt, actorId: item.authorId, action: 'announcement.posted' as const }
-    const nothing = { projectId: null, projectName: null, taskId: null, taskTitle: null, changes: null }
+    const nothing = {
+      projectId: null,
+      projectName: null,
+      taskId: null,
+      taskTitle: null,
+      milestoneName: null,
+      changes: null,
+    }
     events.push({ ...nothing, ...posted, announcementTitle: item.title })
     if (item.archivedAt) {
       const archived = { createdAt: item.archivedAt, actorId: item.authorId, action: 'announcement.archived' as const }
       events.push({ ...nothing, ...archived, announcementTitle: item.title })
     }
   }
+
+  const milestones = addSampleMilestones(tasks, now)
 
   const history = events
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
@@ -238,6 +274,7 @@ export function sampleDatabase(now: Date = new Date()): Database {
     version: 2,
     members: MEMBERS.map(({ id, name, defaultColor }) => ({ id, name, color: defaultColor })),
     projects,
+    milestones,
     tasks,
     updates,
     history,

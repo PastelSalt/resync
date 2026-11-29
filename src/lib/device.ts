@@ -2,12 +2,14 @@
 import { useSyncExternalStore } from 'react'
 import { isMemberId, type MemberId } from '../../shared/members.js'
 import type { Zoom } from './gantt.ts'
+import type { Folds } from './milestones.ts'
 import type { PersonFilter } from './overview.ts'
 
 export const DEVICE_KEYS = {
   memberId: 'resync.memberId',
   person: 'resync.person',
   zoom: 'resync.zoom',
+  folds: 'resync.folds',
 } as const
 
 type Key = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS] | `resync.seen.${MemberId}`
@@ -61,6 +63,26 @@ export function usePersonFilter() {
 export function useZoom() {
   const value: Zoom = useSetting(DEVICE_KEYS.zoom) === 'week' ? 'week' : 'day'
   return [value, (next: Zoom) => writeSetting(DEVICE_KEYS.zoom, next)] as const
+}
+
+function readFolds(stored: string | null): Folds {
+  try {
+    const value: unknown = JSON.parse(stored ?? '{}')
+    return value && typeof value === 'object' ? (value as Folds) : {}
+  } catch {
+    return {}
+  }
+}
+
+/** Milestones opened or folded by hand. */
+export function useFolds() {
+  const value = readFolds(useSetting(DEVICE_KEYS.folds))
+  const setFold = (id: string, folded: boolean) =>
+    writeSetting(
+      DEVICE_KEYS.folds,
+      JSON.stringify({ ...readFolds(readSetting(DEVICE_KEYS.folds)), [id]: folded }),
+    )
+  return [value, setFold] as const
 }
 
 /** The last history entry this member has seen on this device, or null before the first look. */

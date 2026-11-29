@@ -12,7 +12,7 @@ import { dueLine, dueState } from '../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 import { ProgressTag } from './ProgressTag.tsx'
 
-type Row = Task & { projectName?: string }
+type Row = Task & { projectName?: string; milestoneName?: string | null }
 
 interface TaskRowsProps<T extends Row> {
   tasks: T[]
@@ -127,7 +127,12 @@ export function TaskRows<T extends Row>({
                       {member.shortName}
                     </Box>
                   )}
-                  {showProject && <span>{task.projectName}</span>}
+                  {showProject && (
+                    <Box component="span" sx={{ overflowWrap: 'anywhere' }}>
+                      {task.projectName}
+                      {task.milestoneName && ` › ${task.milestoneName}`}
+                    </Box>
+                  )}
                   <DueText task={task} today={today} archived={archived} />
                   {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
                   <UpdateCount count={task.updateCount} />

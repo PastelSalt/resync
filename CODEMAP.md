@@ -41,16 +41,18 @@ resync/
 │   │   ├── overview.ts     Team view, search, what is new
 │   │   ├── taskForm.ts     Deadline follows the start date
 │   │   ├── gantt.ts        Chart math
+│   │   ├── milestones.ts   Grouping tasks under milestones
 │   │   ├── history.ts      History sentences
 │   │   ├── download.ts     Saves an exported file
 │   │   └── *.test.ts       Tests (also in api/)
 │   ├── components/
 │   │   ├── Layout.tsx      Top bar with search and bell, bottom bar, offline banner
-│   │   ├── gantt/          Chart: GanttChart, GanttBar, useBarDrag, NameCell, sizes
+│   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, nameColumn, sizes
 │   │   ├── TaskRows.tsx    Task list used by Home, projects and search
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
 │   │   ├── TaskUpdates.tsx  Short dated notes on a task
 │   │   ├── ProgressTag.tsx, progressStyle.ts, statusStyle.ts
+│   │   ├── MilestoneList.tsx, MilestoneMenu.tsx, MilestoneDialog.tsx, milestoneStyle.ts
 │   │   ├── HomeAnnouncements.tsx, AnnouncementList.tsx, AnnouncementDialog.tsx
 │   │   ├── ProjectHeader.tsx, ProjectCounts.tsx  Project summary and attention counts
 │   │   ├── ProjectDialog.tsx, ProjectMenu.tsx, PersonFilterButton.tsx

@@ -11,6 +11,9 @@ import type {
   HistoryFilters,
   HistoryPage,
   Member,
+  Milestone,
+  MilestoneInput,
+  MilestonePatch,
   Project,
   ProjectDetail,
   ProjectInput,
@@ -39,6 +42,9 @@ export interface ApiClient {
   getProject(id: string): Promise<ProjectDetail>
   updateProject(id: string, patch: ProjectPatch): Promise<Project>
   deleteProject(id: string): Promise<void>
+  createMilestone(projectId: string, input: MilestoneInput): Promise<Milestone>
+  updateMilestone(id: string, patch: MilestonePatch): Promise<Milestone>
+  deleteMilestone(id: string): Promise<void>
   /** Every task from active projects, soonest deadline first. */
   listTasks(): Promise<AssignedTask[]>
   createTask(projectId: string, input: TaskInput): Promise<Task>

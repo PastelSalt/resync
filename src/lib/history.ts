@@ -34,6 +34,12 @@ function fieldLine(field: string, from: string | null, to: string | null, today:
       return `Deadline: ${dateName(from, today)} → ${dateName(to, today)}`
     case 'targetDate':
       return `Target date: ${dateName(from, today)} → ${dateName(to, today)}`
+    case 'milestone':
+      return `Milestone: ${from ? quote(from) : 'none'} → ${to ? quote(to) : 'none'}`
+    case 'name':
+      return `Name: ${quote(from)} → ${quote(to)}`
+    case 'dueDate':
+      return `Due date: ${dateName(from, today)} → ${dateName(to, today)}`
     case 'description':
       return 'Description changed'
     case 'notes':
@@ -67,7 +73,27 @@ function taskEdit(entry: HistoryEntry, today: string): HistoryText {
       deadline: `moved the deadline of ${title}: ${dates}`,
       notes: `edited the notes of ${title}`,
       link: `changed the link of ${title}`,
+      milestone: to
+        ? `moved ${title} to the milestone ${quote(to)}`
+        : `took ${title} out of the milestone ${quote(from)}`,
     }[field] ?? `edited ${title}`
+  return { text, details: [] }
+}
+
+function milestoneEdit(entry: HistoryEntry, today: string): HistoryText {
+  const name = quote(entry.milestoneName)
+  const changes = Object.entries(entry.changes ?? {})
+  if (changes.length !== 1) {
+    return {
+      text: `edited the milestone ${name}`,
+      details: changes.map(([field, { from, to }]) => fieldLine(field, from, to, today)),
+    }
+  }
+  const [field, { from, to }] = changes[0]
+  const text =
+    field === 'name'
+      ? `renamed the milestone ${quote(from)} to ${quote(to)}`
+      : `moved the milestone ${name}: ${dateName(from, today)} → ${dateName(to, today)}`
   return { text, details: [] }
 }
 
@@ -75,6 +101,7 @@ export function describeEntry(entry: HistoryEntry, today: string): HistoryText {
   const project = quote(entry.projectName)
   const task = quote(entry.taskTitle)
   const news = `the announcement ${quote(entry.announcementTitle)}`
+  const goal = `the milestone ${quote(entry.milestoneName)}`
   const plain = (text: string, details: string[] = []) => ({ text, details })
 
   switch (entry.action) {
@@ -129,6 +156,16 @@ export function describeEntry(entry: HistoryEntry, today: string): HistoryText {
       return plain(`restored ${task}`)
     case 'task.purged':
       return plain(`permanently deleted ${task}`)
+    case 'milestone.created':
+      return plain(`added ${goal}`)
+    case 'milestone.edited':
+      return milestoneEdit(entry, today)
+    case 'milestone.deleted':
+      return plain(`moved ${goal} to the trash`)
+    case 'milestone.restored':
+      return plain(`restored ${goal}`)
+    case 'milestone.purged':
+      return plain(`permanently deleted ${goal}`)
     case 'announcement.posted':
       return plain(`posted ${news}`)
     case 'announcement.edited':

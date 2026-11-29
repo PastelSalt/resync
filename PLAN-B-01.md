@@ -60,10 +60,21 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `deleted_at` | timestamptz | Set = in trash |
 | `deleted_by` | text | References `members` |
 
+| `milestones` | Type | Rules |
+|---|---|---|
+| `id` | uuid | Primary key, generated |
+| `project_id` | uuid | References `projects`, delete cascades |
+| `name` | text | Required, 1–100 characters |
+| `due_date` | date | Required |
+| `created_at` | timestamptz | Defaults to now |
+| `deleted_at` | timestamptz | Set = in trash |
+| `deleted_by` | text | References `members` |
+
 | `tasks` | Type | Rules |
 |---|---|---|
 | `id` | uuid | Primary key, generated |
 | `project_id` | uuid | References `projects`, delete cascades |
+| `milestone_id` | uuid | Optional, references `milestones`, emptied if it is deleted forever |
 | `title` | text | Required, 1–200 characters |
 | `assignee_id` | text | Required, references `members` |
 | `start_date` | date | Required |
@@ -86,6 +97,7 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `project_name` | text | Name at the time |
 | `task_title` | text | Title at the time |
 | `announcement_title` | text | Title at the time |
+| `milestone_name` | text | Name at the time |
 | `changes` | jsonb | `{ field: { from, to } }` |
 
 | `announcements` | Type | Rules |
@@ -108,7 +120,7 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `body` | text | Required, 1–1,000 characters |
 | `created_at` | timestamptz | Defaults to now |
 
-Indexes: `tasks(project_id)`, `task_updates(task_id)`, `history(project_id, id)`, `history(actor_id, id)`.
+Indexes: `tasks(project_id)`, `milestones(project_id)`, `task_updates(task_id)`, `history(project_id, id)`, `history(actor_id, id)`.
 
 Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 
@@ -141,12 +153,14 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 | `Member` | `id`, `name`, `color` |
 | `Project` | `id`, `name`, `description`, `targetDate`, `createdAt`, `archivedAt` |
 | `ProjectSummary` | `Project` + `tasks`: list of `assigneeId`, `deadline`, `status` |
-| `Task` | `id`, `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `status`, `notes`, `link`, `createdAt`, `updateCount` |
+| `Task` | `id`, `projectId`, `milestoneId`, `title`, `assigneeId`, `startDate`, `deadline`, `status`, `notes`, `link`, `createdAt`, `updateCount` |
 | `TaskUpdate` | `id`, `taskId`, `authorId`, `body`, `createdAt` |
-| `AssignedTask` | `Task` + `projectName` |
-| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskId`, `taskTitle`, `announcementTitle`, `changes` |
+| `AssignedTask` | `Task` + `projectName`, `milestoneName` |
+| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskId`, `taskTitle`, `announcementTitle`, `milestoneName`, `changes` |
 | `Announcement` | `id`, `title`, `body`, `authorId`, `createdAt`, `editedAt`, `archivedAt` |
 | `TrashedAnnouncement` | `id`, `title`, `deletedAt`, `deletedBy` |
+| `Milestone` | `id`, `projectId`, `name`, `dueDate`, `createdAt` |
+| `TrashedMilestone` | `id`, `name`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
 | `TrashedProject` | `id`, `name`, `deletedAt`, `deletedBy`, `taskCount` |
 | `TrashedTask` | `id`, `title`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
 
@@ -164,25 +178,28 @@ The client works out overdue and due soon from the device date, so the server ne
 | `DELETE /api/announcements?id=` | | 204, moved to trash |
 | `GET /api/projects?view=active\|archived` | | `ProjectSummary[]` |
 | `POST /api/projects` | `name`, `description?`, `targetDate?` | `Project` (201) |
-| `GET /api/projects/[id]` | | `Project` + `tasks: Task[]` |
+| `GET /api/projects/[id]` | | `Project` + `milestones: Milestone[]`, `tasks: Task[]` |
 | `PATCH /api/projects/[id]` | `name?`, `description?`, `targetDate?`, `archived?` | `Project` |
 | `DELETE /api/projects/[id]` | | 204, moved to trash |
-| `POST /api/projects/[id]/tasks` | `title`, `assigneeId`, `startDate`, `deadline`, `status?`, `notes?`, `link?` | `Task` (201) |
+| `POST /api/milestones` | `projectId`, `name`, `dueDate` | `Milestone` (201) |
+| `PATCH /api/milestones?id=` | `name?`, `dueDate?` | `Milestone` |
+| `DELETE /api/milestones?id=` | | 204, moved to trash |
+| `POST /api/tasks` | `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `milestoneId?`, `status?`, `notes?`, `link?` | `Task` (201) |
 | `GET /api/tasks` | | `AssignedTask[]` from active projects, soonest deadline first |
 | `PATCH /api/tasks/[id]` | Any task field, including `status` | `Task` |
 | `DELETE /api/tasks/[id]` | | 204, moved to trash |
 | `GET /api/tasks/[id]/updates` | | `TaskUpdate[]`, newest first |
 | `POST /api/tasks/[id]/updates` | `body` | `TaskUpdate` (201) |
 | `GET /api/history?project=&member=&before=` | | `entries` (50 at most), `nextCursor` |
-| `GET /api/trash` | | `projects`, `tasks`, `announcements` |
+| `GET /api/trash` | | `projects`, `milestones`, `tasks`, `announcements` |
 | `POST /api/trash/[type]/[id]` | | 204, restored |
 | `DELETE /api/trash/[type]/[id]` | | 204, deleted forever |
 | `GET /api/export?format=json&date=` | | Backup file |
 | `GET /api/export?format=csv&project=&date=` | | CSV file |
 
-`type` is `project`, `task` or `announcement`.
+`type` is `project`, `milestone`, `task` or `announcement`.
 
-Members and announcements take `?id=` so that each stays one file.
+Members, announcements and milestones take `?id=`, and tasks are created through `/api/tasks`, so that the count stays at 12.
 
 ## Rules the server enforces
 
@@ -193,6 +210,9 @@ Members and announcements take `?id=` so that each stays one file.
 - A restored project returns as it was, including archived state. Tasks deleted on their own stay in the trash.
 - **Delete forever** works only on items already in the trash.
 - A person can change only their own color. This relies on the name picked in the app and is not real security.
+- A task’s milestone must be in the same project and not in the trash.
+- Trashing a milestone keeps its tasks and their link. While it is there, those tasks are returned with no milestone; restoring it brings the grouping back.
+- Milestones of archived or trashed projects follow the same rules as their tasks.
 - Anyone can post, edit, archive and delete any announcement. An archived one accepts only unarchive and delete.
 - A change that alters nothing writes no history.
 
@@ -205,17 +225,19 @@ Written in the same transaction as the change it describes.
 | Project | `project.created`, `.renamed`, `.edited`, `.archived`, `.unarchived`, `.deleted`, `.restored`, `.purged` |
 | Task | `task.created`, `.edited`, `.status`, `.done`, `.reopened`, `.update_added`, `.deleted`, `.restored`, `.purged` |
 | Member | `member.color_changed` |
+| Milestone | `milestone.created`, `.edited`, `.deleted`, `.restored`, `.purged` |
 | Announcement | `announcement.posted`, `.edited`, `.archived`, `.unarchived`, `.deleted`, `.restored`, `.purged` |
 
 - A change to `status` records `task.done` when it becomes done, `task.reopened` when it stops being done, and `task.status` otherwise. Other fields changed at the same time record `task.edited` as well.
 - Project `targetDate` changes record `project.edited`.
 - A posted update records `task.update_added`, without its text.
 - For notes, record that they changed, not the text.
+- Moving a task records `task.edited` with the old and new milestone names.
 
 ## Export
 
-- **JSON:** members, projects, tasks, updates, announcements and history, including archived and trashed items, with a format version number.
-- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link.
+- **JSON:** members, projects, milestones, tasks, updates, announcements and history, including archived and trashed items, with a format version number.
+- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link, Milestone.
 - CSV starts with a UTF-8 marker for Excel and escapes cells that begin with `=`, `+`, `-`, `@`, tab or return.
 - The client sends `date` so the file name matches the user's day.
 
@@ -252,6 +274,7 @@ Written in the same transaction as the change it describes.
 - [ ] Tasks, including the list across projects.
 - [ ] Task updates.
 - [ ] Announcements.
+- [ ] Milestones.
 - [ ] History with filters and paging.
 - [ ] Trash: list, restore, delete forever.
 - [ ] Export.

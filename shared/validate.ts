@@ -39,6 +39,15 @@ export function validateProject(values: {
   return errors
 }
 
+export function validateMilestone(values: { name: string; dueDate: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  const name = values.name.trim()
+  if (!name) errors.name = 'Enter a milestone name'
+  else if (name.length > LIMITS.milestoneName) errors.name = `Use ${LIMITS.milestoneName} characters or fewer`
+  if (!isDateString(values.dueDate)) errors.dueDate = 'Pick a due date'
+  return errors
+}
+
 export function validateTask(values: {
   title: string
   assigneeId: string

@@ -1,6 +1,7 @@
 import AddIcon from '@mui/icons-material/AddRounded'
 import TaskIcon from '@mui/icons-material/AddTaskRounded'
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
+import FlagIcon from '@mui/icons-material/FlagRounded'
 import TodayIcon from '@mui/icons-material/TodayRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -16,9 +17,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { Progress } from '../../shared/progress.js'
-import type { Task } from '../../shared/types.js'
+import type { Milestone, Task } from '../../shared/types.js'
 import { AddButton } from '../components/AddButton.tsx'
 import { GanttChart, type GanttHandle } from '../components/gantt/GanttChart.tsx'
+import { MilestoneDialog } from '../components/MilestoneDialog.tsx'
+import { MilestoneList } from '../components/MilestoneList.tsx'
 import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
 import { ProjectHeader } from '../components/ProjectHeader.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
@@ -28,8 +31,15 @@ import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
 import { ApiError } from '../lib/api/errors.ts'
 import { todayString } from '../lib/dates.ts'
-import { usePersonFilter, useZoom } from '../lib/device.ts'
+import { useFolds, usePersonFilter, useZoom } from '../lib/device.ts'
 import type { Zoom } from '../lib/gantt.ts'
+import {
+  groupByMilestone,
+  milestonesPastTarget,
+  NO_MILESTONE,
+  tasksPastMilestone,
+  type MilestoneGroup,
+} from '../lib/milestones.ts'
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
 import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
@@ -60,7 +70,9 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const [params, setParams] = useSearchParams()
   const [person, setPerson] = usePersonFilter()
   const [zoom, setZoom] = useZoom()
-  const [editing, setEditing] = useState<{ task?: Task } | null>(null)
+  const [folds, setFold] = useFolds()
+  const [editing, setEditing] = useState<{ task?: Task; milestoneId?: string } | null>(null)
+  const [milestoneForm, setMilestoneForm] = useState<{ milestone?: Milestone } | null>(null)
   const [showDone, setShowDone] = useState(false)
   const [offerDismissed, setOfferDismissed] = useState(() => dismissedArchiveOffers.has(id))
   const today = todayString()
@@ -85,7 +97,10 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   // ordinary, so closing it (also with the back button) never moves between pages.
   const openedLink = linkedId !== null && editing?.task?.id === linkedId
   useEffect(() => {
-    if (openedLink) setParam('task', null)
+    if (!openedLink) return
+    // The milestone holding it opens too.
+    setFold(editing.task?.milestoneId ?? NO_MILESTONE, false)
+    setParam('task', null)
   })
 
   if (query.isPending) return <Loading rows={4} height={72} />
@@ -106,12 +121,62 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const archived = Boolean(project.archivedAt)
   const hasTasks = project.tasks.length > 0
   const matching = project.tasks.filter((task) => matchesPerson(task.assigneeId, person, memberId))
-  const { open, done, visible } = splitDone(matching, showDone)
+  const flat = splitDone(matching, showDone)
+  // Without milestones the tasks stay one plain list.
+  const grouped =
+    project.milestones.length > 0
+      ? groupByMilestone({
+          milestones: project.milestones,
+          tasks: project.tasks,
+          filter: person === 'all' ? null : (task) => matchesPerson(task.assigneeId, person, memberId),
+          showDone,
+          folds,
+          today,
+          archived,
+        })
+      : null
+  const hasContent = hasTasks || grouped !== null
+  const nothingToShow = grouped ? grouped.groups.length === 0 : matching.length === 0
+  /** Done tasks behind the button. With nothing unfinished they are already showing. */
+  const hideable = grouped ? grouped.hideable : flat.open.length > 0 ? flat.done.length : 0
   const allDone = hasTasks && project.tasks.every((task) => task.status === 'done')
   const showChart = desktop || tab === 'chart'
   const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
   const linkedTask = linkedId ? project.tasks.find((task) => task.id === linkedId) : undefined
   const addTask = () => setEditing({})
+  const addMilestone = () => setMilestoneForm({})
+  const toggleGroup = (group: MilestoneGroup) => setFold(group.key, !group.folded)
+  const milestoneActions = archived
+    ? undefined
+    : {
+        onAddTask: (milestone: Milestone) => setEditing({ milestoneId: milestone.id }),
+        onEdit: (milestone: Milestone) => setMilestoneForm({ milestone }),
+        onDelete: (milestone: Milestone) => void actions.deleteMilestone(milestone),
+      }
+
+  const warnings: string[] = []
+  if (target?.passed) warnings.push('The target date has passed.')
+  if (target && target.lateTasks > 0) {
+    warnings.push(
+      target.lateTasks === 1
+        ? '1 task ends after the target date.'
+        : `${target.lateTasks} tasks end after the target date.`,
+    )
+  }
+  if (!archived) {
+    const late = tasksPastMilestone(project.milestones, project.tasks)
+    if (late > 0) {
+      warnings.push(late === 1 ? '1 task ends after its milestone.' : `${late} tasks end after their milestone.`)
+    }
+    const over = project.targetDate
+      ? milestonesPastTarget(project.milestones, project.tasks, project.targetDate)
+      : 0
+    if (over > 0) {
+      warnings.push(
+        over === 1 ? '1 milestone ends after the target date.' : `${over} milestones end after the target date.`,
+      )
+    }
+  }
   if (linkedTask && !editing) setEditing({ task: linkedTask })
 
   const openTask = (task: Task) => setEditing({ task })
@@ -198,14 +263,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         </Alert>
       )}
 
-      {target && (target.passed || target.lateTasks > 0) && (
-        <Alert severity={target.passed ? 'error' : 'warning'}>
-          {target.passed && 'The target date has passed. '}
-          {target.lateTasks > 0 &&
-            (target.lateTasks === 1
-              ? '1 task ends after the target date.'
-              : `${target.lateTasks} tasks end after the target date.`)}
-        </Alert>
+      {warnings.length > 0 && (
+        <Alert severity={target?.passed ? 'error' : 'warning'}>{warnings.join(' ')}</Alert>
       )}
 
       {linkedId && !linkedTask && !query.isFetching && (
@@ -246,13 +305,22 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           today={today}
           actions={
             <>
-              {!archived && !phone && hasTasks && <AddButton label="Add task" onClick={addTask} />}
-              <ProjectMenu project={project} onDeleted={() => navigate('/projects')} />
+              {!archived && !phone && (
+                <Button startIcon={<FlagIcon />} onClick={addMilestone}>
+                  Add milestone
+                </Button>
+              )}
+              {!archived && !phone && hasContent && <AddButton label="Add task" onClick={addTask} />}
+              <ProjectMenu
+                project={project}
+                onDeleted={() => navigate('/projects')}
+                onAddMilestone={phone ? addMilestone : undefined}
+              />
             </>
           }
         />
 
-        {hasTasks && (
+        {hasContent && (
           <>
             {!desktop && (
               <Box sx={{ ...divided, p: { xs: 1, sm: 1.5 } }}>
@@ -269,14 +337,17 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
 
             {toolbar}
 
-            {matching.length === 0 ? (
+            {nothingToShow ? (
               nothingForPerson
             ) : (
               <Box sx={divided}>
                 {showChart ? (
                   <GanttChart
                     ref={chart}
-                    tasks={visible}
+                    tasks={flat.visible}
+                    groups={grouped?.groups}
+                    milestoneActions={milestoneActions}
+                    onToggle={toggleGroup}
                     today={today}
                     archived={archived}
                     zoom={zoom}
@@ -286,9 +357,19 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     onStatus={changeStatus}
                     onDates={actions.setDates}
                   />
+                ) : grouped ? (
+                  <MilestoneList
+                    groups={grouped.groups}
+                    today={today}
+                    archived={archived}
+                    actions={milestoneActions}
+                    onToggle={toggleGroup}
+                    onOpen={openTask}
+                    onToggleDone={(task) => changeStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
+                  />
                 ) : (
                   <TaskRows
-                    tasks={visible}
+                    tasks={flat.visible}
                     today={today}
                     archived={archived}
                     showPerson
@@ -299,15 +380,14 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
               </Box>
             )}
 
-            {/* With nothing unfinished the done tasks are already showing. */}
-            {open.length > 0 && done.length > 0 && (
+            {hideable > 0 && (
               <Box sx={{ ...divided, display: 'flex', justifyContent: 'center', p: 1 }}>
                 <Button
                   aria-expanded={showDone}
                   onClick={() => setShowDone(!showDone)}
                   endIcon={<ExpandIcon sx={{ transform: showDone ? 'rotate(180deg)' : 'none' }} />}
                 >
-                  {showDone ? 'Hide' : 'Show'} {done.length === 1 ? '1 done task' : `${done.length} done tasks`}
+                  {showDone ? 'Hide' : 'Show'} {hideable === 1 ? '1 done task' : `${hideable} done tasks`}
                 </Button>
               </Box>
             )}
@@ -315,7 +395,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         )}
       </Card>
 
-      {!hasTasks && (
+      {!hasContent && (
         <EmptyState
           icon={<TaskIcon />}
           title="No tasks yet"
@@ -324,15 +404,24 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         />
       )}
 
-      {!archived && phone && !showChart && hasTasks && <AddButton label="Add task" onClick={addTask} />}
+      {!archived && phone && !showChart && hasContent && <AddButton label="Add task" onClick={addTask} />}
+
+      {milestoneForm && (
+        <MilestoneDialog
+          projectId={project.id}
+          milestone={milestoneForm.milestone}
+          onClose={() => setMilestoneForm(null)}
+        />
+      )}
 
       {editing && (
         <TaskDialog
-          key={editing.task?.id ?? 'new'}
+          key={editing.task?.id ?? `new-${editing.milestoneId ?? ''}`}
           projectId={project.id}
           projectName={project.name}
           task={editing.task}
           defaultAssignee={memberId}
+          defaultMilestone={editing.milestoneId}
           readOnly={archived}
           onClose={() => setEditing(null)}
         />

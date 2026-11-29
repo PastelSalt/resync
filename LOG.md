@@ -2,6 +2,23 @@
 
 Newest entry first.
 
+## 2026-11-29 — Milestones built
+
+- A project's tasks can sit under milestones. The list and chart group them, with progress, due state and folding; **No milestone** comes last.
+- **Add milestone** on the project; its menu adds a task, edits or deletes. Deleting keeps the tasks, and restoring regroups them.
+- The task form has a **Milestone** field. The header names the next milestone; Home and Search show Project › Milestone.
+- Warnings for tasks ending after their milestone and milestones ending after the target date.
+- History, trash, backup and CSV include milestones. Saved sample data gains three sample milestones without being reset.
+- Fixed status icons spilling out of the narrow phone name column.
+- Build, lint and 61 tests pass. Tried at 360, 800 and 1280 px.
+
+## 2026-11-29 — Planned milestones
+
+- Two levels: a milestone (long term, with a due date) holds tasks (short term). Tasks may also have no milestone.
+- The list and chart group tasks under milestones, with progress worked out from the tasks.
+- PLAN-A-00 describes it; PLAN-A-01 has the rules and step 15; PLAN-B-01 adds the table and routes and keeps 12 route files.
+- Not built yet.
+
 ## 2026-11-29 — Announcements
 
 - Home shows announcements above **Your to-do**, in a card with a strong green outline.

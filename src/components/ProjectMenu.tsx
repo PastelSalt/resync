@@ -2,6 +2,7 @@ import ArchiveIcon from '@mui/icons-material/ArchiveRounded'
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import DownloadIcon from '@mui/icons-material/DownloadRounded'
 import EditIcon from '@mui/icons-material/EditRounded'
+import FlagIcon from '@mui/icons-material/FlagRounded'
 import HistoryIcon from '@mui/icons-material/HistoryRounded'
 import MoreIcon from '@mui/icons-material/MoreVertRounded'
 import UnarchiveIcon from '@mui/icons-material/UnarchiveRounded'
@@ -21,9 +22,11 @@ interface ProjectMenuProps {
   project: Project
   /** Called once the project has moved to the trash. */
   onDeleted?: () => void
+  /** Offered here on phones, where there is no room for a button. */
+  onAddMilestone?: () => void
 }
 
-export function ProjectMenu({ project, onDeleted }: ProjectMenuProps) {
+export function ProjectMenu({ project, onDeleted, onAddMilestone }: ProjectMenuProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -50,6 +53,7 @@ export function ProjectMenu({ project, onDeleted }: ProjectMenuProps) {
         <MoreIcon />
       </IconButton>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {!archived && onAddMilestone && item('Add milestone', <FlagIcon />, onAddMilestone)}
         {!archived && item('Edit', <EditIcon />, () => setDialog('edit'))}
         {item(
           archived ? 'Unarchive' : 'Archive',

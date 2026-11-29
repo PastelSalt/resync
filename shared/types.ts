@@ -19,9 +19,28 @@ export interface Project {
   archivedAt: string | null
 }
 
+/** A long-term goal inside a project, with the tasks that lead to it. */
+export interface Milestone {
+  id: string
+  projectId: string
+  name: string
+  /** YYYY-MM-DD */
+  dueDate: string
+  createdAt: string
+}
+
+export interface MilestoneInput {
+  name: string
+  dueDate: string
+}
+
+export type MilestonePatch = Partial<MilestoneInput>
+
 export interface Task {
   id: string
   projectId: string
+  /** The milestone this task is under, if any. */
+  milestoneId: string | null
   title: string
   assigneeId: MemberId
   /** YYYY-MM-DD */
@@ -71,9 +90,9 @@ export type AnnouncementView = 'active' | 'archived'
 
 export type SummaryTask = Pick<Task, 'assigneeId' | 'deadline' | 'status'>
 export type ProjectSummary = Project & { tasks: SummaryTask[] }
-export type ProjectDetail = Project & { tasks: Task[] }
+export type ProjectDetail = Project & { milestones: Milestone[]; tasks: Task[] }
 /** A task listed outside its project, so it carries the project's name. */
-export type AssignedTask = Task & { projectName: string }
+export type AssignedTask = Task & { projectName: string; milestoneName: string | null }
 export type ProjectView = 'active' | 'archived'
 
 export interface ProjectInput {
@@ -94,6 +113,7 @@ export interface TaskInput {
   assigneeId: MemberId
   startDate: string
   deadline: string
+  milestoneId?: string | null
   status?: Progress
   notes?: string
   link?: string
@@ -120,6 +140,11 @@ export type HistoryAction =
   | 'task.restored'
   | 'task.purged'
   | 'member.color_changed'
+  | 'milestone.created'
+  | 'milestone.edited'
+  | 'milestone.deleted'
+  | 'milestone.restored'
+  | 'milestone.purged'
   | 'announcement.posted'
   | 'announcement.edited'
   | 'announcement.archived'
@@ -140,6 +165,7 @@ export interface HistoryEntry {
   taskId: string | null
   taskTitle: string | null
   announcementTitle: string | null
+  milestoneName: string | null
   changes: HistoryChanges | null
 }
 
@@ -153,7 +179,7 @@ export interface HistoryPage {
   nextCursor: string | null
 }
 
-export type TrashType = 'project' | 'task' | 'announcement'
+export type TrashType = 'project' | 'milestone' | 'task' | 'announcement'
 
 export interface TrashedProject {
   id: string
@@ -173,6 +199,16 @@ export interface TrashedTask {
   canRestore: boolean
 }
 
+export interface TrashedMilestone {
+  id: string
+  name: string
+  projectId: string
+  projectName: string
+  deletedAt: string
+  deletedBy: MemberId
+  canRestore: boolean
+}
+
 export interface TrashedAnnouncement {
   id: string
   title: string
@@ -182,6 +218,7 @@ export interface TrashedAnnouncement {
 
 export interface Trash {
   projects: TrashedProject[]
+  milestones: TrashedMilestone[]
   tasks: TrashedTask[]
   announcements: TrashedAnnouncement[]
 }

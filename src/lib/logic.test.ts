@@ -35,6 +35,7 @@ const TODAY = '2026-11-29'
 const task = (over: Partial<Task> = {}): Task => ({
   id: 't1',
   projectId: 'p1',
+  milestoneId: null,
   title: 'Wireframes',
   assigneeId: 'kyle',
   startDate: '2026-11-28',
@@ -108,6 +109,7 @@ describe('dragging a bar', () => {
       taskId: 't1',
       taskTitle: 'Wireframes',
       announcementTitle: null,
+      milestoneName: null,
       changes: {
         startDate: { from: '2026-11-28', to: '2026-12-01' },
         deadline: { from: '2026-12-02', to: '2026-12-05' },
@@ -259,6 +261,7 @@ describe('history sentences', () => {
     taskId: 't1',
     taskTitle: 'Database',
     announcementTitle: null,
+    milestoneName: null,
     changes: null,
     ...over,
   })
@@ -301,6 +304,7 @@ describe('progress and target date', () => {
       taskId: 't1',
       taskTitle: 'Database',
       announcementTitle: null,
+      milestoneName: null,
       changes: { status: { from: 'todo', to: 'blocked' } },
     }
     expect(describeEntry(entry, TODAY).text).toBe('marked “Database” as blocked')
@@ -337,7 +341,7 @@ describe('progress and target date', () => {
 })
 
 describe('team, search and what is new', () => {
-  const listed = (over: Partial<Task>) => ({ ...task(over), projectName: 'Website' })
+  const listed = (over: Partial<Task>) => ({ ...task(over), projectName: 'Website', milestoneName: null })
   const tasks = [
     listed({ id: 'a', assigneeId: 'mark', status: 'blocked', deadline: '2026-11-20' }),
     listed({ id: 'b', assigneeId: 'mark', status: 'done' }),
@@ -373,6 +377,7 @@ describe('team, search and what is new', () => {
       taskId: 't1',
       taskTitle: 'Database',
       announcementTitle: null,
+      milestoneName: null,
       changes: null,
     })
     const entries = [entry('9', 'kyle'), entry('8', 'mark'), entry('3', 'mark')]

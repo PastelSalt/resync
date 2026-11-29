@@ -9,28 +9,14 @@ import { progressLabel, type Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
 import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText, shortDue } from '../../lib/status.ts'
-import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
+import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { MemberAvatar } from '../Member.tsx'
 import { ProgressTag } from '../ProgressTag.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { UpdateCount } from '../TaskRows.tsx'
-import { NAME_WIDTH, type GanttLayout } from './sizes.ts'
-
-const COLUMNS = '48px minmax(0, 1fr) 112px'
-
-const cellSx = (layout: GanttLayout, background: string) => ({
-  position: 'sticky',
-  left: 0,
-  zIndex: 3,
-  width: NAME_WIDTH[layout],
-  flexShrink: 0,
-  height: '100%',
-  bgcolor: background,
-  borderRight: BORDER.card,
-})
-
-const ellipsis = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }
+import { cellSx, COLUMNS, ellipsis } from './nameColumn.ts'
+import type { GanttLayout } from './sizes.ts'
 
 export function NameHeader({ layout }: { layout: GanttLayout }) {
   return (
@@ -70,6 +56,8 @@ interface NameCellProps {
   layout: GanttLayout
   today: string
   archived: boolean
+  /** Set one step in, under a milestone. */
+  indent?: boolean
   onOpen: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
 }
@@ -82,7 +70,7 @@ function DueIcon({ task, today, archived }: { task: Task; today: string; archive
   return <Icon titleAccess={label} sx={{ color, fontSize: 16 }} />
 }
 
-export function NameCell({ task, layout, today, archived, onOpen, onStatus }: NameCellProps) {
+export function NameCell({ task, layout, today, archived, indent, onOpen, onStatus }: NameCellProps) {
   const member = useMemberLookup()(task.assigneeId)
   const done = task.status === 'done'
   const titleSx = { ...ellipsis, fontWeight: 500, color: done ? 'text.secondary' : 'text.primary' }
@@ -101,7 +89,8 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
             flexDirection: 'column',
             alignItems: 'flex-start',
             justifyContent: 'center',
-            px: 1.5,
+            pl: indent ? (layout === 'phone' ? 2 : 3) : 1.5,
+            pr: 0.5,
             textAlign: 'left',
             '&.Mui-focusVisible': { outlineOffset: -3 },
           }}
@@ -111,7 +100,16 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
           </Box>
           <Box
             component="span"
-            sx={{ display: 'flex', alignItems: 'center', gap: 0.75, fontSize: SMALL_TEXT, color: 'text.secondary' }}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.5,
+              maxWidth: '100%',
+              fontSize: SMALL_TEXT,
+              color: 'text.secondary',
+              // Only the name gives way when the column is narrow.
+              '& > *': { flexShrink: 0 },
+            }}
           >
             <Box
               component="span"
@@ -122,7 +120,9 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
                 bgcolor: member.color.hex,
               }}
             />
-            {member.shortName}
+            <Box component="span" sx={{ ...ellipsis, '&&': { flexShrink: 1, minWidth: 0 } }}>
+              {member.shortName}
+            </Box>
             <DueIcon task={task} today={today} archived={archived} />
             {task.status !== 'todo' && (
               <Icon titleAccess={progressLabel(task.status)} sx={{ color, fontSize: 16 }} />
@@ -138,7 +138,13 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
   return (
     <Box
       className="gantt-name"
-      sx={{ ...cellSx(layout, COLORS.white), display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center' }}
+      sx={{
+        ...cellSx(layout, COLORS.white),
+        display: 'grid',
+        gridTemplateColumns: COLUMNS,
+        alignItems: 'center',
+        pl: indent ? 2 : 0,
+      }}
     >
       <Checkbox
         checked={done}

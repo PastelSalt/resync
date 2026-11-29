@@ -19,7 +19,7 @@ import type { Task } from '../../shared/types.js'
 import { isWebLink, validateTask } from '../../shared/validate.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
-import { useChange, useMemberLookup } from '../lib/queries.ts'
+import { useChange, useMemberLookup, useMilestones } from '../lib/queries.ts'
 import { shiftedDeadline } from '../lib/taskForm.ts'
 import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
@@ -39,6 +39,8 @@ interface TaskDialogProps {
   /** Leave empty to add a new task. */
   task?: Task
   defaultAssignee: MemberId
+  /** The milestone a new task starts under. */
+  defaultMilestone?: string
   /** Archived projects can be viewed but not changed. */
   readOnly: boolean
   onClose: () => void
@@ -54,6 +56,7 @@ export function TaskDialog({
   showProjectLink,
   task,
   defaultAssignee,
+  defaultMilestone,
   readOnly,
   onClose,
 }: TaskDialogProps) {
@@ -65,6 +68,7 @@ export function TaskDialog({
     deadline: task?.deadline ?? '',
     notes: task?.notes ?? '',
     link: task?.link ?? '',
+    milestoneId: task ? (task.milestoneId ?? '') : (defaultMilestone ?? ''),
   })
   const choosing = !task && !projectId
   const [chosen, setChosen] = useState('')
@@ -79,6 +83,10 @@ export function TaskDialog({
   const [deadline, setDeadline] = useState<Dayjs | null>(initial.deadline ? dayjs(initial.deadline) : null)
   const [notes, setNotes] = useState(initial.notes)
   const [link, setLink] = useState(initial.link)
+  const [picked, setPicked] = useState(initial.milestoneId)
+  const milestones = useMilestones(target).data ?? []
+  // A milestone that is gone, or belongs to another project, counts as none.
+  const milestoneId = milestones.length > 0 && !milestones.some((item) => item.id === picked) ? '' : picked
   // Open from the start when there is something in there worth seeing.
   const [more, setMore] = useState(
     Boolean(task && (task.notes || task.link || task.updateCount > 0 || task.status === 'blocked')),
@@ -101,6 +109,7 @@ export function TaskDialog({
     deadline: toDate(deadline),
     notes,
     link,
+    milestoneId,
   }
   const errors = submitted ? validateTask(values) : {}
   const projectError = submitted && !target ? 'Pick a project' : undefined
@@ -110,9 +119,13 @@ export function TaskDialog({
       chosen !== '' ||
       (Object.keys(initial) as (keyof typeof initial)[]).some((key) => initial[key] !== values[key]))
 
-  const save = useChange((input: typeof values) =>
-    task ? api.updateTask(task.id, input) : api.createTask(target, input),
-  )
+  const save = useChange(({ milestoneId: chosenMilestone, ...input }: typeof values) => {
+    const milestone = chosenMilestone || null
+    if (!task) return api.createTask(target, { ...input, milestoneId: milestone })
+    // Sent only when changed, so saving never moves a task by itself.
+    const moving = chosenMilestone !== initial.milestoneId
+    return api.updateTask(task.id, moving ? { ...input, milestoneId: milestone } : input)
+  })
 
   function changeStart(next: Dayjs | null) {
     setStart(next)
@@ -126,7 +139,7 @@ export function TaskDialog({
 
   /** Clears the form for the next task, keeping the project, who and when it starts. */
   function startAnother() {
-    const next = { ...blank(), assigneeId, startDate: values.startDate }
+    const next = { ...blank(), assigneeId, startDate: values.startDate, milestoneId }
     setInitial(next)
     setTitle('')
     setStatus('todo')
@@ -314,6 +327,24 @@ export function TaskDialog({
             },
           }}
         />
+
+        {milestones.length > 0 && (
+          <TextField
+            select
+            label="Milestone"
+            value={milestoneId}
+            onChange={(event) => setPicked(event.target.value)}
+            disabled={readOnly}
+            slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
+          >
+            <MenuItem value="">No milestone</MenuItem>
+            {milestones.map((item) => (
+              <MenuItem key={item.id} value={item.id}>
+                {item.name}
+              </MenuItem>
+            ))}
+          </TextField>
+        )}
 
         {/* An existing task shows its progress up front: this is where it changes. */}
         {task && progressField}

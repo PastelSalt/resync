@@ -258,4 +258,65 @@ describe('sample data API', () => {
     await context.api.purge('announcement', posted.id)
     expect((await context.api.getTrash()).announcements).toEqual([])
   })
+
+  const goal = { name: 'Design', dueDate: '2026-12-10' }
+
+  it('groups tasks under milestones and records moves', async () => {
+    const project = await newProject()
+    const milestone = await context.api.createMilestone(project.id, goal)
+    const task = await context.api.createTask(project.id, input)
+    expect(task.milestoneId).toBeNull()
+
+    await context.api.updateTask(task.id, { milestoneId: milestone.id })
+    expect((await context.api.getProject(project.id)).tasks[0].milestoneId).toBe(milestone.id)
+    expect((await context.api.listTasks()).find((item) => item.id === task.id)?.milestoneName).toBe('Design')
+    const [latest] = (await context.api.getHistory({ project: project.id })).entries
+    expect(latest.changes).toEqual({ milestone: { from: null, to: 'Design' } })
+
+    const csv = await context.api.exportTasks(project.id, '2026-11-29')
+    expect(csv.content).toContain(',Design\r\n')
+  })
+
+  it('refuses a milestone from another project and an empty one', async () => {
+    const project = await newProject()
+    const other = await context.api.createProject({ name: 'Other' })
+    const elsewhere = await context.api.createMilestone(other.id, goal)
+    await expect(context.api.createTask(project.id, { ...input, milestoneId: elsewhere.id })).rejects.toEqual(
+      code('validation_failed'),
+    )
+    await expect(context.api.createMilestone(project.id, { name: ' ', dueDate: '' })).rejects.toEqual(
+      code('validation_failed'),
+    )
+  })
+
+  it('keeps tasks when a milestone is deleted, and regroups them on restore', async () => {
+    const project = await newProject()
+    const milestone = await context.api.createMilestone(project.id, goal)
+    const task = await context.api.createTask(project.id, { ...input, milestoneId: milestone.id })
+
+    await context.api.deleteMilestone(milestone.id)
+    let detail = await context.api.getProject(project.id)
+    expect(detail.milestones).toEqual([])
+    expect(detail.tasks[0].milestoneId).toBeNull()
+
+    // Saving the task meanwhile, as the form does, keeps the hidden link.
+    await context.api.updateTask(task.id, { title: 'Renamed', milestoneId: null })
+    await context.api.restore('milestone', milestone.id)
+    detail = await context.api.getProject(project.id)
+    expect(detail.tasks[0].milestoneId).toBe(milestone.id)
+
+    await context.api.deleteMilestone(milestone.id)
+    await context.api.purge('milestone', milestone.id)
+    expect((await context.api.getTrash()).milestones).toEqual([])
+    expect((await context.api.getProject(project.id)).tasks).toHaveLength(1)
+  })
+
+  it('does not change milestones of an archived project', async () => {
+    const project = await newProject()
+    const milestone = await context.api.createMilestone(project.id, goal)
+    await context.api.updateProject(project.id, { archived: true })
+    await expect(context.api.updateMilestone(milestone.id, { name: 'Late' })).rejects.toEqual(
+      code('project_archived'),
+    )
+  })
 })
