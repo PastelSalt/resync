@@ -121,6 +121,7 @@ resync/
 ├── PLAN-B-01.md            Server (backend) plan and API contract
 ├── SUGGESTIONS.md          Requests from the team, as received
 ├── PLAN-S-01.md            Plan for those requests
+├── REPORT-S-01.md          What was asked and what was added
 ├── AUDIT.md                Audit findings
 └── LOG.md                  Work history
 ```
