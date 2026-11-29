@@ -1,0 +1,28 @@
+import { memberSeed } from './members.js'
+import type { Task } from './types.js'
+
+function cell(value: string): string {
+  // A leading quote stops spreadsheets from running the cell as a formula.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+}
+
+export function toCsv(rows: string[][]): string {
+  // The leading byte order mark makes Excel read the file as UTF-8.
+  return `﻿${rows.map((row) => row.map(cell).join(',')).join('\r\n')}\r\n`
+}
+
+export function tasksCsv(tasks: Task[]): string {
+  return toCsv([
+    ['Title', 'Responsible', 'Start date', 'Deadline', 'Done', 'Notes', 'Link'],
+    ...tasks.map((task) => [
+      task.title,
+      memberSeed(task.assigneeId).name,
+      task.startDate,
+      task.deadline,
+      task.isDone ? 'Yes' : 'No',
+      task.notes,
+      task.link,
+    ]),
+  ])
+}

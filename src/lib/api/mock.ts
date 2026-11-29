@@ -1,0 +1,415 @@
+// Sample-data implementation of the API. It stores everything on this device and
+// follows the same rules the server will enforce (see PLAN-B-01.md).
+import { tasksCsv } from '../../../shared/csv.js'
+import { LIMITS } from '../../../shared/limits.js'
+import { isMemberId, type MemberId } from '../../../shared/members.js'
+import { isColorKey } from '../../../shared/palette.js'
+import type {
+  HistoryAction,
+  HistoryChanges,
+  Project,
+  Task,
+  TaskInput,
+} from '../../../shared/types.js'
+import { validateProject, validateTask, type FieldErrors } from '../../../shared/validate.js'
+import { sortTasks } from '../status.ts'
+import { ApiError } from './errors.ts'
+import { sampleDatabase, type Database, type StoredProject, type StoredTask } from './sample.ts'
+import type { ApiClient } from './types.ts'
+
+const STORAGE_KEY = 'resync.sample.v1'
+
+export interface MockOptions {
+  storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+  getActorId: () => string | null
+  now?: () => Date
+  delayMs?: number
+}
+
+function newId(): string {
+  // randomUUID is missing on plain-http addresses, such as a phone on the local network.
+  return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+const toProject = ({ id, name, description, createdAt, archivedAt }: StoredProject): Project => ({
+  id,
+  name,
+  description,
+  createdAt,
+  archivedAt,
+})
+
+const toTask = (stored: StoredTask): Task => {
+  const { deletedAt: _deletedAt, deletedBy: _deletedBy, ...task } = stored
+  return task
+}
+
+function check(errors: FieldErrors) {
+  if (Object.keys(errors).length > 0) throw new ApiError('validation_failed', errors)
+}
+
+export function createMockApi({ storage, getActorId, now = () => new Date(), delayMs = 150 }: MockOptions) {
+  let memory: Database | null = null
+
+  function load(): Database {
+    try {
+      const raw = storage.getItem(STORAGE_KEY)
+      if (raw) {
+        const data = JSON.parse(raw) as Database
+        if (data.version === 1) return data
+      }
+    } catch {
+      // Unreadable storage: fall through to the copy in memory.
+      if (memory) return structuredClone(memory)
+    }
+    const fresh = sampleDatabase(now())
+    save(fresh)
+    return fresh
+  }
+
+  function save(data: Database) {
+    memory = structuredClone(data)
+    try {
+      storage.setItem(STORAGE_KEY, JSON.stringify(data))
+    } catch {
+      // Private browsing or full storage: keep working from memory.
+    }
+  }
+
+  const wait = () => new Promise<void>((resolve) => setTimeout(resolve, delayMs))
+
+  async function read<T>(action: (data: Database) => T): Promise<T> {
+    await wait()
+    return action(load())
+  }
+
+  /** Runs a change and saves it only when every rule passed. */
+  async function write<T>(action: (data: Database, actor: MemberId) => T): Promise<T> {
+    await wait()
+    const actor = getActorId()
+    if (!isMemberId(actor)) throw new ApiError('actor_required')
+    const data = load()
+    const result = action(data, actor)
+    save(data)
+    return result
+  }
+
+  function record(
+    data: Database,
+    actor: MemberId,
+    action: HistoryAction,
+    project: StoredProject | null,
+    taskTitle: string | null = null,
+    changes: HistoryChanges | null = null,
+  ) {
+    data.history.push({
+      id: String(data.nextHistoryId++),
+      createdAt: now().toISOString(),
+      actorId: actor,
+      action,
+      projectId: project?.id ?? null,
+      projectName: project?.name ?? null,
+      taskTitle,
+      changes,
+    })
+  }
+
+  function liveProject(data: Database, id: string): StoredProject {
+    const project = data.projects.find((item) => item.id === id && !item.deletedAt)
+    if (!project) throw new ApiError('not_found')
+    return project
+  }
+
+  function editableProject(data: Database, id: string): StoredProject {
+    const project = liveProject(data, id)
+    if (project.archivedAt) throw new ApiError('project_archived')
+    return project
+  }
+
+  function liveTask(data: Database, id: string): StoredTask {
+    const task = data.tasks.find((item) => item.id === id && !item.deletedAt)
+    if (!task) throw new ApiError('not_found')
+    return task
+  }
+
+  const tasksOf = (data: Database, projectId: string) =>
+    sortTasks(data.tasks.filter((task) => task.projectId === projectId && !task.deletedAt))
+
+  function cleanTask(input: TaskInput) {
+    const values = {
+      title: input.title.trim(),
+      assigneeId: input.assigneeId,
+      startDate: input.startDate,
+      deadline: input.deadline,
+      notes: input.notes?.trim() ?? '',
+      link: input.link?.trim() ?? '',
+    }
+    check(validateTask(values))
+    return values
+  }
+
+  const api: ApiClient = {
+    getMembers: () => read((data) => data.members),
+
+    setMemberColor: (id, color) =>
+      write((data, actor) => {
+        if (actor !== id) throw new ApiError('forbidden')
+        const member = data.members.find((item) => item.id === id)
+        if (!member) throw new ApiError('not_found')
+        if (!isColorKey(color)) throw new ApiError('validation_failed', { color: 'Pick a color from the list' })
+        if (data.members.some((item) => item.id !== id && item.color === color)) {
+          throw new ApiError('color_taken')
+        }
+        if (member.color !== color) {
+          record(data, actor, 'member.color_changed', null, null, {
+            color: { from: member.color, to: color },
+          })
+          member.color = color
+        }
+        return member
+      }),
+
+    listProjects: (view) =>
+      read((data) =>
+        data.projects
+          .filter((project) => !project.deletedAt && Boolean(project.archivedAt) === (view === 'archived'))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map((project) => ({
+            ...toProject(project),
+            tasks: tasksOf(data, project.id).map(({ assigneeId, deadline, isDone }) => ({
+              assigneeId,
+              deadline,
+              isDone,
+            })),
+          })),
+      ),
+
+    createProject: (input) =>
+      write((data, actor) => {
+        const values = { name: input.name.trim(), description: input.description?.trim() ?? '' }
+        check(validateProject(values))
+        const project: StoredProject = {
+          id: newId(),
+          ...values,
+          createdAt: now().toISOString(),
+          archivedAt: null,
+          deletedAt: null,
+          deletedBy: null,
+        }
+        data.projects.push(project)
+        record(data, actor, 'project.created', project)
+        return toProject(project)
+      }),
+
+    getProject: (id) =>
+      read((data) => {
+        const project = liveProject(data, id)
+        return { ...toProject(project), tasks: tasksOf(data, id).map(toTask) }
+      }),
+
+    updateProject: (id, patch) =>
+      write((data, actor) => {
+        const project = liveProject(data, id)
+        const name = patch.name?.trim() ?? project.name
+        const description = patch.description?.trim() ?? project.description
+        const renamed = name !== project.name
+        const described = description !== project.description
+
+        if ((renamed || described) && project.archivedAt) throw new ApiError('project_archived')
+        check(validateProject({ name, description }))
+
+        if (renamed) {
+          const from = project.name
+          project.name = name
+          record(data, actor, 'project.renamed', project, null, { name: { from, to: name } })
+        }
+        if (described) {
+          const from = project.description
+          project.description = description
+          record(data, actor, 'project.edited', project, null, { description: { from, to: description } })
+        }
+        if (patch.archived !== undefined && patch.archived !== Boolean(project.archivedAt)) {
+          project.archivedAt = patch.archived ? now().toISOString() : null
+          record(data, actor, patch.archived ? 'project.archived' : 'project.unarchived', project)
+        }
+        return toProject(project)
+      }),
+
+    deleteProject: (id) =>
+      write((data, actor) => {
+        const project = liveProject(data, id)
+        project.deletedAt = now().toISOString()
+        project.deletedBy = actor
+        record(data, actor, 'project.deleted', project)
+      }),
+
+    createTask: (projectId, input) =>
+      write((data, actor) => {
+        const project = editableProject(data, projectId)
+        const task: StoredTask = {
+          id: newId(),
+          projectId,
+          ...cleanTask(input),
+          isDone: false,
+          createdAt: now().toISOString(),
+          deletedAt: null,
+          deletedBy: null,
+        }
+        data.tasks.push(task)
+        record(data, actor, 'task.created', project, task.title)
+        return toTask(task)
+      }),
+
+    updateTask: (id, patch) =>
+      write((data, actor) => {
+        const task = liveTask(data, id)
+        const project = editableProject(data, task.projectId)
+        const { isDone, ...fields } = patch
+        const next = cleanTask({ ...task, ...fields })
+
+        const changes: HistoryChanges = {}
+        for (const key of ['title', 'assigneeId', 'startDate', 'deadline', 'notes', 'link'] as const) {
+          if (next[key] === task[key]) continue
+          // History records that notes changed, not their text.
+          changes[key] = key === 'notes' ? { from: null, to: null } : { from: task[key], to: next[key] }
+        }
+        Object.assign(task, next)
+        if (Object.keys(changes).length > 0) {
+          record(data, actor, 'task.edited', project, task.title, changes)
+        }
+        if (isDone !== undefined && isDone !== task.isDone) {
+          task.isDone = isDone
+          record(data, actor, isDone ? 'task.done' : 'task.reopened', project, task.title)
+        }
+        return toTask(task)
+      }),
+
+    deleteTask: (id) =>
+      write((data, actor) => {
+        const task = liveTask(data, id)
+        const project = editableProject(data, task.projectId)
+        task.deletedAt = now().toISOString()
+        task.deletedBy = actor
+        record(data, actor, 'task.deleted', project, task.title)
+      }),
+
+    getHistory: (filters, before) =>
+      read((data) => {
+        const matching = data.history
+          .filter(
+            (entry) =>
+              (!filters.project || entry.projectId === filters.project) &&
+              (!filters.member || entry.actorId === filters.member) &&
+              (!before || Number(entry.id) < Number(before)),
+          )
+          .sort((a, b) => Number(b.id) - Number(a.id))
+        const entries = matching.slice(0, LIMITS.historyPage)
+        return {
+          entries,
+          nextCursor: matching.length > entries.length ? (entries.at(-1)?.id ?? null) : null,
+        }
+      }),
+
+    getTrash: () =>
+      read((data) => ({
+        projects: data.projects
+          .filter((project) => project.deletedAt)
+          .map((project) => ({
+            id: project.id,
+            name: project.name,
+            deletedAt: project.deletedAt!,
+            deletedBy: project.deletedBy!,
+            taskCount: tasksOf(data, project.id).length,
+          }))
+          .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)),
+        tasks: data.tasks
+          .filter((task) => task.deletedAt)
+          .map((task) => {
+            const project = data.projects.find((item) => item.id === task.projectId)
+            return {
+              id: task.id,
+              title: task.title,
+              projectId: task.projectId,
+              projectName: project?.name ?? 'Unknown project',
+              deletedAt: task.deletedAt!,
+              deletedBy: task.deletedBy!,
+              canRestore: Boolean(project && !project.deletedAt && !project.archivedAt),
+            }
+          })
+          .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)),
+      })),
+
+    restore: (type, id) =>
+      write((data, actor) => {
+        if (type === 'project') {
+          const project = data.projects.find((item) => item.id === id && item.deletedAt)
+          if (!project) throw new ApiError('not_found')
+          project.deletedAt = null
+          project.deletedBy = null
+          record(data, actor, 'project.restored', project)
+          return
+        }
+        const task = data.tasks.find((item) => item.id === id && item.deletedAt)
+        const project = data.projects.find((item) => item.id === task?.projectId)
+        if (!task || !project) throw new ApiError('not_found')
+        if (project.deletedAt) throw new ApiError('project_in_trash')
+        if (project.archivedAt) throw new ApiError('project_archived')
+        task.deletedAt = null
+        task.deletedBy = null
+        record(data, actor, 'task.restored', project, task.title)
+      }),
+
+    purge: (type, id) =>
+      write((data, actor) => {
+        if (type === 'project') {
+          const project = data.projects.find((item) => item.id === id && item.deletedAt)
+          if (!project) throw new ApiError('not_found')
+          record(data, actor, 'project.purged', project)
+          data.projects = data.projects.filter((item) => item.id !== id)
+          data.tasks = data.tasks.filter((item) => item.projectId !== id)
+          return
+        }
+        const task = data.tasks.find((item) => item.id === id && item.deletedAt)
+        if (!task) throw new ApiError('not_found')
+        const project = data.projects.find((item) => item.id === task.projectId) ?? null
+        record(data, actor, 'task.purged', project, task.title)
+        data.tasks = data.tasks.filter((item) => item.id !== id)
+      }),
+
+    exportBackup: (date) =>
+      read((data) => ({
+        filename: `resync-backup-${date}.json`,
+        mime: 'application/json',
+        content: JSON.stringify(
+          {
+            formatVersion: 1,
+            members: data.members,
+            projects: data.projects,
+            tasks: data.tasks,
+            history: data.history,
+          },
+          null,
+          2,
+        ),
+      })),
+
+    exportTasks: (projectId, date) =>
+      read((data) => {
+        const project = liveProject(data, projectId)
+        const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+        return {
+          filename: `resync-${slug || 'project'}-${date}.csv`,
+          mime: 'text/csv;charset=utf-8',
+          content: tasksCsv(tasksOf(data, projectId).map(toTask)),
+        }
+      }),
+  }
+
+  return {
+    ...api,
+    reset() {
+      memory = null
+      storage.removeItem(STORAGE_KEY)
+    },
+  }
+}

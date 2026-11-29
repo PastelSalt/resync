@@ -1,10 +1,10 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Not started. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–8 are built, including the light redesign, and run on sample data. Step 9 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
-The whole interface in the concept: easy to use, good on phone and desktop, dark pastel green with Fredoka.
+The whole interface in the concept: easy to use, good on phone and desktop, comfortable to look at, and readable in one glance. A white patterned page, clear outlines, soft green states, pastel member colors, and Fredoka.
 
 ## Scope
 
@@ -14,7 +14,161 @@ The whole interface in the concept: easy to use, good on phone and desktop, dark
 
 Data comes only through the [API contract](PLAN-B-01.md#api-contract). Types, member ids, the color palette and input limits come from `shared/`.
 
-Look, wording, behavior and layouts are defined in the concept; this plan says how to build them.
+Wording, behavior and screen contents are defined in the concept. **The look is defined in this plan** and replaces the concept's *Look and feel* section.
+
+## Review of the first look
+
+Checked on the running app at 1280 and 375 px.
+
+| Problem | What was seen | Fix |
+|---|---|---|
+| Everything melts together | Cards against the page measure 1.1:1, borders 1.5:1 | Outlined white cards on a patterned page |
+| Glare | Bright pastel bars on near-black, about 10–12:1, are the loudest thing on screen | Light background, so bars sit calmly |
+| Small text | Most text on the project page is 13 px | 14 px minimum, 16 px body |
+| Faint dates | Weekend day numbers measure 3.3:1 | Tint the weekend column instead of fading the number |
+| Busy chart | A line for every day, a dashed white today line, double outlines and icons compete | Week lines only, one green today marker, single edges |
+| Muddy done tasks | Brown-gray bars and struck-through gray text | Light fill, check mark, no strikethrough |
+| Loose layout | Title, buttons and chart float on one flat color | Group each into its own card |
+| Covered content | The floating button hides part of the phone chart | Move **Add task** into the chart toolbar |
+
+Two previews came before this look. The first was too faint (the selected **Projects** pill measured 1.1:1 against white). The second, with near-black green outlines and saturated fills, was too strong. The look below sits between them: outlines you can see at a glance, in soft colors.
+
+## Look
+
+Light theme only. **Everything is outlined**, in soft colors: clear at a glance without shouting.
+
+### Colors
+
+| Role | Hex | Notes |
+|---|---|---|
+| Page | `#FFFFFF` | With the pattern below |
+| Pattern dots | `#D5E9DD` | Decoration only |
+| Card, chart, dialog | `#FFFFFF` | Solid, never patterned |
+| Control outline | `#5C9478` | 3.5:1 on white |
+| Card outline | `#A8CCB8` | Softer than controls on purpose |
+| Inner line (rows, chart grid) | `#DCEBE2` | Decoration only |
+| Main button | `#43805F` | White text, 4.7:1 |
+| Selected (nav, tab, toggle) | `#CBEAD8` | Text `#1F5139`, 7.1:1 |
+| Soft green (chart header, today column, hover) | `#EEF8F2` | |
+| Weekend column | `#F5FAF7` | |
+| Text | `#22352B` | 13:1 on white |
+| Secondary text | `#4F6459` | 6.4:1 on white |
+| Green text (links, buttons) | `#3A7356` | 5.6:1 on white |
+| Overdue / destructive | `#A23A32` on `#FDE8E5`, outline `#D0746B` | 5.6:1 |
+| Due soon | `#7A5300` on `#FFF1CE`, outline `#B98A22` | 6.1:1 |
+
+### Outlines
+
+| Width | Color | Used on |
+|---|---|---|
+| 2 px | Card outline | Cards, dialogs, menus, top and bottom bars |
+| 2 px | Control outline | Buttons (including back, cancel and icon buttons), nav items, tabs, toggles, inputs, selected items |
+| 1.5 px | Own color | Chips, badges, avatars, color swatches, chart bars, messages |
+| 1 px | Inner line | Rows and grid lines inside a card |
+
+- Icons inside a text field stay without their own outline.
+- No soft shadows, except under floating buttons and messages.
+- Keyboard focus is a separate 3 px `#22352B` ring, 2 px outside the outline.
+- A disabled control keeps its outline, dashed.
+
+### Control states
+
+| State | Look |
+|---|---|
+| Main button | Medium green, white text |
+| Other button | White, control outline, green text |
+| Selected (nav, tab, toggle) | Pastel green, control outline, dark green text |
+| Not selected | White, control outline |
+| Hover | Soft green |
+| Delete | White with red outline and text; filled red in the confirmation |
+
+### Background pattern
+
+A quiet **dot grid** that echoes a chart grid, with a green wash at the top.
+
+| Part | Value |
+|---|---|
+| Dots | 1.5 px radius, every 20 px |
+| Wash | `#EEF8F2` fading to clear over the top 320 px |
+
+- Drawn with CSS gradients, so there is no image to download.
+- On a fixed layer behind the page, not `background-attachment`, which stutters on iPhones.
+- Body text, lists, forms and the chart always sit on solid cards. Page titles and day headings on the pattern get an outlined white label.
+- Removed when the device asks for more contrast, in forced-color mode and in print.
+
+### Member colors
+
+The same 12 color names, with their original pastel **fill** and a medium **edge** used as the outline. Text on every fill is `#22352B` (at least 6.7:1); every edge is at least 3.3:1 on white.
+
+| Color | Fill | Edge |
+|---|---|---|
+| Mint | `#A8D5BA` | `#4C9C6C` |
+| Sky | `#A6D3EE` | `#4794C2` |
+| Butter | `#F2DC94` | `#A48B37` |
+| Lavender | `#CBB8EC` | `#9D7DD4` |
+| Apricot | `#F5C49A` | `#C17D44` |
+| Rose | `#F0B3CE` | `#CF6E99` |
+| Sage | `#C3D59F` | `#799541` |
+| Coral | `#F2A7A0` | `#CE746C` |
+| Periwinkle | `#AFBDF0` | `#7589D1` |
+| Aqua | `#9DDCD6` | `#389C92` |
+| Sand | `#D9C7A7` | `#A98749` |
+| Mist | `#C2CCD3` | `#7A909F` |
+
+Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so saved choices stay.
+
+### Type and shape
+
+| Item | Value |
+|---|---|
+| Body, inputs | Fredoka 400, 16 px, line height 1.5 |
+| Smallest text | 14 px |
+| Buttons, task and card titles | 500, 15–18 px |
+| Page titles | 600, 28 px (24 px on phones) |
+| Corners | Cards and dialogs 16 px, buttons and inputs 12 px, bars 8 px, chips round |
+| Dialog backdrop | `rgb(34 53 43 / 35%)` |
+| Spacing | 8 px steps; 24 px between sections on desktop, 16 px on phones |
+
+## Screen changes
+
+| Screen | Change |
+|---|---|
+| Top and bottom bars | White with a 2 px edge; every nav item outlined, the current one pastel green |
+| Who are you? | Outlined card; each name button outlined in its member edge |
+| Projects | Content up to 1200 px wide; equal-height outlined cards; overdue and due soon chips; outlined tabs |
+| Project header | Back button, name, description and menu in one outlined card |
+| Chart | Toolbar and chart share one outlined card |
+| Task cards | Outlined; done tasks show a check badge |
+| History | Outlined day labels; entries in outlined cards with row lines |
+| More, Trash | One outlined card per section or item |
+| Dialogs, messages | White or soft fill with an outline; full screen on phones as before |
+| Empty, loading, error | Inside outlined cards |
+
+### Chart
+
+```
++--------------------------------------------------------------------+
+| [Only mine]  [Day|Week]  [Today]                      [+ Add task] |
++------------------------------+-------------------------------------+
+| Task        Who     Due      | November             December       |
+|                              | 26  27 :28  29: (30)  1   2   3     |
+| Wireframes  (Kyle)  Nov 27   | [===v ]:      :  |                  |
+| Database    (Yhv)   Overdue  |    [===:======:]!|                  |
+| Gantt UI    (Car)   Dec 3    |        :      :  |[============]    |
++------------------------------+-------------------------------------+
+   : weekend tint      (30) today      v done      ! overdue
+```
+
+| Part | Look |
+|---|---|
+| Header | Soft green with a 2 px line below |
+| Grid | Inner lines at each week and between rows; 2 px line after the name column; weekends tinted |
+| Today | Soft green column, 2 px medium green line, filled date pill |
+| Open task | Member fill with member edge, name inside |
+| Done | Fill at 45% with the member edge, check badge |
+| Due soon | 2 px amber outline, clock badge |
+| Overdue | 2 px red outline, warning badge |
+| Due column | Dates as text; **Overdue** and **Due …** as chips |
 
 ## Folders
 
@@ -32,9 +186,9 @@ public/               Icons and app manifest
 
 | Topic | Decision |
 |---|---|
-| Theme | Dark only; colors, type and radius from the concept |
-| Font | `@fontsource-variable/fredoka` (to add), family `Fredoka Variable` |
-| Loading data | TanStack Query (to add): reload on focus, retry, refresh after changes |
+| Theme | Light only; values in **Look** above, kept in `theme/colors.ts`; outlines set once in the theme |
+| Font | `@fontsource-variable/fredoka`, family `Fredoka Variable` |
+| Loading data | TanStack Query: reload on focus, retry, refresh after changes |
 | Dates | Day.js and MUI X Date Pickers; "today" is the device date |
 | Gantt | Own component using CSS grid, no chart library |
 | Breakpoints | MUI defaults: phone below 600, tablet 600–899, desktop 900 and up |
@@ -75,13 +229,14 @@ public/               Icons and app manifest
 | Missing or trashed project | Not found, with a link to the trash |
 | Offline | Banner; typed input is kept |
 
-## Gantt chart
+## Gantt chart rules
 
 - One scrolling grid for names and bars, so rows always line up. The date header and name column stay fixed.
-- Phone name column is about 110 px; desktop shows task, who and due date.
-- Rows at least 44 px tall.
-- Day columns about 40 px; week zoom about 16 px per day.
+- Phone name column is about 120 px; desktop shows task, who and due date.
+- Rows 56 px tall, bars 30 px.
+- Day columns 44 px; week zoom about 18 px per day.
 - Range: 7 days before the earliest start to 14 days after the latest deadline, always including today.
+- Opens on today, or on the first task when all the work is well before or after today.
 - Chart math (dates to positions, status) lives in `lib/`, separate from drawing, so it can be tested.
 - Status order: done, otherwise overdue, otherwise due soon. Archived projects show none.
 - Bars are buttons: reachable by keyboard, with a label giving title, person, dates and status.
@@ -92,61 +247,78 @@ public/               Icons and app manifest
 
 Needs the `shared/` step of PLAN-B-01.
 
-- [ ] Add the font and TanStack Query.
-- [ ] Remove the unused `src/constants/` folder; fixed values live in `shared/`.
-- [ ] Theme: colors, type, radius, component defaults, reduced motion.
-- [ ] Router and layout: top bar, bottom bar, safe areas on phones.
-- [ ] API client following the contract, with sample data until the API is ready.
-- [ ] Device settings and the "Who are you?" screen.
+- [x] Add the font and TanStack Query.
+- [x] Remove the unused `src/constants/` folder; fixed values live in `shared/`.
+- [x] Theme: colors, type, radius, component defaults, reduced motion.
+- [x] Router and layout: top bar, bottom bar, safe areas on phones.
+- [x] API client following the contract, with sample data until the API is ready.
+- [x] Device settings and the "Who are you?" screen.
 
 ### 2. Shared pieces
 
-- [ ] Member chip, empty, loading and error states.
-- [ ] Confirm dialog, message bar with Undo and Retry.
-- [ ] Responsive form dialog (full screen on phones).
+- [x] Member chip, empty, loading and error states.
+- [x] Confirm dialog, message bar with Undo and Retry.
+- [x] Responsive form dialog (full screen on phones).
 
 ### 3. Projects
 
-- [ ] Tabs, cards, counts and member colors.
-- [ ] Add, rename, archive, unarchive, delete, export.
+- [x] Tabs, cards, counts and member colors.
+- [x] Add, rename, archive, unarchive, delete, export.
 
 ### 4. Project page
 
-- [ ] Task list, done checkbox, due labels, notes and link icons.
-- [ ] Task form with **More details** and checks matching the server.
-- [ ] **Only mine** filter.
-- [ ] Phone and tablet tabs; desktop side by side.
+- [x] Task list, done checkbox, due labels, notes and link icons.
+- [x] Task form with **More details** and checks matching the server.
+- [x] **Only mine** filter.
+- [x] Phone and tablet tabs; desktop side by side.
 
 ### 5. Gantt chart
 
-- [ ] Date and layout logic.
-- [ ] Header, rows, bars, today line.
-- [ ] Day / week zoom and **Today** button.
-- [ ] Done, due soon and overdue styles.
+- [x] Date and layout logic.
+- [x] Header, rows, bars, today line.
+- [x] Day / week zoom and **Today** button.
+- [x] Done, due soon and overdue styles.
 
 ### 6. Other screens
 
-- [ ] History with sentences, day groups, filters, **Load more**.
-- [ ] More: name, color picker (taken colors disabled), backup download.
-- [ ] Trash: restore, delete forever.
+- [x] History with sentences, day groups, filters, **Load more**.
+- [x] More: name, color picker (taken colors disabled), backup download.
+- [x] Trash: restore, delete forever.
 
 ### 7. Add to home screen
 
-- [ ] Manifest, icons (192, 512, maskable, Apple touch), theme color.
-- [ ] Install steps for iPhone and Android; offline banner.
+- [x] Manifest, icons (192, 512, maskable, Apple touch), theme color.
+- [x] Install steps for iPhone and Android; offline banner.
 
-### 8. Check and ship
+### 8. Light redesign
 
-Needs PLAN-B-01 finished.
+- [x] Theme: light colors and type sizes (`theme/colors.ts`, `theme/theme.ts`).
+- [x] Outlines and solid control states for every component, plus the focus ring.
+- [x] Background pattern, with its contrast and print exceptions.
+- [x] New member fills and edges in `shared/palette.ts`; update avatars, chips, swatches and bars.
+- [x] Top bar, bottom bar and cards for each screen.
+- [x] Chart: card with toolbar, grid, weekend tint, today column, bar styles, sizes.
+- [x] Phone chart toolbar on one line at 360 px: **Mine**, **Day | Week**, and **Today** and **Add task** as icon buttons; no floating button on the Chart tab.
+- [x] Floating button stays on Projects and the Tasks tab, with room to scroll the last item above it.
+- [x] Light icons, manifest colors, `index.html` theme color and loading background.
+- [x] Check the screens at 360, 768 and 1280 px against the review table (not every screen at every width).
+- [x] Update PLAN-A-00 *Look and feel*, PROJECTSPECS *Look*, CODEMAP.md and LOG.md.
+
+### 9. Check and ship
+
+Replacing the sample data needs PLAN-B-01 finished.
 
 - [ ] Replace sample data with the real API.
-- [ ] Add Vitest; test dates, chart math and status.
+- [x] Add Vitest; test dates, chart math and status.
 - [ ] Check 360, 390, 768, 1024 and 1440 px, plus a phone turned sideways.
 - [ ] Check keyboard use, focus outlines, touch target sizes and contrast.
 - [ ] Try on a real iPhone and Android phone, in the browser and installed.
-- [ ] `npm run build` and `npm run lint` pass.
-- [ ] Update LOG.md and CODEMAP.md.
+- [x] `npm run build` and `npm run lint` pass.
+- [x] Update LOG.md and CODEMAP.md.
 
 ## Done when
 
-A group member can open the link on a phone, pick their name, create a project, add a task and see it on the chart, with no instructions.
+- A group member can open the link on a phone, pick their name, create a project, add a task and see it on the chart, with no instructions.
+- Every screen is light, text meets 4.5:1, and control outlines and bar edges meet 3:1.
+- Every control and box has a visible outline, and the current page or choice is obvious at a glance.
+- Text stays easy to read over the pattern, and nothing is hidden behind a floating button.

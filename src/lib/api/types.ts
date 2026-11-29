@@ -1,0 +1,45 @@
+// The client side of the API contract in PLAN-B-01.md.
+// Sample data implements it now; the real HTTP client will implement it later.
+import type { MemberId } from '../../../shared/members.js'
+import type { ColorKey } from '../../../shared/palette.js'
+import type {
+  HistoryFilters,
+  HistoryPage,
+  Member,
+  Project,
+  ProjectDetail,
+  ProjectInput,
+  ProjectPatch,
+  ProjectSummary,
+  ProjectView,
+  Task,
+  TaskInput,
+  TaskPatch,
+  Trash,
+  TrashType,
+} from '../../../shared/types.js'
+
+export interface ExportFile {
+  filename: string
+  mime: string
+  content: string
+}
+
+export interface ApiClient {
+  getMembers(): Promise<Member[]>
+  setMemberColor(id: MemberId, color: ColorKey): Promise<Member>
+  listProjects(view: ProjectView): Promise<ProjectSummary[]>
+  createProject(input: ProjectInput): Promise<Project>
+  getProject(id: string): Promise<ProjectDetail>
+  updateProject(id: string, patch: ProjectPatch): Promise<Project>
+  deleteProject(id: string): Promise<void>
+  createTask(projectId: string, input: TaskInput): Promise<Task>
+  updateTask(id: string, patch: TaskPatch): Promise<Task>
+  deleteTask(id: string): Promise<void>
+  getHistory(filters: HistoryFilters, before?: string): Promise<HistoryPage>
+  getTrash(): Promise<Trash>
+  restore(type: TrashType, id: string): Promise<void>
+  purge(type: TrashType, id: string): Promise<void>
+  exportBackup(date: string): Promise<ExportFile>
+  exportTasks(projectId: string, date: string): Promise<ExportFile>
+}

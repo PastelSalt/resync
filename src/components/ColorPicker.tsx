@@ -1,0 +1,71 @@
+import CheckIcon from '@mui/icons-material/CheckRounded'
+import Box from '@mui/material/Box'
+import ButtonBase from '@mui/material/ButtonBase'
+import type { MemberId } from '../../shared/members.js'
+import { memberSeed } from '../../shared/members.js'
+import { PALETTE } from '../../shared/palette.js'
+import { api } from '../lib/api/index.ts'
+import { useMembers } from '../lib/queries.ts'
+import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
+import { useActions } from './useActions.ts'
+
+/** The 12 colors. A color someone else has cannot be picked. */
+export function ColorPicker({ memberId }: { memberId: MemberId }) {
+  const members = useMembers()
+  const actions = useActions()
+  const current = members.data?.find((member) => member.id === memberId)?.color
+
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: 1 }}>
+      {PALETTE.map((color) => {
+        const owner = members.data?.find((member) => member.color === color.key && member.id !== memberId)
+        const selected = current === color.key
+        return (
+          <ButtonBase
+            key={color.key}
+            disabled={!members.data || Boolean(owner)}
+            aria-pressed={selected}
+            onClick={() => {
+              if (!selected) {
+                void actions.run(() => api.setMemberColor(memberId, color.key), { text: `Your color is now ${color.label}` })
+              }
+            }}
+            sx={{
+              display: 'grid',
+              justifyItems: 'center',
+              alignContent: 'start',
+              gap: 0.5,
+              p: 1,
+              borderRadius: RADIUS.control,
+              border: `2px ${owner ? 'dashed' : 'solid'} ${selected ? COLORS.outline : COLORS.cardOutline}`,
+              bgcolor: selected ? COLORS.selected : COLORS.white,
+            }}
+          >
+            <Box
+              component="span"
+              sx={{
+                width: 44,
+                height: 44,
+                borderRadius: '50%',
+                bgcolor: color.hex,
+                border: `1.5px solid ${color.edge}`,
+                opacity: owner ? 0.4 : 1,
+                color: COLORS.text,
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              {selected && <CheckIcon />}
+            </Box>
+            <Box component="span" sx={{ fontSize: SMALL_TEXT, fontWeight: 500 }}>
+              {color.label}
+            </Box>
+            <Box component="span" sx={{ fontSize: SMALL_TEXT, color: 'text.secondary', minHeight: '1.4em' }}>
+              {owner ? memberSeed(owner.id).shortName : selected ? 'You' : ''}
+            </Box>
+          </ButtonBase>
+        )
+      })}
+    </Box>
+  )
+}

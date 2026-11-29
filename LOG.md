@@ -2,6 +2,30 @@
 
 Newest entry first.
 
+## 2026-11-29 — Light redesign built
+
+- Softened the outlines and colors in PLAN-A-01.md after the second preview was too strong.
+- Applied it: light theme, dot pattern, outlined cards and controls, softer status colors, member color edges, calmer chart, light icons.
+- Phone chart: Add task moved into the toolbar.
+- Synced PLAN-A-00.md, PROJECTSPECS.md and CODEMAP.md.
+- Build, lint and 29 tests pass. Screens tried at 360, 768 and 1280 px.
+
+## 2026-11-29 — Light redesign planned
+
+- The dark look was hard on the eyes. Reviewed it in the browser.
+- Updated PLAN-A-01.md: white background with a dot pattern, pastel green accents, member color edges, calmer chart, new step 8.
+- The preview was still too faint: PLAN-A-01.md now uses solid outlines everywhere, solid green states and stronger member colors.
+- No code changed yet. PLAN-A-00.md and PROJECTSPECS.md still describe the dark look until step 8.
+
+## 2026-11-29 — Frontend on sample data
+
+- Built the frontend plan, steps 1–7: theme, "Who are you?", projects, tasks, Gantt chart, history, colors, trash, archive, export, install files.
+- Added `shared/` (types, members, palette, limits, input checks, CSV).
+- Data comes from a sample implementation of the API contract, saved in the browser.
+- Added Fredoka, TanStack Query and Vitest; 29 tests, build and lint pass.
+- Tried in the built-in browser at 360, 375, 768 and 1280 px.
+- Not checked yet: 390, 1024 and 1440 px, landscape, keyboard use, real phones, installing.
+
 ## 2026-11-29 — Frontend and backend plans
 
 - Rewrote PLAN-A-01.md as the client (frontend) plan.

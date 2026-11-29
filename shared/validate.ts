@@ -1,0 +1,61 @@
+import { LIMITS } from './limits.js'
+import { isMemberId } from './members.js'
+
+export type FieldErrors = Record<string, string>
+
+/** True for a real calendar date written as YYYY-MM-DD. */
+export function isDateString(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
+export function isWebLink(value: string): boolean {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+export function validateProject(values: { name: string; description: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  const name = values.name.trim()
+  if (!name) errors.name = 'Enter a project name'
+  else if (name.length > LIMITS.projectName) errors.name = `Use ${LIMITS.projectName} characters or fewer`
+  if (values.description.trim().length > LIMITS.projectDescription) {
+    errors.description = `Use ${LIMITS.projectDescription} characters or fewer`
+  }
+  return errors
+}
+
+export function validateTask(values: {
+  title: string
+  assigneeId: string
+  startDate: string
+  deadline: string
+  notes: string
+  link: string
+}): FieldErrors {
+  const errors: FieldErrors = {}
+  const title = values.title.trim()
+  if (!title) errors.title = 'Enter a title'
+  else if (title.length > LIMITS.taskTitle) errors.title = `Use ${LIMITS.taskTitle} characters or fewer`
+
+  if (!isMemberId(values.assigneeId)) errors.assigneeId = 'Pick who is responsible'
+
+  if (!isDateString(values.startDate)) errors.startDate = 'Pick a start date'
+  if (!isDateString(values.deadline)) errors.deadline = 'Pick a deadline'
+  else if (isDateString(values.startDate) && values.deadline < values.startDate) {
+    errors.deadline = 'The deadline cannot be before the start date'
+  }
+
+  if (values.notes.trim().length > LIMITS.notes) errors.notes = `Use ${LIMITS.notes} characters or fewer`
+
+  const link = values.link.trim()
+  if (link.length > LIMITS.link) errors.link = 'This link is too long'
+  else if (link && !isWebLink(link)) errors.link = 'Start the link with http:// or https://'
+
+  return errors
+}

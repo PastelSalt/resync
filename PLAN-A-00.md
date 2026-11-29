@@ -10,56 +10,13 @@ One shared place for Syncra to see **who does what, by when, and what changed**.
 
 1. **Easy to use.** Anyone in the group can use it without instructions.
 2. **Equally good on phone and desktop.** Neither is an afterthought.
-3. **Calm and professional.** Dark pastel green, rounded, uncluttered.
+3. **Calm and professional.** Light with pastel green, rounded, uncluttered.
 
 ## Look and feel
 
-### Colors
+Light theme only: a white page with a soft green dot pattern, outlined cards and controls, pastel green accents and the **Fredoka** font. Rounded but professional, and comfortable to look at.
 
-Dark theme only, built on deep green with soft pastel accents.
-
-| Role | Hex |
-|---|---|
-| Page background | `#0F1A15` |
-| Card / panel | `#16241D` |
-| Raised (dialogs, menus, hover) | `#1E3027` |
-| Divider | `#2E4538` |
-| Input and button outline | `#5F8270` |
-| Primary (pastel mint) | `#A8D5BA` |
-| Primary hover | `#BFE3CC` |
-| Text | `#E8F1EA` |
-| Secondary text | `#A9BEB0` |
-| Overdue / destructive | `#FF8A80` |
-| Due soon | `#FFC857` |
-
-Text on primary buttons and Gantt bars is `#0F1A15`.
-
-### Font
-
-**Fredoka**, bundled with the app (`@fontsource-variable/fredoka`).
-
-| Use | Weight | Size |
-|---|---|---|
-| Headings | 600 | 20–28 px |
-| Buttons, labels | 500 | 14–16 px |
-| Body, inputs | 400 | 16 px |
-| Chart labels, captions | 400 | 13 px minimum |
-
-### Shape and style
-
-| Element | Corner radius |
-|---|---|
-| Cards, dialogs, bottom sheets | 16 px |
-| Buttons, inputs | 12 px |
-| Gantt bars | 8 px |
-| Chips, color swatches | Fully round |
-
-What keeps it professional:
-
-- Flat surfaces with thin borders; no gradients or heavy shadows.
-- One main button per screen, labels in sentence case.
-- Consistent 8 px spacing.
-- Short, subtle motion (150–200 ms), turned off when the device asks for reduced motion.
+Exact colors, outlines and sizes are in the **Look** section of [PLAN-A-01.md](PLAN-A-01.md#look).
 
 ## Who is using it
 
@@ -93,7 +50,7 @@ Each person picks one color from 12 pastels. It is used for their bars, chips an
 | Mist | `#C2CCD3` | |
 
 - A color belongs to one person at a time; taken colors show the owner's name and cannot be picked.
-- All 12 are light enough for dark text.
+- All 12 are light enough for dark text, and each has a darker edge so it stands out on white.
 - The name always appears with the color, so color is never the only cue.
 
 ## Screens
@@ -140,7 +97,7 @@ Phone: two tabs, **Tasks** and **Chart**.
 +------------------------+    +------------------------+
 | <  Project name        |    | <  Project name        |
 | [ Tasks ]   Chart      |    |   Tasks    [ Chart ]   |
-| [Only mine]            |    | [Mine] [Day|Wk] [Today]|
+| [Only mine]            |    | [Mine] [Day|Wk] [T] [+]|
 | +--------------------+ |    |           3  4  5  6   |
 | |[ ] Wireframes      | |    | Wirefr.  ===)  :       |
 | |    (Kyle)  Dec 3   | |    | Database (=====:==)    |
@@ -149,7 +106,7 @@ Phone: two tabs, **Tasks** and **Chart**.
 | |[ ] Database        | |    |   swipe sideways ->    |
 | |    (Yhvhan) Dec 5  | |    |                        |
 | +--------------------+ |    |                        |
-|          [+ Add task]  |    |          [+ Add task]  |
+|          [+ Add task]  |    |                        |
 | Projects  History  More|    | Projects  History  More|
 +------------------------+    +------------------------+
 ```
@@ -247,7 +204,7 @@ The only chart view of the schedule.
 
 ## Add to home screen
 
-- The app can be installed on a phone or computer and opens in its own window, with its own icon and a dark green title bar.
+- The app can be installed on a phone or computer and opens in its own window, with its own icon and a white title bar.
 - **More** shows short steps for installing on iPhone and Android.
 - It still needs an internet connection and shows a message when offline.
 - The installed app may ask "Who are you?" once more.
@@ -260,7 +217,7 @@ The only chart view of the schedule.
 | Project cards | 1 column | 2 columns | 3–4 columns |
 | Project page | Tasks / Chart tabs | Tasks / Chart tabs | Side by side |
 | Task form | Full screen | Dialog | Dialog |
-| Add task | Floating button | Top button | Top button |
+| Add task | Floating button; in the toolbar on the chart | Top button | Top button |
 
 - Touch targets at least 44 px.
 - Nothing depends on hover.

@@ -1,0 +1,167 @@
+import ArchiveIcon from '@mui/icons-material/ArchiveRounded'
+import FolderIcon from '@mui/icons-material/CreateNewFolderRounded'
+import Box from '@mui/material/Box'
+import Card from '@mui/material/Card'
+import CardActionArea from '@mui/material/CardActionArea'
+import Tab from '@mui/material/Tab'
+import Tabs from '@mui/material/Tabs'
+import Typography from '@mui/material/Typography'
+import { useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import type { ProjectSummary, ProjectView } from '../../shared/types.js'
+import { AddButton } from '../components/AddButton.tsx'
+import { StatusChip } from '../components/DueLabel.tsx'
+import { MemberAvatar } from '../components/Member.tsx'
+import { PageTitle } from '../components/PageTitle.tsx'
+import { ProjectDialog } from '../components/ProjectDialog.tsx'
+import { ProjectMenu } from '../components/ProjectMenu.tsx'
+import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
+import { formatDay, todayString } from '../lib/dates.ts'
+import { useProjects } from '../lib/queries.ts'
+import { summarize } from '../lib/status.ts'
+import { COLORS } from '../theme/colors.ts'
+
+function ProjectCard({ project, today }: { project: ProjectSummary; today: string }) {
+  const summary = summarize(project.tasks, today, Boolean(project.archivedAt))
+
+  return (
+    <Card component="li" sx={{ position: 'relative', display: 'flex', '&:hover': { borderColor: COLORS.outline } }}>
+      <CardActionArea
+        component={Link}
+        to={`/projects/${project.id}`}
+        sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 1.5, p: 2.5 }}
+      >
+        <Box sx={{ pr: 6 }}>
+          <Typography variant="h3" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+            {project.name}
+          </Typography>
+          {project.description && (
+            <Typography
+              variant="body2"
+              sx={{
+                color: 'text.secondary',
+                mt: 0.5,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+              }}
+            >
+              {project.description}
+            </Typography>
+          )}
+        </Box>
+
+        <Box sx={{ flex: 1 }} />
+
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          {summary.total === 0
+            ? 'No tasks yet'
+            : `${summary.done} of ${summary.total} done · Latest deadline ${formatDay(summary.latestDeadline!, today)}`}
+        </Typography>
+
+        {(summary.overdue > 0 || summary.soon > 0) && (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {summary.overdue > 0 && <StatusChip status="overdue">{summary.overdue} overdue</StatusChip>}
+            {summary.soon > 0 && <StatusChip status="soon">{summary.soon} due soon</StatusChip>}
+          </Box>
+        )}
+
+        <Box sx={{ display: 'flex', gap: 0.75, minHeight: 28 }}>
+          {summary.members.map((id) => (
+            <MemberAvatar key={id} id={id} size={28} />
+          ))}
+        </Box>
+      </CardActionArea>
+
+      {/* Outside the link so that opening the menu never opens the project. */}
+      <Box sx={{ position: 'absolute', top: 12, right: 12 }}>
+        <ProjectMenu project={project} />
+      </Box>
+    </Card>
+  )
+}
+
+export function ProjectsPage() {
+  const [params, setParams] = useSearchParams()
+  const view: ProjectView = params.get('view') === 'archived' ? 'archived' : 'active'
+  const [adding, setAdding] = useState(false)
+  const projects = useProjects(view)
+  const navigate = useNavigate()
+  const today = todayString()
+  // The empty screen carries its own button, so the one at the top is hidden then.
+  const firstProject = view === 'active' && projects.data?.length === 0
+
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 2,
+        maxWidth: 1200,
+        mx: 'auto',
+        pb: { xs: 10, sm: 0 },
+      }}
+    >
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, minHeight: 48 }}>
+        <PageTitle>Projects</PageTitle>
+        {!firstProject && <AddButton label="Add project" onClick={() => setAdding(true)} />}
+      </Box>
+
+      <Tabs
+        value={view}
+        onChange={(_event, next: ProjectView) =>
+          setParams(next === 'archived' ? { view: next } : {}, { replace: true })
+        }
+      >
+        <Tab value="active" label="Active" />
+        <Tab value="archived" label="Archived" />
+      </Tabs>
+
+      {projects.isPending ? (
+        <Loading height={170} />
+      ) : projects.isError ? (
+        <ErrorState error={projects.error} onRetry={() => void projects.refetch()} />
+      ) : projects.data.length === 0 ? (
+        view === 'active' ? (
+          <EmptyState
+            icon={<FolderIcon />}
+            title="No projects yet"
+            text="Add your first project, then give it tasks and deadlines."
+            action={<AddButton label="Add project" onClick={() => setAdding(true)} />}
+          />
+        ) : (
+          <EmptyState
+            icon={<ArchiveIcon />}
+            title="Nothing archived"
+            text="When a project is finished, choose Archive from its menu to move it here."
+          />
+        )
+      ) : (
+        <Box
+          component="ul"
+          sx={{
+            display: 'grid',
+            gap: 2,
+            m: 0,
+            p: 0,
+            listStyle: 'none',
+            gridTemplateColumns: {
+              xs: '1fr',
+              sm: 'repeat(2, minmax(0, 1fr))',
+              md: 'repeat(3, minmax(0, 1fr))',
+            },
+          }}
+        >
+          {projects.data.map((project) => (
+            <ProjectCard key={project.id} project={project} today={today} />
+          ))}
+        </Box>
+      )}
+
+      {adding && (
+        <ProjectDialog onClose={() => setAdding(false)} onSaved={(project) => navigate(`/projects/${project.id}`)} />
+      )}
+    </Box>
+  )
+}

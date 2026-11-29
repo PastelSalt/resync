@@ -1,6 +1,6 @@
 # PLAN-B-01 — Server (Backend)
 
-**Status:** Not started. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** Not started, except part of step 2. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
 
 ## Goal
 
@@ -19,7 +19,7 @@ The **API contract** below is the agreement between the two plans. Change it her
 ```
 api/       One file per route
 server/    Database client, queries, validation, errors, history, CSV
-shared/    Types, member ids, color palette, limits (used by client and server)
+shared/    Types, members, palette, limits, input checks, CSV (used by client and server)
 db/        schema.sql, seed.sql
 scripts/   Database setup
 ```
@@ -189,7 +189,7 @@ Written in the same transaction as the change it describes.
 
 ### 2. Shared contract
 
-- [ ] Types, member ids, color palette and limits in `shared/`.
+- [x] Types, member ids, color palette and limits in `shared/` (also input checks and CSV, built with the frontend).
 - [ ] TypeScript settings covering `api/`, `server/`, `shared/` and `scripts/`.
 
 ### 3. Database

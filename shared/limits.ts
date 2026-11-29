@@ -1,0 +1,8 @@
+export const LIMITS = {
+  projectName: 100,
+  projectDescription: 500,
+  taskTitle: 200,
+  notes: 2000,
+  link: 2000,
+  historyPage: 50,
+} as const

@@ -31,7 +31,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 
 ## Look
 
-Dark theme only, deep green with pastel accents, **Fredoka** font, rounded but professional. Exact values are in the concept.
+Light theme only: white with a soft green dot pattern, outlined cards and controls, pastel green accents, **Fredoka** font, rounded but professional. Exact values are in [PLAN-A-01.md](PLAN-A-01.md#look).
 
 ## Members
 
@@ -53,11 +53,14 @@ Dark theme only, deep green with pastel accents, **Fredoka** font, rounded but p
 | Routing | React Router 8 |
 | API | Vercel Functions in `/api` |
 | Database | Neon Postgres via `@neondatabase/serverless` |
+| Font | Fredoka (`@fontsource-variable/fredoka`) |
+| Data loading | TanStack Query |
+| Tests | Vitest |
 | Hosting | Vercel |
 | Lint | Oxlint |
 | Runtime | Node 24 |
 
-Planned, not installed yet: `@fontsource-variable/fredoka`, TanStack Query, `zod`, Vitest.
+Planned, not installed yet: `zod`.
 
 TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and tools that load TypeScript as a library may not work with it yet.
 
@@ -79,4 +82,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login, roles and passcode; other schedule views; task dependencies; drag-and-drop; notifications; comments; file attachments; loading a backup back in; offline use; light theme.
+Login, roles and passcode; other schedule views; task dependencies; drag-and-drop; notifications; comments; file attachments; loading a backup back in; offline use; dark theme.
