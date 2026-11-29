@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-11-29 — Team suggestions
+
+- Recorded the team’s requests in SUGGESTIONS.md.
+- Planned them in PLAN-S-01.md as four releases. Nothing is built; the plan’s open questions assume the recommended answers.
+
 ## 2026-11-29 — Warning in the live logs
 
 - Vercel’s logs showed errors from before the database address was added (expected), and a warning from the database library about `sslmode=require` on each new function instance.

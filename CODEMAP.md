@@ -111,6 +111,8 @@ resync/
 ├── PLAN-A-01.md            Client (frontend) plan
 ├── PLAN-A-02.md            Last UI/UX refinement plan and its results
 ├── PLAN-B-01.md            Server (backend) plan and API contract
+├── SUGGESTIONS.md          Requests from the team, as received
+├── PLAN-S-01.md            Plan for those requests
 ├── AUDIT.md                Audit findings
 └── LOG.md                  Work history
 ```

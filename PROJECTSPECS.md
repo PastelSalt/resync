@@ -4,7 +4,7 @@
 
 Resync is the private project management web app of the group **Syncra**. It shows who does what, by when, and what changed.
 
-Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-A-02.md](PLAN-A-02.md) (last UI/UX refinement) and [PLAN-B-01.md](PLAN-B-01.md) (backend).
+Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-A-02.md](PLAN-A-02.md) (last UI/UX refinement) and [PLAN-B-01.md](PLAN-B-01.md) (backend). Changes the team asked for are planned in [PLAN-S-01.md](PLAN-S-01.md); until built, this page describes the app as it is.
 
 ## Requirements
 
