@@ -2,7 +2,7 @@
 
 Private project management web app for the group **Syncra**.
 
-React + MUI + Neon + Vercel. No login: anyone with the link can view and edit, so share it only with the group.
+React + MUI + Neon + Vercel. No login: anyone with the link can view, edit and delete, so share it only with the group.
 
 ## Setup
 
@@ -29,6 +29,7 @@ Put the Neon connection string in `.env.local`.
 
 - [PROJECTSPECS.md](PROJECTSPECS.md) — what the app is
 - [CODEMAP.md](CODEMAP.md) — where things live
-- [PLAN-A-00.md](PLAN-A-00.md) — concept draft
-- [PLAN-A-01.md](PLAN-A-01.md) — first build plan
+- [PLAN-A-00.md](PLAN-A-00.md) — concept
+- [PLAN-A-01.md](PLAN-A-01.md) — client (frontend) plan
+- [PLAN-B-01.md](PLAN-B-01.md) — server (backend) plan and API contract
 - [LOG.md](LOG.md) — work history

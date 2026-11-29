@@ -1,0 +1,228 @@
+# PLAN-B-01 — Server (Backend)
+
+**Status:** Not started. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+
+## Goal
+
+A deployed API on Vercel, backed by Neon, that covers everything in the concept: projects, tasks, member colors, history, trash, archive and export.
+
+## Scope
+
+| In this plan | In PLAN-A-01 |
+|---|---|
+| Neon, Vercel, database, API, validation, history, export | Screens, theme, Gantt chart, install to home screen |
+
+The **API contract** below is the agreement between the two plans. Change it here first.
+
+## Folders
+
+```
+api/       One file per route
+server/    Database client, queries, validation, errors, history, CSV
+shared/    Types, member ids, color palette, limits (used by client and server)
+db/        schema.sql, seed.sql
+scripts/   Database setup
+```
+
+## Technical decisions
+
+| Topic | Decision |
+|---|---|
+| Function style | `export default { fetch(request) }`, choosing the method inside |
+| Route ids | Read from the request path |
+| Reads | Neon HTTP query function |
+| Writes | Neon `Pool` transaction, opened and closed within the request |
+| Validation | `zod` (to add) |
+| Imports | Relative paths ending in `.js`, no path aliases |
+| TypeScript | `api/tsconfig.json`, because Vercel does not support project references or path aliases |
+| Function count | 10 files; keep at 12 or fewer for the Hobby plan (confirm the limit before adding routes) |
+
+The import and TypeScript rows must be confirmed by the first deployment (step 1).
+
+## Database
+
+### Tables
+
+| `members` | Type | Rules |
+|---|---|---|
+| `id` | text | Primary key: `kyle`, `yhvhan`, `carlos`, `harry`, `bruce`, `mark` |
+| `name` | text | Required |
+| `color` | text | Required, unique, palette key such as `mint` |
+
+| `projects` | Type | Rules |
+|---|---|---|
+| `id` | uuid | Primary key, generated |
+| `name` | text | Required, 1–100 characters |
+| `description` | text | Up to 500 characters |
+| `created_at` | timestamptz | Defaults to now |
+| `archived_at` | timestamptz | Empty = active |
+| `deleted_at` | timestamptz | Set = in trash |
+| `deleted_by` | text | References `members` |
+
+| `tasks` | Type | Rules |
+|---|---|---|
+| `id` | uuid | Primary key, generated |
+| `project_id` | uuid | References `projects`, delete cascades |
+| `title` | text | Required, 1–200 characters |
+| `assignee_id` | text | Required, references `members` |
+| `start_date` | date | Required |
+| `deadline` | date | Required, not before `start_date` |
+| `is_done` | boolean | Defaults to false |
+| `notes` | text | Up to 2,000 characters |
+| `link` | text | `http` or `https`, up to 2,000 characters |
+| `created_at` | timestamptz | Defaults to now |
+| `deleted_at` | timestamptz | Set = in trash |
+| `deleted_by` | text | References `members` |
+
+| `history` | Type | Rules |
+|---|---|---|
+| `id` | bigint | Primary key, increasing |
+| `created_at` | timestamptz | Defaults to now |
+| `actor_id` | text | References `members` |
+| `action` | text | Required |
+| `project_id` | uuid | No foreign key |
+| `project_name` | text | Name at the time |
+| `task_title` | text | Title at the time |
+| `changes` | jsonb | `{ field: { from, to } }` |
+
+Indexes: `tasks(project_id)`, `history(project_id, id)`, `history(actor_id, id)`.
+
+Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
+
+## API contract
+
+### General
+
+- JSON in and out, camelCase names. Dates are `YYYY-MM-DD`; times are ISO 8601.
+- Every `POST`, `PATCH` and `DELETE` sends the header `X-Member-Id`.
+- Responses send `Cache-Control: no-store`. No CORS headers.
+- Errors: `{ "error": { "code", "message", "fields?" } }`
+
+| Status | Code | When |
+|---|---|---|
+| 400 | `validation_failed` | Bad input; `fields` says which |
+| 400 | `actor_required` | Missing or unknown `X-Member-Id` |
+| 403 | `forbidden` | Changing another person's color |
+| 404 | `not_found` | Missing, or in the trash |
+| 405 | `method_not_allowed` | Wrong method |
+| 409 | `color_taken` | Color belongs to someone else |
+| 409 | `project_archived` | Change to an archived project |
+| 409 | `project_in_trash` | Restoring a task whose project is in the trash |
+| 500 | `server_error` | Anything else; no database details |
+
+### Shapes
+
+| Name | Fields |
+|---|---|
+| `Member` | `id`, `name`, `color` |
+| `Project` | `id`, `name`, `description`, `createdAt`, `archivedAt` |
+| `ProjectSummary` | `Project` + `tasks`: list of `assigneeId`, `deadline`, `isDone` |
+| `Task` | `id`, `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `isDone`, `notes`, `link`, `createdAt` |
+| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskTitle`, `changes` |
+| `TrashedProject` | `id`, `name`, `deletedAt`, `deletedBy`, `taskCount` |
+| `TrashedTask` | `id`, `title`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
+
+The client works out overdue and due soon from the device date, so the server never needs to know "today".
+
+### Routes
+
+| Method and route | Send | Receive |
+|---|---|---|
+| `GET /api/members` | | `Member[]` |
+| `PATCH /api/members/[id]` | `color` | `Member` |
+| `GET /api/projects?view=active\|archived` | | `ProjectSummary[]` |
+| `POST /api/projects` | `name`, `description?` | `Project` (201) |
+| `GET /api/projects/[id]` | | `Project` + `tasks: Task[]` |
+| `PATCH /api/projects/[id]` | `name?`, `description?`, `archived?` | `Project` |
+| `DELETE /api/projects/[id]` | | 204, moved to trash |
+| `POST /api/projects/[id]/tasks` | `title`, `assigneeId`, `startDate`, `deadline`, `notes?`, `link?` | `Task` (201) |
+| `PATCH /api/tasks/[id]` | Any task field, including `isDone` | `Task` |
+| `DELETE /api/tasks/[id]` | | 204, moved to trash |
+| `GET /api/history?project=&member=&before=` | | `entries` (50 at most), `nextCursor` |
+| `GET /api/trash` | | `projects`, `tasks` |
+| `POST /api/trash/[type]/[id]` | | 204, restored |
+| `DELETE /api/trash/[type]/[id]` | | 204, deleted forever |
+| `GET /api/export?format=json&date=` | | Backup file |
+| `GET /api/export?format=csv&project=&date=` | | CSV file |
+
+`type` is `project` or `task`.
+
+## Rules the server enforces
+
+- **Archived projects** accept only unarchive, delete and export. Their tasks cannot be added, edited, deleted or restored. A task already in the trash can still be deleted forever.
+- **Trashed projects and tasks**, including every task of a trashed project, are hidden everywhere except the trash and the full backup.
+- A restored project returns as it was, including archived state. Tasks deleted on their own stay in the trash.
+- **Delete forever** works only on items already in the trash.
+- A person can change only their own color. This relies on the name picked in the app and is not real security.
+- A change that alters nothing writes no history.
+
+## History
+
+Written in the same transaction as the change it describes.
+
+| Area | Actions |
+|---|---|
+| Project | `project.created`, `.renamed`, `.edited`, `.archived`, `.unarchived`, `.deleted`, `.restored`, `.purged` |
+| Task | `task.created`, `.edited`, `.done`, `.reopened`, `.deleted`, `.restored`, `.purged` |
+| Member | `member.color_changed` |
+
+- Changing only `isDone` records done or reopened. Changing it together with other fields records both entries.
+- For notes, record that they changed, not the text.
+
+## Export
+
+- **JSON:** members, projects, tasks and history, including archived and trashed items, with a format version number.
+- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Done, Notes, Link.
+- CSV starts with a UTF-8 marker for Excel and escapes cells that begin with `=`, `+`, `-`, `@`, tab or return.
+- The client sends `date` so the file name matches the user's day.
+
+## Steps
+
+### 1. Infrastructure
+
+- [ ] Create the Neon project in the region closest to the group, with a separate `dev` branch.
+- [ ] Create the Vercel project, link the GitHub repository, and use the same region.
+- [ ] Choose a hard-to-guess domain.
+- [ ] Set `DATABASE_URL`: production branch for Production, `dev` branch for Preview and `.env.local`.
+- [ ] Deploy a temporary `/api/health` route that imports from `server/` to confirm the setup, then remove it.
+- [ ] Check that the production link opens without a Vercel sign-in.
+
+### 2. Shared contract
+
+- [ ] Types, member ids, color palette and limits in `shared/`.
+- [ ] TypeScript settings covering `api/`, `server/`, `shared/` and `scripts/`.
+
+### 3. Database
+
+- [ ] `db/schema.sql` and `db/seed.sql` (six members with default colors; safe to run twice).
+- [ ] `npm run db:setup` script; run it on both branches.
+
+### 4. Foundation
+
+- [ ] Database client, request parsing, validation, error responses.
+- [ ] History writer used by every change.
+
+### 5. Routes
+
+- [ ] Members.
+- [ ] Projects, including archive.
+- [ ] Tasks.
+- [ ] History with filters and paging.
+- [ ] Trash: list, restore, delete forever.
+- [ ] Export.
+
+### 6. Check
+
+- [ ] Add Vitest; test validation, history differences and CSV escaping.
+- [ ] Try every route and error code against the `dev` branch.
+- [ ] Confirm a failed change leaves no history entry.
+- [ ] `npm run build` and `npm run lint` pass.
+- [ ] Update LOG.md and CODEMAP.md.
+
+## Order with PLAN-A-01
+
+Do steps 1 and 2 first. After that, frontend and backend can be built at the same time.
+
+## Done when
+
+Every route in the contract works on the deployed site, each change appears in history, and data survives a refresh.

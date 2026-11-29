@@ -2,26 +2,47 @@
 
 ## Overview
 
-Resync is the private project management web app of the group **Syncra**.
+Resync is the private project management web app of the group **Syncra**. It shows who does what, by when, and what changed.
+
+Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend) and [PLAN-B-01.md](PLAN-B-01.md) (backend).
 
 ## Requirements
 
+### Core
+
 - Create projects.
 - Each project has a task list.
-- Each task has a **deadline** and a **responsible person** (name).
-- The **Gantt chart is the only chart/view** of the schedule. No kanban, calendar or dashboard charts.
+- Each task has a **deadline** and **one responsible person**.
+- The **Gantt chart is the only chart view** of the schedule. No kanban, calendar or dashboard charts.
 - **No login.** The site is private and the link is shared only with the group.
+- A **history** of every change.
+- Each person **picks their own color** for the chart.
+- **Easy to use**, and equally good on **phone and desktop**.
+
+### Also included
+
+- Task start date, done checkbox, notes and one link.
+- "Only mine" filter.
+- Due-soon and overdue highlights.
+- Undo and trash.
+- Project archive.
+- JSON backup and CSV export.
+- Add to home screen (needs internet).
+
+## Look
+
+Dark theme only, deep green with pastel accents, **Fredoka** font, rounded but professional. Exact values are in the concept.
 
 ## Members
 
-Fixed list of choices for "responsible":
-
-1. Kyle Zoleta
-2. Yhvhan Suba
-3. Carlos David Jamandre
-4. Harry Nielsen Lagto
-5. Bruce Wilhem Cuevas
-6. Mark Dwayne Dela Cruz
+| Id | Name | Default color |
+|---|---|---|
+| `kyle` | Kyle Zoleta | Mint |
+| `yhvhan` | Yhvhan Suba | Sky |
+| `carlos` | Carlos David Jamandre | Butter |
+| `harry` | Harry Nielsen Lagto | Lavender |
+| `bruce` | Bruce Wilhem Cuevas | Apricot |
+| `mark` | Mark Dwayne Dela Cruz | Rose |
 
 ## Stack
 
@@ -36,11 +57,14 @@ Fixed list of choices for "responsible":
 | Lint | Oxlint |
 | Runtime | Node 24 |
 
+Planned, not installed yet: `@fontsource-variable/fredoka`, TanStack Query, `zod`, Vitest.
+
 TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and tools that load TypeScript as a library may not work with it yet.
 
 ## Access and privacy
 
-- No authentication. **Anyone who has the link can view, edit and delete everything**, including by calling the API directly.
+- No authentication. **Anyone who has the link can view, edit and permanently delete everything**, including by calling the API directly.
+- Picking a name is for convenience. It is not a security check, so history names are not proof of who did something.
 - Search engines are asked not to index the site (`robots.txt`, meta tag, `X-Robots-Tag` header). This does not block access.
 - `Referrer-Policy: no-referrer` keeps the address from leaking to outside sites through links.
 - Use a Vercel domain that is hard to guess.
@@ -55,4 +79,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login and roles, other views, notifications, comments, file attachments.
+Login, roles and passcode; other schedule views; task dependencies; drag-and-drop; notifications; comments; file attachments; loading a backup back in; offline use; light theme.

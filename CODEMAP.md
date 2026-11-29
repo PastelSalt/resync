@@ -26,9 +26,13 @@ resync/
 ├── vercel.json           SPA rewrite and privacy headers
 ├── vite.config.ts        Vite config
 ├── PROJECTSPECS.md       Requirements and stack
-├── PLAN-A-00.md          Concept draft
-├── PLAN-A-01.md          First build plan
+├── .gitattributes        LF line endings
+├── PLAN-A-00.md          Concept
+├── PLAN-A-01.md          Client (frontend) plan
+├── PLAN-B-01.md          Server (backend) plan and API contract
 └── LOG.md                Work history
 ```
 
 Empty folders hold a `.gitkeep`; delete it once the folder has a real file.
+
+`server/`, `shared/` and `scripts/` are planned in PLAN-B-01.md and do not exist yet.
