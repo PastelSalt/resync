@@ -9,8 +9,11 @@ import type { Project } from '../../shared/types.js'
 import { validateProject } from '../../shared/validate.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
+import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange } from '../lib/queries.ts'
+import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
 interface ProjectDialogProps {
@@ -32,6 +35,7 @@ export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps)
   const [target, setTarget] = useState<Dayjs | null>(project?.targetDate ? dayjs(project.targetDate) : null)
   const [submitted, setSubmitted] = useState(false)
   const showMessage = useMessages()
+  const ask = useConfirm()
   const values = { name, description, targetDate: toTarget(target) }
   const save = useChange((input: typeof values) =>
     project ? api.updateProject(project.id, input) : api.createProject(input),
@@ -42,9 +46,25 @@ export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps)
     description !== (project?.description ?? '') ||
     values.targetDate !== (project?.targetDate ?? null)
 
-  function submit() {
+  function question() {
+    const day = (date: string | null) => (date ? formatDay(date, todayString()) : '')
+    if (!project) {
+      return addQuestion('project', name.trim(), addedLines([['Target date', day(values.targetDate)]]))
+    }
+    const changes = changeLines([
+      { label: 'Name', from: project.name, to: name },
+      { label: 'Description', from: project.description, to: description, long: true },
+      { label: 'Target date', from: day(project.targetDate), to: day(values.targetDate) },
+    ])
+    return changes.length > 0 ? saveQuestion(project.name, changes) : null
+  }
+
+  async function submit(requestClose: () => void) {
     setSubmitted(true)
     if (save.isPending || Object.keys(validateProject(values)).length > 0) return
+    const asked = question()
+    if (!asked) return requestClose()
+    if (!(await ask(asked))) return
     save.mutate(values, {
       onSuccess: (saved) => {
         showMessage({ text: project ? 'Project saved' : 'Project added' })
@@ -59,7 +79,7 @@ export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps)
       title={project ? 'Edit project' : 'Add project'}
       dirty={dirty}
       onClose={onClose}
-      onSubmit={submit}
+      onSubmit={(requestClose) => void submit(requestClose)}
       actions={(requestClose) => (
         <>
           <Button onClick={requestClose}>Cancel</Button>

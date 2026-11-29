@@ -16,6 +16,10 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Each task has a **deadline** and **one responsible person**.
 - The **Gantt chart is the only chart view** of the schedule. No kanban, calendar or dashboard charts.
 - **No login.** The site is private and the link is shared only with the group.
+- Pick your name first; **sign out** to change it. No password.
+- **Ask before every change**: nothing is added, edited or deleted on a single click.
+- A **sidebar** for navigation, with **More** in the account menu.
+- A **tutorial** inside the app.
 - A **history** of every change.
 - Each person **picks their own color** for the chart.
 - **Easy to use**, and equally good on **phone and desktop**.
@@ -76,7 +80,9 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 ## Access and privacy
 
 - No authentication. **Anyone who has the link can view, edit and permanently delete everything**, including by calling the API directly.
-- Picking a name is for convenience. It is not a security check, so history names are not proof of who did something.
+- Signing in picks a name without a password, and signing out is the only way to change it. This prevents casual switching but is not a security check, so history names are not proof of who did something.
+- Questions before changes prevent accidents; they do not protect the data.
+- Other sites cannot show Resync inside a frame (`X-Frame-Options`).
 - Search engines are asked not to index the site (`robots.txt`, meta tag, `X-Robots-Tag` header). This does not block access.
 - `Referrer-Policy: no-referrer` keeps the address from leaking to outside sites through links.
 - Use a Vercel domain that is hard to guess.

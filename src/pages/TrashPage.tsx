@@ -6,15 +6,12 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Typography from '@mui/material/Typography'
-import { useState } from 'react'
 import { Link } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { TrashType } from '../../shared/types.js'
-import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
 import { SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { useActions } from '../components/useActions.ts'
-import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useMemberLookup, useTrash } from '../lib/queries.ts'
 
@@ -28,19 +25,10 @@ interface Item {
   canRestore: boolean
 }
 
-const PURGE_TEXT: Record<TrashType, string> = {
-  project: 'The project and all its tasks are removed. This cannot be undone.',
-  task: 'The task is removed. This cannot be undone.',
-  milestone: 'The milestone is removed. Its tasks stay. This cannot be undone.',
-  announcement: 'The announcement is removed. This cannot be undone.',
-}
-
 export function TrashPage() {
   const trash = useTrash()
   const lookup = useMemberLookup()
   const actions = useActions()
-  const [purging, setPurging] = useState<Item | null>(null)
-  const [busy, setBusy] = useState(false)
   const today = todayString()
 
   const groups: { title: string; items: Item[] }[] = [
@@ -124,13 +112,11 @@ export function TrashPage() {
                       variant="outlined"
                       startIcon={<RestoreIcon />}
                       disabled={!item.canRestore}
-                      onClick={() =>
-                        void actions.run(() => api.restore(item.type, item.id), { text: `Restored “${item.name}”` })
-                      }
+                      onClick={() => void actions.restore(item.type, item.id, item.name)}
                     >
                       Restore
                     </Button>
-                    <Button color="error" startIcon={<DeleteForeverIcon />} onClick={() => setPurging(item)}>
+                    <Button color="error" startIcon={<DeleteForeverIcon />} onClick={() => void actions.purge(item.type, item.id, item.name)}>
                       Delete forever
                     </Button>
                   </Box>
@@ -138,22 +124,6 @@ export function TrashPage() {
               ))}
             </Box>
           ))
-      )}
-
-      {purging && (
-        <ConfirmDialog
-          title={`Delete “${purging.name}” forever?`}
-          text={PURGE_TEXT[purging.type]}
-          confirmLabel="Delete forever"
-          busy={busy}
-          onClose={() => setPurging(null)}
-          onConfirm={async () => {
-            setBusy(true)
-            await actions.run(() => api.purge(purging.type, purging.id), { text: 'Deleted forever' })
-            setBusy(false)
-            setPurging(null)
-          }}
-        />
       )}
     </Box>
   )

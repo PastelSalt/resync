@@ -27,13 +27,15 @@ interface EmptyStateProps {
   title: string
   text?: string
   action?: ReactNode
+  /** When this is all the page shows, its title is the page's main heading. */
+  main?: boolean
 }
 
-export function EmptyState({ icon, title, text, action }: EmptyStateProps) {
+export function EmptyState({ icon, title, text, action, main }: EmptyStateProps) {
   return (
     <Card sx={{ display: 'grid', justifyItems: 'center', gap: 1.5, textAlign: 'center', px: 3, py: 6 }}>
       <Box sx={{ color: 'primary.main', '& svg': { fontSize: 48 } }}>{icon}</Box>
-      <Typography variant="h3" component="h2">
+      <Typography variant="h3" component={main ? 'h1' : 'h2'}>
         {title}
       </Typography>
       {text && <Typography sx={{ color: 'text.secondary', maxWidth: 420 }}>{text}</Typography>}

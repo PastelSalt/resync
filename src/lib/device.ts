@@ -10,6 +10,7 @@ export const DEVICE_KEYS = {
   person: 'resync.person',
   zoom: 'resync.zoom',
   folds: 'resync.folds',
+  sidebar: 'resync.sidebar',
 } as const
 
 type Key = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS] | `resync.seen.${MemberId}`
@@ -31,6 +32,16 @@ export function writeSetting(key: Key, value: string) {
     window.localStorage.setItem(key, value)
   } catch {
     // Storage is blocked: the setting lasts until the page closes.
+  }
+  listeners.forEach((listener) => listener())
+}
+
+export function clearSetting(key: Key) {
+  memory.delete(key)
+  try {
+    window.localStorage.removeItem(key)
+  } catch {
+    // Storage is blocked: only the copy in memory had it.
   }
   listeners.forEach((listener) => listener())
 }
@@ -83,6 +94,14 @@ export function useFolds() {
       JSON.stringify({ ...readFolds(readSetting(DEVICE_KEYS.folds)), [id]: folded }),
     )
   return [value, setFold] as const
+}
+
+/** Whether the desktop sidebar is folded to icons. Until chosen, narrow screens fold it. */
+export function useSidebarFolded(narrow: boolean) {
+  const stored = useSetting(DEVICE_KEYS.sidebar)
+  const folded = stored === null ? narrow : stored === 'folded'
+  const set = (next: boolean) => writeSetting(DEVICE_KEYS.sidebar, next ? 'folded' : 'open')
+  return [folded, set] as const
 }
 
 /** The last history entry this member has seen on this device, or null before the first look. */

@@ -17,6 +17,7 @@ export function NotFoundPage({
 }: NotFoundPageProps) {
   return (
     <EmptyState
+      main
       icon={<SearchOffIcon />}
       title={title}
       text={text}

@@ -5,11 +5,14 @@ import type { ReactNode } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import type { MemberId } from '../shared/members.js'
+import { ConfirmProvider } from './components/ConfirmProvider.tsx'
+import { CrashPage } from './components/CrashPage.tsx'
 import { Layout } from './components/Layout.tsx'
 import { MessageProvider } from './components/MessageProvider.tsx'
 import { useMemberId } from './lib/device.ts'
 import { queryClient } from './lib/queries.ts'
 import { AnnouncementsPage } from './pages/AnnouncementsPage.tsx'
+import { GuidePage } from './pages/GuidePage.tsx'
 import { HistoryPage } from './pages/HistoryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { MorePage } from './pages/MorePage.tsx'
@@ -38,6 +41,7 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <Root />,
+    errorElement: <CrashPage />,
     children: [
       { index: true, element: <WithMember page={(id) => <HomePage memberId={id} />} /> },
       { path: 'announcements', element: <AnnouncementsPage /> },
@@ -49,6 +53,7 @@ const router = createBrowserRouter([
       { path: 'history', element: <WithMember page={(id) => <HistoryPage key={id} memberId={id} />} /> },
       { path: 'more', element: <WithMember page={(id) => <MorePage memberId={id} />} /> },
       { path: 'trash', element: <TrashPage /> },
+      { path: 'guide', element: <GuidePage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -59,7 +64,9 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <MessageProvider>
-          <RouterProvider router={router} />
+          <ConfirmProvider>
+            <RouterProvider router={router} />
+          </ConfirmProvider>
         </MessageProvider>
       </LocalizationProvider>
     </QueryClientProvider>

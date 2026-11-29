@@ -14,7 +14,6 @@ import MenuItem from '@mui/material/MenuItem'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import type { Project } from '../../shared/types.js'
-import { ConfirmDialog } from './ConfirmDialog.tsx'
 import { ProjectDialog } from './ProjectDialog.tsx'
 import { useActions } from './useActions.ts'
 
@@ -28,8 +27,7 @@ interface ProjectMenuProps {
 
 export function ProjectMenu({ project, onDeleted, onAddMilestone }: ProjectMenuProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null)
-  const [deleting, setDeleting] = useState(false)
+  const [editing, setEditing] = useState(false)
   const actions = useActions()
   const navigate = useNavigate()
   const archived = Boolean(project.archivedAt)
@@ -54,7 +52,7 @@ export function ProjectMenu({ project, onDeleted, onAddMilestone }: ProjectMenuP
       </IconButton>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
         {!archived && onAddMilestone && item('Add milestone', <FlagIcon />, onAddMilestone)}
-        {!archived && item('Edit', <EditIcon />, () => setDialog('edit'))}
+        {!archived && item('Edit', <EditIcon />, () => setEditing(true))}
         {item(
           archived ? 'Unarchive' : 'Archive',
           archived ? <UnarchiveIcon /> : <ArchiveIcon />,
@@ -62,26 +60,12 @@ export function ProjectMenu({ project, onDeleted, onAddMilestone }: ProjectMenuP
         )}
         {item('Export tasks (CSV)', <DownloadIcon />, () => void actions.exportTasks(project.id))}
         {item('History', <HistoryIcon />, () => navigate(`/history?project=${project.id}`))}
-        {item('Delete', <DeleteIcon />, () => setDialog('delete'))}
+        {item('Delete', <DeleteIcon />, async () => {
+          if (await actions.deleteProject(project)) onDeleted?.()
+        })}
       </Menu>
 
-      {dialog === 'edit' && <ProjectDialog project={project} onClose={() => setDialog(null)} />}
-      {dialog === 'delete' && (
-        <ConfirmDialog
-          title={`Delete “${project.name}”?`}
-          text="The project and its tasks move to the trash. You can restore them from there."
-          confirmLabel="Delete project"
-          busy={deleting}
-          onClose={() => setDialog(null)}
-          onConfirm={async () => {
-            setDeleting(true)
-            const deleted = await actions.deleteProject(project)
-            setDeleting(false)
-            setDialog(null)
-            if (deleted) onDeleted?.()
-          }}
-        />
-      )}
+      {editing && <ProjectDialog project={project} onClose={() => setEditing(false)} />}
     </>
   )
 }

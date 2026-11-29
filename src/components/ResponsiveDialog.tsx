@@ -15,7 +15,8 @@ interface ResponsiveDialogProps {
   /** True while the form holds typed changes that have not been saved. */
   dirty?: boolean
   onClose: () => void
-  onSubmit?: () => void
+  /** Receives the close function, for a save with nothing to save. */
+  onSubmit?: (requestClose: () => void) => void
   /** Receives the close function that asks before discarding changes. */
   actions: (requestClose: () => void) => ReactNode
   children: ReactNode
@@ -42,7 +43,7 @@ export function ResponsiveDialog({
           noValidate
           onSubmit={(event: FormEvent) => {
             event.preventDefault()
-            onSubmit?.()
+            onSubmit?.(guard.requestClose)
           }}
           sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}
         >

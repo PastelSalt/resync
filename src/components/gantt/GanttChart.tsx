@@ -53,8 +53,8 @@ interface GanttChartProps {
   targetDate: string | null
   onOpen: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
-  /** Saves the dates of a dragged bar. */
-  onDates: (task: Task, dates: TaskDates) => Promise<unknown>
+  /** Asks about and saves the dates of a dragged bar. Resolves true when saved. */
+  onDates: (task: Task, dates: TaskDates) => Promise<boolean>
 }
 
 /** Puts today a third of the way into the visible dates. */
@@ -140,10 +140,10 @@ export function GanttChart({
     const timer = setTimeout(() => setMoved(null), MOVED_MS)
     return () => clearTimeout(timer)
   }, [moved])
-  const drop = (task: Task, next: TaskDates) => {
-    setMoved({ id: task.id })
-    return onDates(task, next)
-  }
+  const drop = (task: Task, next: TaskDates) =>
+    onDates(task, next).then((saved) => {
+      if (saved) setMoved({ id: task.id })
+    })
 
   const taskRow = (task: Task, indent: boolean) => (
     <Box
@@ -206,7 +206,11 @@ export function GanttChart({
       sx={{
         overflow: 'auto',
         isolation: 'isolate',
-        maxHeight: { xs: 'max(320px, calc(100dvh - 430px))', sm: 'max(320px, calc(100dvh - 370px))' },
+        maxHeight: {
+          xs: 'max(320px, calc(100dvh - 360px))',
+          sm: 'max(320px, calc(100dvh - 360px))',
+          md: 'max(320px, calc(100dvh - 308px))',
+        },
         bgcolor: 'background.paper',
         overscrollBehaviorX: 'contain',
         // The chart keeps its own place when its range changes.

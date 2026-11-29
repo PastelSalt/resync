@@ -25,7 +25,8 @@ export function MessageProvider({ children }: { children: ReactNode }) {
           if (reason !== 'clickaway') setOpen(false)
         }}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: 'calc(148px + env(safe-area-inset-bottom))', sm: 24 } }}
+        // Phones keep messages above the floating button.
+        sx={{ bottom: { xs: 'calc(84px + env(safe-area-inset-bottom))', sm: 24 } }}
       >
         <Alert
           severity={current?.severity ?? 'success'}

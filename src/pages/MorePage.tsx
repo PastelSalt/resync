@@ -1,26 +1,29 @@
-import CampaignIcon from '@mui/icons-material/CampaignRounded'
+// Account and the things used now and then.
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import DownloadIcon from '@mui/icons-material/DownloadRounded'
-import HistoryIcon from '@mui/icons-material/HistoryRounded'
 import ChevronIcon from '@mui/icons-material/ChevronRightRounded'
+import LogoutIcon from '@mui/icons-material/LogoutRounded'
+import GuideIcon from '@mui/icons-material/MenuBookRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Typography from '@mui/material/Typography'
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import { ColorPicker } from '../components/ColorPicker.tsx'
-import { ConfirmDialog } from '../components/ConfirmDialog.tsx'
-import { MemberButtons } from '../components/MemberButtons.tsx'
+import { MemberAvatar } from '../components/Member.tsx'
 import { PageTitle } from '../components/PageTitle.tsx'
 import { useActions } from '../components/useActions.ts'
+import { useConfirm } from '../components/useConfirm.ts'
 import { useMessages } from '../components/useMessages.ts'
+import { useSignOut } from '../components/useSignOut.ts'
 import { api, isSampleData, resetSampleData } from '../lib/api/index.ts'
 import { todayString } from '../lib/dates.ts'
-import { DEVICE_KEYS, writeSetting } from '../lib/device.ts'
 import { downloadFile } from '../lib/download.ts'
+import { useMemberLookup } from '../lib/queries.ts'
+import { resetQuestion } from '../lib/questions.ts'
 
 function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
@@ -48,39 +51,50 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
   const actions = useActions()
   const showMessage = useMessages()
   const client = useQueryClient()
-  const [resetting, setResetting] = useState(false)
+  const ask = useConfirm()
+  const signOut = useSignOut(memberId)
+  const member = useMemberLookup()(memberId)
+
+  async function reset() {
+    if (!(await ask(resetQuestion))) return
+    resetSampleData()
+    void client.resetQueries()
+    showMessage({ text: 'Sample data reset' })
+  }
 
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
       <PageTitle>More</PageTitle>
 
-      <Section title="History" text="Everything that changed, by whom and when.">
+      <Section title="Account">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+          <MemberAvatar id={memberId} size={44} />
+          <Box sx={{ flex: '1 1 160px', minWidth: 0 }}>
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+              Signed in as
+            </Typography>
+            <Typography sx={{ fontWeight: 600 }}>{member.name}</Typography>
+          </Box>
+          <Button variant="outlined" startIcon={<LogoutIcon />} onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </Box>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+          To use another name, sign out first.
+        </Typography>
+      </Section>
+
+      <Section title="Tutorial" text="New here? See how each part of Resync works.">
         <Button
           component={Link}
-          to="/history"
-          startIcon={<HistoryIcon />}
+          to="/guide"
+          variant="contained"
+          startIcon={<GuideIcon />}
           endIcon={<ChevronIcon />}
           sx={{ justifySelf: 'start' }}
         >
-          Open history
+          Open tutorial
         </Button>
-      </Section>
-
-      <Section title="Announcements" text="Current and archived messages for the group.">
-        <Button
-          component={Link}
-          to="/announcements"
-          variant="outlined"
-          startIcon={<CampaignIcon />}
-          endIcon={<ChevronIcon />}
-          sx={{ justifySelf: 'start' }}
-        >
-          Open announcements
-        </Button>
-      </Section>
-
-      <Section title="Your name" text="Used for new tasks and for the history on this device.">
-        <MemberButtons selected={memberId} onPick={(id) => writeSetting(DEVICE_KEYS.memberId, id)} />
       </Section>
 
       <Section title="Your color" text="Everyone sees this color on your tasks.">
@@ -125,7 +139,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
           {steps(['Open the ⋮ menu.', 'Choose Add to Home screen or Install app.', 'Confirm.'])}
         </Box>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          The installed app may ask who you are once more.
+          The installed app may ask you to sign in once more.
         </Typography>
       </Section>
 
@@ -134,25 +148,10 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
           title="Sample data"
           text="The backend is not built yet. Everything you see is made up and saved only in this browser."
         >
-          <Button variant="outlined" color="warning" sx={{ justifySelf: 'start' }} onClick={() => setResetting(true)}>
+          <Button variant="outlined" color="warning" sx={{ justifySelf: 'start' }} onClick={() => void reset()}>
             Reset sample data
           </Button>
         </Section>
-      )}
-
-      {resetting && (
-        <ConfirmDialog
-          title="Reset sample data?"
-          text="Your changes on this device are replaced with the original sample projects."
-          confirmLabel="Reset"
-          onClose={() => setResetting(false)}
-          onConfirm={() => {
-            resetSampleData()
-            void client.resetQueries()
-            setResetting(false)
-            showMessage({ text: 'Sample data reset' })
-          }}
-        />
       )}
     </Box>
   )

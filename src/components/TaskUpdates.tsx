@@ -11,8 +11,10 @@ import { validateUpdate } from '../../shared/validate.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
 import { useChange, useMemberLookup, useUpdates } from '../lib/queries.ts'
+import { updateQuestion } from '../lib/questions.ts'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
 import { MemberAvatar } from './Member.tsx'
+import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
 interface TaskUpdatesProps {
@@ -28,13 +30,15 @@ export function TaskUpdates({ taskId, readOnly, draft, onDraftChange, autoFocus 
   const updates = useUpdates(taskId)
   const lookup = useMemberLookup()
   const showMessage = useMessages()
+  const ask = useConfirm()
   const post = useChange((body: string) => api.addUpdate(taskId, body))
   const [tried, setTried] = useState(false)
   const error = tried ? validateUpdate(draft).body : undefined
 
-  function submit() {
+  async function submit() {
     setTried(true)
     if (post.isPending || validateUpdate(draft).body) return
+    if (!(await ask(updateQuestion(draft)))) return
     post.mutate(draft, {
       onSuccess: () => {
         onDraftChange('')
@@ -64,7 +68,7 @@ export function TaskUpdates({ taskId, readOnly, draft, onDraftChange, autoFocus 
             helperText={error ?? (post.isError ? errorMessage(post.error) : undefined)}
             slotProps={{ htmlInput: { maxLength: LIMITS.update } }}
           />
-          <Button startIcon={<SendIcon />} loading={post.isPending} onClick={submit} sx={{ justifySelf: 'start' }}>
+          <Button startIcon={<SendIcon />} loading={post.isPending} onClick={() => void submit()} sx={{ justifySelf: 'start' }}>
             {post.isError ? 'Retry' : 'Post update'}
           </Button>
         </>

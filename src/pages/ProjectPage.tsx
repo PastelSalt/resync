@@ -103,6 +103,11 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
     setParam('task', null)
   })
 
+  const name = query.data?.name ?? (query.isError ? 'Project not found' : null)
+  useEffect(() => {
+    if (name) document.title = `${name} · Resync`
+  }, [name])
+
   if (query.isPending) return <Loading rows={4} height={72} />
   if (query.isError) {
     if (query.error instanceof ApiError && query.error.code === 'not_found') {

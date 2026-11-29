@@ -2,6 +2,15 @@
 
 Newest entry first.
 
+## 2026-11-29 — Questions before changes, sign out, sidebar, tutorial and audit
+
+- Every add, edit, tick, drag, archive, delete, restore and color change asks first, listing what changes. Deleting selects **Cancel** first.
+- Sign in with a confirmation; the name changes only by signing out.
+- A sidebar replaces the top and bottom bars, with **More**, **Tutorial** and **Sign out** in the account menu. Below 900 px it opens from a menu button.
+- New **Tutorial** page.
+- Audit: fixed a lost unsent update, narrow chart, tab titles, headings, a skip link, a crash screen, browser protection headers and smaller items. Open items are in AUDIT.md.
+- Build, lint and 67 tests pass. Tried at 360, 800, 1000 and 1280 px.
+
 ## 2026-11-29 — Milestones built
 
 - A project's tasks can sit under milestones. The list and chart group them, with progress, due state and folding; **No milestone** comes last.

@@ -4,7 +4,6 @@ import ButtonBase from '@mui/material/ButtonBase'
 import type { MemberId } from '../../shared/members.js'
 import { memberSeed } from '../../shared/members.js'
 import { PALETTE } from '../../shared/palette.js'
-import { api } from '../lib/api/index.ts'
 import { useMembers } from '../lib/queries.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 import { useActions } from './useActions.ts'
@@ -26,9 +25,7 @@ export function ColorPicker({ memberId }: { memberId: MemberId }) {
             disabled={!members.data || Boolean(owner)}
             aria-pressed={selected}
             onClick={() => {
-              if (!selected) {
-                void actions.run(() => api.setMemberColor(memberId, color.key), { text: `Your color is now ${color.label}` })
-              }
+              if (!selected) void actions.setColor(memberId, color.key)
             }}
             sx={{
               display: 'grid',

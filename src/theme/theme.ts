@@ -150,12 +150,9 @@ export const theme = createTheme({
           border: '2px solid transparent',
           color: COLORS.greenText,
           '&:hover': { backgroundColor: COLORS.soft },
-          // Icons inside a field or the calendar header keep their usual small shape.
-          '.MuiInputAdornment-root &, .MuiPickersCalendarHeader-root &': {
-            minWidth: 36,
-            minHeight: 36,
-            border: 0,
-          },
+          // Icons inside a field or the calendar header carry no border at all.
+          '.MuiInputAdornment-root &': { border: 0 },
+          '.MuiPickersCalendarHeader-root &': { minWidth: 36, minHeight: 36, border: 0 },
         },
       },
     },
@@ -293,16 +290,14 @@ export const theme = createTheme({
         },
       },
     },
-    MuiBottomNavigationAction: {
+    MuiAccordion: {
+      defaultProps: { disableGutters: true, elevation: 0 },
       styleOverrides: {
         root: {
-          margin: '6px 4px',
-          paddingBlock: 2,
-          minWidth: 0,
-          borderRadius: RADIUS.control,
-          border: '2px solid transparent',
-          color: COLORS.greenText,
-          '&.Mui-selected': { ...selected, borderColor: COLORS.outline },
+          border: BORDER.card,
+          borderRadius: RADIUS.card,
+          '&::before': { display: 'none' },
+          '&:first-of-type, &:last-of-type': { borderRadius: RADIUS.card },
         },
       },
     },

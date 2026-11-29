@@ -22,7 +22,7 @@ export function AddButton({ label, onClick }: { label: string; onClick: () => vo
       sx={{
         position: 'fixed',
         right: 16,
-        bottom: 'calc(80px + env(safe-area-inset-bottom))',
+        bottom: 'calc(16px + env(safe-area-inset-bottom))',
         zIndex: 'appBar',
         textTransform: 'none',
         fontSize: '1rem',

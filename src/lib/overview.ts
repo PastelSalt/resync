@@ -41,7 +41,7 @@ export function searchTasks(tasks: AssignedTask[], search: TaskSearch, me: Membe
       if (search.progress !== 'unfinished' && search.progress !== 'all' && task.status !== search.progress) {
         return false
       }
-      const text = `${task.title} ${task.notes} ${task.projectName}`.toLowerCase()
+      const text = `${task.title} ${task.notes} ${task.projectName} ${task.milestoneName ?? ''}`.toLowerCase()
       return words.every((word) => text.includes(word))
     }),
   )

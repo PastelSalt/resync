@@ -51,7 +51,7 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
         <TextField
           type="search"
           label="Find a task"
-          placeholder="Title, notes or project"
+          placeholder="Title, notes, project…"
           value={query}
           onChange={(event) => setFilter('q', event.target.value, '')}
           sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }}

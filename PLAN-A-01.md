@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–15 are built and run on sample data. Step 16 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–16 are built and run on sample data. Step 17 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -66,7 +66,7 @@ Light theme only. **Everything is outlined**, in soft colors: clear at a glance 
 
 | Outlined | Not outlined |
 |---|---|
-| Cards, dialogs, menus, top and bottom bars | Rows inside a card (a thin line separates them) |
+| Cards, dialogs, menus, sidebar, phone bar | Rows inside a card (a thin line separates them) |
 | Text buttons, tabs, toggles, inputs | Icon-only buttons |
 | The current page in the navigation | Other navigation items |
 | Messages and warnings | Chips, avatars, due dates and progress labels |
@@ -139,8 +139,10 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 
 | Screen | Look |
 |---|---|
-| Top bar | Name, navigation, **Search**, bell with a count, your avatar |
-| Bottom bar | **Home · Projects · Team · More**; only the current one outlined |
+| Sidebar | White column with a 2 px line; current item filled soft green and outlined; account button at the bottom. 264 px, or 76 px folded; starts folded below 1200 px |
+| Phone and tablet bar | Menu button (with a dot for new history) and name |
+| Question dialogs | Title as a question, details as a short list, **Cancel** and one clear action; red for deleting |
+| Tutorial | One card per part, opened one at a time |
 | Who are you? | One card; each name button outlined in its member color |
 | Home | Greeting, one summary line, **Announce** and **Add task**, announcements, then **Your to-do** and one card of task rows |
 | Announcements card | Strong green outline, soft green heading with a megaphone, so it is the first thing seen |
@@ -229,6 +231,7 @@ public/               Icons and app manifest
 | `resync.seen.<member>` | Last history entry that member has seen |
 | `resync.zoom` | Day or week |
 | `resync.folds` | Milestones opened or folded by hand |
+| `resync.sidebar` | Whether the desktop sidebar is folded |
 
 ## Routes
 
@@ -241,20 +244,24 @@ public/               Icons and app manifest
 | `/projects/:id` | Project (`?view=chart`, `?task=` opens a task) |
 | `/search` | Search (`?q=`, `?person=`, `?progress=`) |
 | `/history` | History (`?project=` and `?member=` filters) |
-| `/more` | History, name, color, trash, backup, install steps |
+| `/more` | Account, tutorial, color, trash, backup, install steps |
+| `/guide` | Tutorial |
 | `/trash` | Trash |
 | anything else | Not found, with a way back |
 
-"Who are you?" appears before any page until a name is chosen.
+"Who are you?" appears before any page while signed out.
 
 ## Behavior notes
 
 | Situation | Behavior |
 |---|---|
 | Saving a form | Button shows progress and cannot be pressed twice; on failure the form stays open with **Retry** |
-| Marking done | Changes at once, reverts with a message if saving fails |
-| Deleting a task | No question; message with **Undo** (restores from trash) |
-| Deleting a project | Confirm, then message with **Undo** |
+| Any change | Asks first (see the concept); one shared dialog, `useConfirm` |
+| Marking done | After confirming, changes at once and reverts with a message if saving fails |
+| Deleting | Confirm, then message with **Undo** (restores from trash) |
+| Dragging a bar | The bar waits at the new place while asking; Cancel puts it back |
+| Back while asking | Closes only the question |
+| Page fails to draw | A friendly screen with **Reload** |
 | Archived project | Edit controls hidden; **Unarchive** shown |
 | All tasks done | Offer to archive, once per visit |
 | Error codes | Each has a plain-language message |
@@ -438,7 +445,15 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Next milestone in the project header; **Project › Milestone** on Home and Search.
 - [x] Try at desktop and phone widths, with and without milestones.
 
-### 16. Check and ship
+### 16. Confirmations, sign out, sidebar, tutorial and audit
+
+- [x] Shared question dialog; ask before every change, with details for edits.
+- [x] Sign in with a confirmation; change names only by signing out.
+- [x] Sidebar with account menu; menu drawer below 900 px; remove the top and bottom bars.
+- [x] Tutorial page, linked from **More** and the account menu.
+- [x] Audit the code and screens; fix what is found and list the rest in [AUDIT.md](AUDIT.md).
+
+### 17. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 

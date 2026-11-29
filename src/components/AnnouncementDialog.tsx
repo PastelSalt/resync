@@ -8,7 +8,9 @@ import { validateAnnouncement } from '../../shared/validate.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
 import { useChange } from '../lib/queries.ts'
+import { addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
 interface AnnouncementDialogProps {
@@ -22,6 +24,7 @@ export function AnnouncementDialog({ announcement, onClose }: AnnouncementDialog
   const [body, setBody] = useState(announcement?.body ?? '')
   const [submitted, setSubmitted] = useState(false)
   const showMessage = useMessages()
+  const ask = useConfirm()
   const values = { title, body }
   const save = useChange((input: typeof values) =>
     announcement ? api.updateAnnouncement(announcement.id, input) : api.createAnnouncement(input),
@@ -29,9 +32,21 @@ export function AnnouncementDialog({ announcement, onClose }: AnnouncementDialog
   const errors = submitted ? validateAnnouncement(values) : {}
   const dirty = title !== (announcement?.title ?? '') || body !== (announcement?.body ?? '')
 
-  function submit() {
+  function question() {
+    if (!announcement) return addQuestion('announcement', title.trim(), [])
+    const changes = changeLines([
+      { label: 'Title', from: announcement.title, to: title },
+      { label: 'Details', from: announcement.body, to: body, long: true },
+    ])
+    return changes.length > 0 ? saveQuestion(announcement.title, changes) : null
+  }
+
+  async function submit(requestClose: () => void) {
     setSubmitted(true)
     if (save.isPending || Object.keys(validateAnnouncement(values)).length > 0) return
+    const asked = question()
+    if (!asked) return requestClose()
+    if (!(await ask(asked))) return
     save.mutate(values, {
       onSuccess: () => {
         showMessage({ text: announcement ? 'Announcement saved' : 'Announcement posted' })
@@ -45,7 +60,7 @@ export function AnnouncementDialog({ announcement, onClose }: AnnouncementDialog
       title={announcement ? 'Edit announcement' : 'New announcement'}
       dirty={dirty}
       onClose={onClose}
-      onSubmit={submit}
+      onSubmit={(requestClose) => void submit(requestClose)}
       actions={(requestClose) => (
         <>
           <Button onClick={requestClose}>Cancel</Button>

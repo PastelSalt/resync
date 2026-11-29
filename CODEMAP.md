@@ -42,11 +42,15 @@ resync/
 │   │   ├── taskForm.ts     Deadline follows the start date
 │   │   ├── gantt.ts        Chart math
 │   │   ├── milestones.ts   Grouping tasks under milestones
+│   │   ├── questions.ts    Wording of the questions asked before changes
 │   │   ├── history.ts      History sentences
 │   │   ├── download.ts     Saves an exported file
 │   │   └── *.test.ts       Tests (also in api/)
 │   ├── components/
-│   │   ├── Layout.tsx      Top bar with search and bell, bottom bar, offline banner
+│   │   ├── Layout.tsx      Sidebar or menu drawer, skip link, offline banner
+│   │   ├── Sidebar.tsx, AccountMenu.tsx, nav.ts  Navigation and the account menu
+│   │   ├── ConfirmProvider.tsx, useConfirm.ts    The question asked before a change
+│   │   ├── useSignOut.ts, CrashPage.tsx
 │   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, nameColumn, sizes
 │   │   ├── TaskRows.tsx    Task list used by Home, projects and search
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
@@ -61,8 +65,8 @@ resync/
 │   │   ├── AddButton.tsx, ResponsiveDialog.tsx, ConfirmDialog.tsx, States.tsx
 │   │   ├── useFormGuard.ts  Asks before discarding typed changes
 │   │   ├── MessageProvider.tsx, useMessages.ts   Undo / Retry messages
-│   │   └── useActions.ts   One-tap changes (done, archive, delete, export)
-│   └── pages/              WhoAreYou, Home, Announcements, Projects, Project, Team, Search, History, More, Trash, NotFound
+│   │   └── useActions.ts   Quick changes (done, archive, delete, restore, color), each asked first
+│   └── pages/              WhoAreYou, Home, Announcements, Projects, Project, Team, Search, History, More, Guide, Trash, NotFound
 ├── .env.example            Environment variable template
 ├── .gitattributes          LF line endings
 ├── .oxlintrc.json          Lint rules
@@ -75,6 +79,7 @@ resync/
 ├── PLAN-A-00.md            Concept
 ├── PLAN-A-01.md            Client (frontend) plan
 ├── PLAN-B-01.md            Server (backend) plan and API contract
+├── AUDIT.md                Audit findings
 └── LOG.md                  Work history
 ```
 

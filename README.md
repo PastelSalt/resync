@@ -6,6 +6,8 @@ React + MUI + Neon + Vercel. No login: anyone with the link can view, edit and d
 
 ## Current state
 
+Pick a name to sign in (no password), then use the sidebar. **More → Tutorial** explains each part.
+
 The frontend runs on **made-up sample data saved in the browser**. The backend is not built yet, so nothing is shared between devices.
 
 ## Setup
@@ -43,4 +45,5 @@ npm run dev -- --host
 - [PLAN-A-00.md](PLAN-A-00.md) — concept
 - [PLAN-A-01.md](PLAN-A-01.md) — client (frontend) plan
 - [PLAN-B-01.md](PLAN-B-01.md) — server (backend) plan and API contract
+- [AUDIT.md](AUDIT.md) — audit findings
 - [LOG.md](LOG.md) — work history

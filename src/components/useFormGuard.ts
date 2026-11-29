@@ -1,6 +1,7 @@
 // Keeps typed changes from being lost when a form is left.
 import { useEffect, useState } from 'react'
 import { useBlocker } from 'react-router'
+import { isAsking } from './useConfirm.ts'
 
 /**
  * Wraps closing a form. With unsaved changes it asks first, going back closes the
@@ -8,16 +9,22 @@ import { useBlocker } from 'react-router'
  */
 export function useFormGuard(dirty: boolean, onClose: () => void) {
   const [requested, setRequested] = useState(false)
+  /** The last back only closed a question that was open over the form. */
+  const [forQuestion, setForQuestion] = useState(false)
   // Only the back and forward buttons are held; the app's own links still work.
-  const blocker = useBlocker(({ historyAction }) => historyAction === 'POP')
-  const wentBack = blocker.state === 'blocked'
+  const blocker = useBlocker(({ historyAction }) => {
+    if (historyAction !== 'POP') return false
+    setForQuestion(isAsking())
+    return true
+  })
+  const wentBack = blocker.state === 'blocked' && !forQuestion
 
   // Going back with nothing typed simply closes the form.
   useEffect(() => {
-    if (blocker.state !== 'blocked' || dirty) return
+    if (blocker.state !== 'blocked' || (dirty && !forQuestion)) return
     blocker.reset()
-    onClose()
-  }, [blocker, dirty, onClose])
+    if (!forQuestion) onClose()
+  }, [blocker, dirty, forQuestion, onClose])
 
   useEffect(() => {
     if (!dirty) return

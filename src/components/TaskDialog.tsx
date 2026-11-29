@@ -14,18 +14,21 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LIMITS } from '../../shared/limits.js'
 import { MEMBERS, type MemberId } from '../../shared/members.js'
-import { PROGRESS, type Progress } from '../../shared/progress.js'
+import { PROGRESS, progressLabel, type Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import { isWebLink, validateTask } from '../../shared/validate.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
+import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange, useMemberLookup, useMilestones } from '../lib/queries.ts'
+import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { shiftedDeadline } from '../lib/taskForm.ts'
 import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
 import { TaskUpdates } from './TaskUpdates.tsx'
 import { useActions } from './useActions.ts'
+import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
 interface TaskDialogProps {
@@ -100,6 +103,7 @@ export function TaskDialog({
   const lookup = useMemberLookup()
   const showMessage = useMessages()
   const actions = useActions()
+  const ask = useConfirm()
 
   const values = {
     title,
@@ -153,7 +157,41 @@ export function TaskDialog({
     titleInput.current?.focus()
   }
 
-  function submit(another = false) {
+  /** The form's values in words, for the question asked before saving. */
+  function words(from: typeof values) {
+    const today = todayString()
+    const day = (date: string) => (date ? formatDay(date, today) : '')
+    return {
+      Title: from.title,
+      Responsible: lookup(from.assigneeId).shortName,
+      Progress: progressLabel(from.status),
+      'Start date': day(from.startDate),
+      Deadline: day(from.deadline),
+      Milestone: milestones.find((item) => item.id === from.milestoneId)?.name ?? '',
+      Notes: from.notes,
+      Link: from.link,
+    }
+  }
+
+  function question() {
+    const next = words(values)
+    if (!task) {
+      const shown = ['Responsible', 'Start date', 'Deadline', 'Milestone'] as const
+      return addQuestion('task', values.title.trim(), addedLines(shown.map((label) => [label, next[label]])))
+    }
+    const before = words(initial)
+    const changes = changeLines(
+      (Object.keys(next) as (keyof typeof next)[]).map((label) => ({
+        label,
+        from: before[label],
+        to: next[label],
+        long: label === 'Notes',
+      })),
+    )
+    return changes.length > 0 ? saveQuestion(initial.title, changes) : null
+  }
+
+  async function submit(requestClose: () => void, another = false) {
     if (readOnly || save.isPending) return
     setSubmitted(true)
     const found = validateTask(values)
@@ -161,6 +199,15 @@ export function TaskDialog({
     const startsLater = Boolean(values.deadline) && values.deadline < values.startDate
     if (found.notes || found.link || found.startDate || startsLater) setMore(true)
     if (!target || Object.keys(found).length > 0) return
+    const asked = question()
+    // Nothing to save: close, after asking about anything else that was typed.
+    if (!asked) return requestClose()
+    if (draft.trim()) {
+      setMore(true)
+      showMessage({ text: 'Post or clear your update first, or it would be lost.', severity: 'info' })
+      return
+    }
+    if (!(await ask(asked))) return
     save.mutate(values, {
       onSuccess: () => {
         showMessage({ text: task ? 'Task saved' : `Added “${values.title.trim()}”` })
@@ -208,7 +255,7 @@ export function TaskDialog({
       title={readOnly ? 'Task details' : task ? 'Edit task' : 'Add task'}
       dirty={dirty}
       onClose={onClose}
-      onSubmit={() => submit()}
+      onSubmit={(requestClose) => void submit(requestClose)}
       actions={(requestClose) =>
         readOnly ? (
           <Button variant="contained" onClick={onClose}>
@@ -221,9 +268,8 @@ export function TaskDialog({
                 color="error"
                 startIcon={<DeleteIcon />}
                 sx={{ mr: 'auto' }}
-                onClick={() => {
-                  onClose()
-                  void actions.deleteTask(task)
+                onClick={async () => {
+                  if (await actions.deleteTask(task)) onClose()
                 }}
               >
                 Delete
@@ -231,7 +277,7 @@ export function TaskDialog({
             )}
             <Button onClick={requestClose}>Cancel</Button>
             {!task && (
-              <Button loading={save.isPending} onClick={() => submit(true)}>
+              <Button loading={save.isPending} onClick={() => void submit(requestClose, true)}>
                 Save and add another
               </Button>
             )}

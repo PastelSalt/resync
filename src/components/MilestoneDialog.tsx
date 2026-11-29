@@ -9,8 +9,11 @@ import type { Milestone } from '../../shared/types.js'
 import { validateMilestone } from '../../shared/validate.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
+import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange } from '../lib/queries.ts'
+import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
 interface MilestoneDialogProps {
@@ -28,6 +31,7 @@ export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDial
   const [due, setDue] = useState<Dayjs | null>(milestone ? dayjs(milestone.dueDate) : null)
   const [submitted, setSubmitted] = useState(false)
   const showMessage = useMessages()
+  const ask = useConfirm()
   const values = { name, dueDate: toDate(due) }
   const save = useChange((input: typeof values) =>
     milestone ? api.updateMilestone(milestone.id, input) : api.createMilestone(projectId, input),
@@ -35,9 +39,24 @@ export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDial
   const errors = submitted ? validateMilestone(values) : {}
   const dirty = name !== (milestone?.name ?? '') || values.dueDate !== (milestone?.dueDate ?? '')
 
-  function submit() {
+  function question() {
+    const day = (date: string) => formatDay(date, todayString())
+    if (!milestone) {
+      return addQuestion('milestone', name.trim(), addedLines([['Due date', day(values.dueDate)]]))
+    }
+    const changes = changeLines([
+      { label: 'Name', from: milestone.name, to: name },
+      { label: 'Due date', from: day(milestone.dueDate), to: day(values.dueDate) },
+    ])
+    return changes.length > 0 ? saveQuestion(milestone.name, changes) : null
+  }
+
+  async function submit(requestClose: () => void) {
     setSubmitted(true)
     if (save.isPending || Object.keys(validateMilestone(values)).length > 0) return
+    const asked = question()
+    if (!asked) return requestClose()
+    if (!(await ask(asked))) return
     save.mutate(values, {
       onSuccess: () => {
         showMessage({ text: milestone ? 'Milestone saved' : `Added the milestone “${values.name.trim()}”` })
@@ -51,7 +70,7 @@ export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDial
       title={milestone ? 'Edit milestone' : 'Add milestone'}
       dirty={dirty}
       onClose={onClose}
-      onSubmit={submit}
+      onSubmit={(requestClose) => void submit(requestClose)}
       actions={(requestClose) => (
         <>
           <Button onClick={requestClose}>Cancel</Button>

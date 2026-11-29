@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 8.
+**Status:** Draft 9.
 
 ## Idea
 
@@ -20,15 +20,19 @@ Exact colors, outlines and sizes are in the **Look** section of [PLAN-A-01.md](P
 
 ## Who is using it
 
-There is no login. On the first visit the app asks **"Who are you?"** and shows the six names as large buttons. The device remembers the choice, and it can be changed any time.
+There is no login. The first screen asks **"Who are you?"** and shows the six names as large buttons. Picking one asks to confirm, then signs this device in.
 
-The choice is used to:
+- To use another name, **sign out** first (in the account menu or **More**). There is no other way to switch.
+- Signing out asks to confirm and returns to **"Who are you?"**.
+- The device remembers who is signed in.
+
+The name is used to:
 
 - preselect the responsible person on new tasks,
 - decide whose color can be changed,
 - put a name on history entries.
 
-It is not a security check: anyone can pick any name.
+Signing in and out is **not security**: there is no password, so anyone with the link can sign out and pick any name. It only stops names being switched casually.
 
 ## Member colors
 
@@ -59,18 +63,46 @@ Each screen does **one job**.
 
 | Screen | Route | Purpose |
 |---|---|---|
-| Who are you? | first visit | Pick your name |
+| Who are you? | when signed out | Sign in with your name |
 | Home | `/` | Announcements and your to-do |
 | Announcements | `/announcements` | Active and archived announcements |
 | Projects | `/projects` | Active and archived projects |
 | Project | `/projects/:id` | Task list and Gantt chart |
 | Team | `/team` | How each member is doing |
-| More | `/more` | History, name, color, trash, backup, add to home screen |
+| More | `/more` | Account, tutorial, color, trash, backup, add to home screen |
+| Tutorial | `/guide` | How to use each part |
 | Search | `/search` | Find tasks by words, person or progress |
 | History | `/history` | What changed, by whom, when |
 | Trash | `/trash` | Restore or permanently delete |
 
-Navigation is a top bar on desktop and a bottom bar on phones, both with **Home · Projects · Team · More**. The top bar also has **Search** and a **bell** that opens History and shows how many changes by others are new.
+### Navigation
+
+A **sidebar** on the left, in the style of chat apps:
+
+```
++------------------------+
+| Resync            [<<] |
+|                        |
+|  Home                  |
+|  Projects              |
+|  Team                  |
+|  Announcements         |
+|  Search                |
+|  History          (3)  |
+|                        |
+|  Your projects         |
+|   Capstone system      |
+|   Group website        |
+|                        |
+|------------------------|
+| (K) Kyle Zoleta     ^  |  <- account: More, Tutorial, Sign out
++------------------------+
+```
+
+- On desktop it is always there and can be folded to a narrow strip of icons. It starts folded on small laptops, and the device remembers the choice.
+- On phones and tablets a menu button in a slim top bar opens it. A dot on the button shows there is new history.
+- **More** lives in the account menu at the bottom, with **Tutorial** and **Sign out**.
+- **Your projects** lists up to 8 active projects.
 
 ### Home
 
@@ -99,7 +131,7 @@ Your to-do
 - Lists unfinished tasks assigned to the name chosen on the device, from all active projects, soonest deadline first.
 - Each row shows the title, project and due date. The date turns amber when due soon and red when overdue.
 - Progress shows only once a task has been started.
-- Tick a task to mark it done; the message offers **Undo**.
+- Tick a task to mark it done: it asks first, and the message offers **Undo**.
 - Tap a task to see and edit it.
 - **Add task** asks which project it belongs to.
 - Shows 5 tasks, with **Show all** for the rest.
@@ -130,7 +162,7 @@ Desktop:
 
 ```
 +----------------------------------------------------------------------+
-| Resync     Home   Projects   Team   More          (s) (bell) (o)     |
+| (sidebar on the left)                                                |
 +----------------------------------------------------------------------+
 | <-  Project name                                    [+ Add task]  :  |
 |     Description                                                      |
@@ -161,7 +193,7 @@ Phone: the same card, with two tabs, **Tasks** and **Chart**.
 |     Yhvhan  Tomorrow   |    |                :       |
 | [ Show 2 done tasks ]  |    | [ Show 2 done tasks ]  |
 |          [+ Add task]  |    |                        |
-|Home Projects Team More |    |Home Projects Team More |
+|                        |    |                        |
 +------------------------+    +------------------------+
 ```
 
@@ -184,7 +216,7 @@ Yesterday
   (o) Harry created the project "Website"                        8:30 PM
 ```
 
-- Opened from the bell or from **More**.
+- Opened from **History** in the sidebar.
 - Records: project created, renamed, edited, archived, unarchived; task created, edited, progress changed, marked done, reopened, update posted; project or task deleted, restored, permanently deleted; color changed.
 - Tapping an entry opens its task or project. Entries new since your last visit are marked **New**.
 - Edits show the old and new value. For notes, it only says they were edited.
@@ -276,7 +308,7 @@ The list and the chart group tasks the same way. On the chart:
 - **Add milestone** sits beside **Add task** (in the menu on phones).
 - A milestone's menu has **Add task**, **Edit** and **Delete**.
 - The task form has a **Milestone** field once the project has one. Change it to move a task.
-- **Delete** happens right away, with **Undo**. Its tasks stay, under **No milestone**, and return to it if it is restored.
+- **Delete** asks first and offers **Undo**. Its tasks stay, under **No milestone**, and return to it if it is restored.
 - Milestone bars cannot be dragged, and tasks cannot be dragged between milestones.
 - In an archived project, milestones are view-only.
 
@@ -307,7 +339,7 @@ Short messages for the whole group, shown at the top of Home.
 
 ## Search
 
-- Finds tasks in active projects by words in the title or notes.
+- Finds tasks in active projects by words in the title, notes, project or milestone.
 - Filters by person and by progress; unfinished tasks show first by default.
 - Results show project, person, progress and deadline, soonest first.
 
@@ -364,11 +396,30 @@ With a mouse on a desktop screen:
 - Leaving a form with typed changes (close, Escape, tapping outside, or going back) asks before discarding them.
 - Going back closes an open form instead of leaving the page.
 - Moving a start date past the deadline moves the deadline too, keeping the length.
+- A **tutorial** explains each part, from **More** or the account menu.
+
+## Asking before changes
+
+**Nothing changes on a single click.** Every change first asks a plain question that names the item, says what will happen and offers **Cancel**.
+
+| Change | Question |
+|---|---|
+| Add (task, project, milestone, announcement, update) | "Add task?" with its main details |
+| Edit | "Save changes?" listing what changes, old to new |
+| Tick or untick a task | "Mark as done?" or "Reopen task?" |
+| Drag a bar | "Change dates?" with old and new dates; Cancel puts the bar back |
+| Archive, unarchive, restore, color | A matching question |
+| Delete, delete forever, reset | A red confirm button; **Cancel** is selected first |
+| Sign in, sign out | A matching question |
+
+- Saving a form with nothing changed closes it without asking.
+- **Escape**, tapping outside or going back means **Cancel**.
+- Only viewing choices never ask: filters, zoom, folding and the sidebar.
+- **Undo** in the message after a change acts at once, as it only takes that change back.
 
 ## Undo and trash
 
-- Deleting a **task**, a **milestone** or an **announcement** happens right away, with an **Undo** button in the message.
-- Deleting a **project** asks for confirmation first, then also offers **Undo**.
+- Every delete asks first, then offers **Undo** in the message.
 - Deleted items go to the **Trash**, which shows what was deleted, by whom and when.
 - **Restore** brings an item back. A restored project returns with its tasks.
 - A task or milestone deleted on its own can be restored only while its project is not in the trash.
@@ -404,7 +455,7 @@ With a mouse on a desktop screen:
 
 | | Phone (< 600 px) | Tablet (600–899 px) | Desktop (900 px +) |
 |---|---|---|---|
-| Navigation | Bottom bar | Top bar | Top bar |
+| Navigation | Menu button and sidebar drawer | Menu button and sidebar drawer | Sidebar, foldable |
 | Project cards | 1 column | 2 columns | 3–4 columns |
 | Project page | Tasks / Chart tabs | Tasks / Chart tabs | Side by side |
 | Task form | Full screen | Dialog | Dialog |

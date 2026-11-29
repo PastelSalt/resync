@@ -1,4 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
+import type { MemberId } from '../../shared/members.js'
+import { colorOf, type ColorKey } from '../../shared/palette.js'
 import { progressLabel, type Progress } from '../../shared/progress.js'
 import type {
   Announcement,
@@ -14,6 +16,18 @@ import { api } from '../lib/api/index.ts'
 import { formatRange, todayString } from '../lib/dates.ts'
 import { downloadFile } from '../lib/download.ts'
 import type { TaskDates } from '../lib/gantt.ts'
+import {
+  archiveQuestion,
+  colorQuestion,
+  datesQuestion,
+  deleteQuestion,
+  purgeQuestion,
+  restoreQuestion,
+  statusQuestion,
+  type ItemKind,
+  type Question,
+} from '../lib/questions.ts'
+import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
 
 interface Done {
@@ -21,10 +35,14 @@ interface Done {
   undo?: () => Promise<unknown>
 }
 
-/** Runs one-tap changes: shows the result, and offers Retry when one fails. */
+/**
+ * Runs one-tap changes. Each asks first, then shows the result and offers Retry
+ * when it fails. They resolve true only when the change was made.
+ */
 export function useActions() {
   const client = useQueryClient()
   const showMessage = useMessages()
+  const ask = useConfirm()
 
   async function run(change: () => Promise<unknown>, done?: Done) {
     try {
@@ -53,6 +71,17 @@ export function useActions() {
 
   const undoDelete = (type: TrashType, id: string) => () => api.restore(type, id)
 
+  /** Asks, then makes the change. */
+  async function confirmed(question: Question, change: () => Promise<unknown>, done?: Done) {
+    return (await ask(question)) && run(change, done)
+  }
+
+  const remove = (kind: ItemKind, id: string, name: string, change: () => Promise<unknown>, note = '') =>
+    confirmed(deleteQuestion(kind, name), change, {
+      text: `Moved “${name}” to the trash${note}`,
+      undo: undoDelete(kind, id),
+    })
+
   /** Shows a change to one task before the server has answered. */
   function showNow(task: Task, change: Partial<Task>) {
     const apply = <T extends Task>(item: T): T => (item.id === task.id ? { ...item, ...change } : item)
@@ -63,9 +92,11 @@ export function useActions() {
   }
 
   return {
+    /** Makes a change without asking, for Undo, Retry and downloads. */
     run,
-    /** Changes a task's progress at once and puts it back if saving fails. */
-    setStatus: (task: Task, status: Progress) => {
+    /** Changes a task's progress and puts it back if saving fails. */
+    setStatus: async (task: Task, status: Progress) => {
+      if (!(await ask(statusQuestion(task.title, task.status, status)))) return false
       showNow(task, { status })
       return run(() => api.updateTask(task.id, { status }), {
         text:
@@ -75,10 +106,13 @@ export function useActions() {
         undo: () => api.updateTask(task.id, { status: task.status }),
       })
     },
-    /** Moves or resizes a task at once and puts it back if saving fails. */
-    setDates: (task: Task, dates: TaskDates) => {
+    /** Moves or resizes a task and puts it back if saving fails. */
+    setDates: async (task: Task, dates: TaskDates) => {
+      const today = todayString()
+      const range = formatRange(dates.startDate, dates.deadline, today)
+      const before = formatRange(task.startDate, task.deadline, today)
+      if (!(await ask(datesQuestion(task.title, before, range)))) return false
       showNow(task, dates)
-      const range = formatRange(dates.startDate, dates.deadline, todayString())
       const oneDay = dates.startDate === dates.deadline
       return run(() => api.updateTask(task.id, dates), {
         text: `“${task.title}” ${oneDay ? 'is now on' : 'now runs'} ${range}`,
@@ -86,34 +120,38 @@ export function useActions() {
       })
     },
     setArchived: (project: Project, archived: boolean) =>
-      run(() => api.updateProject(project.id, { archived }), {
-        text: archived ? `Archived “${project.name}”` : `Unarchived “${project.name}”`,
-        undo: () => api.updateProject(project.id, { archived: !archived }),
-      }),
-    deleteProject: (project: Project) =>
-      run(() => api.deleteProject(project.id), {
-        text: `Moved “${project.name}” to the trash`,
-        undo: undoDelete('project', project.id),
-      }),
-    deleteMilestone: (milestone: Milestone) =>
-      run(() => api.deleteMilestone(milestone.id), {
-        text: `Moved “${milestone.name}” to the trash. Its tasks stay.`,
-        undo: undoDelete('milestone', milestone.id),
-      }),
-    deleteTask: (task: { id: string; title: string }) =>
-      run(() => api.deleteTask(task.id), {
-        text: `Moved “${task.title}” to the trash`,
-        undo: undoDelete('task', task.id),
-      }),
+      confirmed(
+        archiveQuestion('project', project.name, archived),
+        () => api.updateProject(project.id, { archived }),
+        {
+          text: archived ? `Archived “${project.name}”` : `Unarchived “${project.name}”`,
+          undo: () => api.updateProject(project.id, { archived: !archived }),
+        },
+      ),
     setAnnouncementArchived: (item: Announcement, archived: boolean) =>
-      run(() => api.updateAnnouncement(item.id, { archived }), {
-        text: archived ? `Archived “${item.title}”` : `Unarchived “${item.title}”`,
-        undo: () => api.updateAnnouncement(item.id, { archived: !archived }),
-      }),
+      confirmed(
+        archiveQuestion('announcement', item.title, archived),
+        () => api.updateAnnouncement(item.id, { archived }),
+        {
+          text: archived ? `Archived “${item.title}”` : `Unarchived “${item.title}”`,
+          undo: () => api.updateAnnouncement(item.id, { archived: !archived }),
+        },
+      ),
+    deleteProject: (project: Project) =>
+      remove('project', project.id, project.name, () => api.deleteProject(project.id)),
+    deleteMilestone: (milestone: Milestone) =>
+      remove('milestone', milestone.id, milestone.name, () => api.deleteMilestone(milestone.id), '. Its tasks stay.'),
+    deleteTask: (task: { id: string; title: string }) =>
+      remove('task', task.id, task.title, () => api.deleteTask(task.id)),
     deleteAnnouncement: (item: Announcement) =>
-      run(() => api.deleteAnnouncement(item.id), {
-        text: `Moved “${item.title}” to the trash`,
-        undo: undoDelete('announcement', item.id),
+      remove('announcement', item.id, item.title, () => api.deleteAnnouncement(item.id)),
+    restore: (type: TrashType, id: string, name: string) =>
+      confirmed(restoreQuestion(type, name), () => api.restore(type, id), { text: `Restored “${name}”` }),
+    purge: (type: TrashType, id: string, name: string) =>
+      confirmed(purgeQuestion(type, name), () => api.purge(type, id), { text: 'Deleted forever' }),
+    setColor: (member: MemberId, color: ColorKey) =>
+      confirmed(colorQuestion(colorOf(color).label), () => api.setMemberColor(member, color), {
+        text: `Your color is now ${colorOf(color).label}`,
       }),
     exportTasks: (projectId: string) =>
       run(async () => downloadFile(await api.exportTasks(projectId, todayString())), {
