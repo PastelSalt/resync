@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-11-29 — Phone fixes published
+
+- Commit `4b9b958`, with the phone fixes and the updated documents, merged into `main` and deployed. No database change.
+- On the live site, viewed only: the phone month chooses November 30 in December’s grey days, the task title wraps, and sideways the header is short and the chart fits. No sideways scrolling or browser errors seen. The server logs returned no records to check.
+
 ## 2026-11-29 — Documents brought up to date
 
 - PLAN-S-01.md now lists what was added beyond the team’s requests, who it came from, and where the app differs from that plan.
@@ -13,13 +18,13 @@ Newest entry first.
 - Fixed: long names and titles now wrap in their forms, and Enter still saves; long names no longer fill the pop-up message, History, milestone headings or project lists in menus.
 - Fixed on sideways phones: a short project header, full-screen forms, a chart that fits under the top bar, and date picker buttons that show without scrolling.
 - Also: tablets give the project buttons their own row, the × on a prerequisite is larger on touch screens, and Trash buttons keep their text on one line.
-- Not checked on a real phone or with a screen reader. Not committed or published.
+- Not checked on a real phone or with a screen reader.
 
 ## 2026-11-29 — Easier-to-find features published
 
 - Commit `3b5cbea` merged into `main` and deployed. No database change.
 - On the live site at 1536×740 the chart shows 10 rows with one scroll, the month opens on December, and all 4 addresses in the announcement open. The new logs showed no errors.
-- Found afterwards: late in a month, the phone calendar does not choose a next deadline that falls in the first grey days of the grid. Fixed locally; not yet published.
+- Found afterwards: late in a month, the phone calendar does not choose a next deadline that falls in the first grey days of the grid. Fixed with the phone pass.
 
 ## 2026-11-29 — Made features easier to find
 

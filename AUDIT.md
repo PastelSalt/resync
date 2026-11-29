@@ -6,7 +6,7 @@ The site was deployed on 2026-11-29 at an address that is easy to guess. With no
 
 ## Phone pass — 2026-11-29
 
-Made after commit `3b5cbea`, on the dev server in Claude’s browser pane, on sample data with very long names: upright at 320–430 px, sideways at 667×375 and 844×390, a tablet width and a desktop width, in light and dark. Not every screen was viewed at every size. The fixes are **not yet published**.
+Made after commit `3b5cbea`, on the dev server in Claude’s browser pane, on sample data with very long names: upright at 320–430 px, sideways at 667×375 and 844×390, a tablet width and a desktop width, in light and dark. Not every screen was viewed at every size. The fixes were published in commit `4b9b958`.
 
 | Id | Level | Finding | Fix |
 |---|---|---|---|

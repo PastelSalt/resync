@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 12. Describes the app as of 2026-11-29, including [PLAN-S-01.md](PLAN-S-01.md), [PLAN-A-03.md](PLAN-A-03.md) and the phone pass, which is not yet published (see [LOG.md](LOG.md)).
+**Status:** Draft 12. Describes the app as of 2026-11-29, including [PLAN-S-01.md](PLAN-S-01.md), [PLAN-A-03.md](PLAN-A-03.md) and the phone pass.
 
 ## Idea
 

@@ -1,6 +1,6 @@
 # PLAN-A-03 — Making It Obvious
 
-**Status:** Rounds 1–5 were built and published on 2026-11-29 (commit `3b5cbea`). Fixes made [after publishing](#after-publishing) are not yet published. Round 6 needs people and is open. The findings describe the app before these changes. Follows [PLAN-A-02.md](PLAN-A-02.md) and the team’s requests in [PLAN-S-01.md](PLAN-S-01.md).
+**Status:** Rounds 1–5 were built and published on 2026-11-29 (commit `3b5cbea`). Fixes made [after publishing](#after-publishing) went out in commit `4b9b958`. Round 6 needs people and is open. The findings describe the app before these changes. Follows [PLAN-A-02.md](PLAN-A-02.md) and the team’s requests in [PLAN-S-01.md](PLAN-S-01.md).
 
 ## Goal
 
@@ -191,7 +191,7 @@ Ask two members, on their own devices and without help: find next week’s deadl
 
 ## After publishing
 
-Not yet published.
+Published on 2026-11-29 (commit `4b9b958`).
 
 - Late in a month, the phone calendar did not choose a next deadline falling in the grid’s first grey days (round 1, U4). Fixed.
 - A full phone pass followed, with its findings and fixes in [AUDIT.md](AUDIT.md#phone-pass--2026-11-29). On sideways phones and tablets it changes the project header of round 2.

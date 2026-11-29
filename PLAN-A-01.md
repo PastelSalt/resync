@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–17 and rounds 1–5 of [PLAN-A-02.md](PLAN-A-02.md) are built and live, and step 18 is partly done. The look and screen tables below describe the app as of 2026-11-29, including [PLAN-S-01.md](PLAN-S-01.md), [PLAN-A-03.md](PLAN-A-03.md) and the phone pass (not yet published); the steps are the record of the first build. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–17 and rounds 1–5 of [PLAN-A-02.md](PLAN-A-02.md) are built and live, and step 18 is partly done. The look and screen tables below describe the app as of 2026-11-29, including [PLAN-S-01.md](PLAN-S-01.md), [PLAN-A-03.md](PLAN-A-03.md) and the phone pass; the steps are the record of the first build. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 

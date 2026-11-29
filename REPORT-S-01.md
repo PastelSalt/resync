@@ -1,12 +1,12 @@
 # REPORT-S-01 — Compliance With the Team’s Suggestions
 
 **Date:** November 29, 2026
-**Live at:** [resync-syncra.vercel.app](https://resync-syncra.vercel.app). The requests were published in commit `75507c5`, later changes in `3b5cbea`
+**Live at:** [resync-syncra.vercel.app](https://resync-syncra.vercel.app). The requests were published in commit `75507c5`, later changes in `3b5cbea` and `4b9b958`
 **Requests:** [SUGGESTIONS.md](SUGGESTIONS.md). **Plan:** [PLAN-S-01.md](PLAN-S-01.md).
 
 ## Executive summary
 
-All of the team’s requests were built and published on November 29, 2026. Tasks can now be **dragged onto milestones** (on computers), have **several responsible people** and **prerequisites** that open when clicked, and show their **start date beside the deadline** (above it on phones). Each project has a new **monthly calendar** (on computers choose **Chart**, **Month**, or **Both** to keep it under the chart; a **Month** tab on phones and tablets), and each device can use a **light, dark, dark green or custom-color theme** from **Appearance**, in **More** or the menu under your name. Existing data came through the update with nothing lost or changed, and 233 automated tests passed at that publication. Things the team did not ask for were added too ([listed here](PLAN-S-01.md#added-beyond-the-requests)); the latest phone fixes among them are not yet published. Still to do: try saving the new features on the live site, check real phones and a screen reader, and confirm with the person who made the requests that the results match what they meant.
+All of the team’s requests were built and published on November 29, 2026. Tasks can now be **dragged onto milestones** (on computers), have **several responsible people** and **prerequisites** that open when clicked, and show their **start date beside the deadline** (above it on phones). Each project has a new **monthly calendar** (on computers choose **Chart**, **Month**, or **Both** to keep it under the chart; a **Month** tab on phones and tablets), and each device can use a **light, dark, dark green or custom-color theme** from **Appearance**, in **More** or the menu under your name. Existing data came through the update with nothing lost or changed, and 233 automated tests passed at that publication. Things the team did not ask for were added too ([listed here](PLAN-S-01.md#added-beyond-the-requests)), including later phone fixes. Still to do: try saving the new features on the live site, check real phones and a screen reader, and confirm with the person who made the requests that the results match what they meant.
 
 ## Result
 

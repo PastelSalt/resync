@@ -305,7 +305,7 @@ The team asked for what is in [SUGGESTIONS.md](SUGGESTIONS.md). Everything here 
 | Finding things | The team’s deadlines on Home; the progress menu on Home and Search; names under the folded sidebar’s icons; an arrow on project cards | Check |
 | Screens | A shorter project header; shorter banners on low screens; wider task names on the phone chart; a smaller **Add task** while scrolling; larger touch targets | Check |
 
-### Phone pass (not yet published)
+### Phone pass (published, `4b9b958`)
 
 | Item | Added | From |
 |---|---|---|
