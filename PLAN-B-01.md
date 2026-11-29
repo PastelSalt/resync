@@ -1,6 +1,6 @@
 # PLAN-B-01 — Server (Backend)
 
-**Status:** Steps 0–2 are built and tested on Postgres running inside Node. Nothing is deployed, no database exists online, and the app still uses sample data. Steps 3–6 are open. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** Steps 0–2 and 4 are built, and step 5 is written. All of it is tested on Postgres running inside Node. Nothing is deployed and no database exists online. Step 3 needs accounts; the rest of 5 and step 6 follow it. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
 
 ## Goal
 
@@ -312,7 +312,7 @@ Written in the same transaction as the change it describes.
 | Nightly backup | A GitHub Actions job downloads the JSON export and keeps it for 90 days. The site address is a repository secret |
 | Download on **More** | A copy whenever someone wants one |
 
-`npm run db:restore` loads a JSON export into an **empty** database, keeping ids and continuing the history numbering. It refuses a database with data. The app itself has no restore button.
+`npm run db:restore -- <file>` creates the tables if needed and loads a JSON export into an **empty** database, keeping ids and continuing the history numbering. It refuses a database with data, and saves all of the file or none. The app itself has no restore button.
 
 ## The app’s side
 
@@ -321,7 +321,7 @@ Written in the same transaction as the change it describes.
 | HTTP client | `src/lib/api/http.ts` implements `ApiClient`: sends `X-Member-Id`, turns error responses into the same errors as the sample data, and treats an unreachable or unreadable response as `server_error` |
 | Files | Read exports without dropping the UTF-8 marker; take the file name from the response |
 | Changed fields only | Task, project, milestone and announcement forms send only what changed. Start date and deadline go together |
-| Data source | The real API by default; sample data only when asked for, for demos and tests. With real data, hide **Sample data** and its reset button |
+| Data source | A build uses the real API. Sample data only when asked for (`VITE_SAMPLE_DATA=1`), and in development while there is no `DATABASE_URL`. With real data, **Sample data** and its reset button are hidden |
 | Switching over | Remove `resync.sample.*` and `resync.seen.*` from the browser once |
 | Fresh data | Keep reloading when the page regains focus. No timed polling, so the database can sleep |
 | First request | After a quiet spell the database takes a moment to wake; check that loading placeholders cover it |
@@ -390,12 +390,14 @@ Needs a Vercel account connected to the repository owner’s GitHub account, and
 
 ### 4. Connect the app
 
-- [ ] Everything in **The app’s side**.
+- [x] Everything in **The app’s side**, tried in a browser against the server on a database kept in memory, including a slow and an unreachable server.
 
 ### 5. Backups
 
-- [ ] Restore script, tried into an empty branch.
-- [ ] Nightly job, and one downloaded backup checked.
+- [x] Restore script and `npm run db:restore`, tested on Postgres inside Node.
+- [ ] Try it into an empty branch.
+- [x] Nightly job: `.github/workflows/backup.yml`.
+- [ ] Merge it into `main`, add the `SITE_URL` secret, run it, and check the downloaded file.
 
 ### 6. Check
 

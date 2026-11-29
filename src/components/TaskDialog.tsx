@@ -22,6 +22,7 @@ import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange, useMemberLookup, useMilestones } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
+import { taskPatch } from '../lib/patch.ts'
 import { shiftedDeadline } from '../lib/taskForm.ts'
 import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
@@ -124,12 +125,9 @@ export function TaskDialog({
       chosen !== '' ||
       (Object.keys(initial) as (keyof typeof initial)[]).some((key) => initial[key] !== values[key]))
 
-  const save = useChange(({ milestoneId: chosenMilestone, ...input }: typeof values) => {
-    const milestone = chosenMilestone || null
-    if (!task) return api.createTask(target, { ...input, milestoneId: milestone })
-    // Sent only when changed, so saving never moves a task by itself.
-    const moving = chosenMilestone !== initial.milestoneId
-    return api.updateTask(task.id, moving ? { ...input, milestoneId: milestone } : input)
+  const save = useChange((input: typeof values) => {
+    if (task) return api.updateTask(task.id, taskPatch(initial, input))
+    return api.createTask(target, { ...input, milestoneId: input.milestoneId || null })
   })
 
   function changeStart(next: Dayjs | null) {

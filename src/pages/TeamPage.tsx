@@ -28,11 +28,13 @@ export function TeamPage() {
       <Banner
         title="Team"
         text="Unfinished tasks in active projects. Choose someone to see theirs."
-        figures={[
-          { label: 'Open', value: total('open'), to: '/search' },
-          { label: 'Overdue', value: total('overdue'), tone: 'overdue', to: '/search?due=overdue' },
-          { label: 'Blocked', value: total('blocked'), tone: 'overdue', to: '/search?progress=blocked' },
-        ]}
+        figures={(
+          [
+            { label: 'Open', value: total('open'), to: '/search' },
+            { label: 'Overdue', value: total('overdue'), tone: 'overdue', to: '/search?due=overdue' },
+            { label: 'Blocked', value: total('blocked'), tone: 'overdue', to: '/search?progress=blocked' },
+          ] as const
+        ).map((figure) => ({ ...figure, failed: query.isError }))}
       />
 
       {query.isPending ? (

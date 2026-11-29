@@ -42,6 +42,9 @@ export class ApiError extends Error {
   }
 }
 
+export const isErrorCode = (value: unknown): value is ErrorCode =>
+  typeof value === 'string' && Object.hasOwn(STATUS, value)
+
 export function errorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : MESSAGES.server_error
 }

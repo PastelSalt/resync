@@ -449,7 +449,8 @@ export function describeApi(name: string, setup: () => Promise<ApiContext> | Api
       ]) {
         await expect(request()).rejects.toEqual(code('not_found'))
       }
-      expect((await context.api.getHistory({ project: 'nothing' })).entries).toEqual([])
+      const unknown = '00000000-0000-4000-8000-000000000000'
+      expect((await context.api.getHistory({ project: unknown })).entries).toEqual([])
     })
 
     it('refuses text and dates that cannot be stored', async () => {
@@ -474,7 +475,8 @@ export function describeApi(name: string, setup: () => Promise<ApiContext> | Api
       await context.api.deleteTask(task.id)
 
       const file = await context.api.exportBackup('2026-12-01')
-      expect(file).toMatchObject({ filename: 'resync-backup-2026-12-01.json', mime: 'application/json' })
+      expect(file.filename).toBe('resync-backup-2026-12-01.json')
+      expect(file.mime).toMatch(/^application\/json/)
       const backup = JSON.parse(file.content)
       expect(Object.keys(backup)).toEqual([
         'formatVersion',

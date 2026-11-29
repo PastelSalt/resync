@@ -2,6 +2,15 @@
 
 Newest entry first.
 
+## 2026-11-29 — App connected to the server, backups written
+
+- The app talks to the API over the network; a build uses it, and development uses sample data while there is no database.
+- Edit forms send only what was changed, so saving one keeps a teammate’s other changes.
+- A browser that used sample data is cleared of it when it first uses the server. Numbers that cannot be loaded show a dash.
+- `npm run db:restore` and a nightly backup job for GitHub.
+- While building, the running dev server briefly used the server instead of sample data, so the sample data in Claude’s browser pane was replaced with a fresh copy.
+- Build, lint and 195 tests pass. Tried in a browser against the server on a database kept in memory. Not tried on Neon or Vercel; the nightly job has not run.
+
 ## 2026-11-29 — Backend steps 1 and 2
 
 - Database tables, seed and `npm run db:setup`; the rules, queries and history as the same interface the sample data implements.

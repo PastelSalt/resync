@@ -60,6 +60,8 @@ function BarArt() {
 export interface Figure {
   /** Leave undefined while it is still loading. */
   value: number | undefined
+  /** The number could not be loaded. */
+  failed?: boolean
   label: string
   /** Colors the number when it needs attention and is not zero. */
   tone?: 'overdue' | 'soon'
@@ -70,6 +72,8 @@ export interface Figure {
 const figureColor = ({ value, tone }: Figure) => (tone && value ? COLORS[tone] : COLORS.selectedText)
 
 const waiting = <Skeleton width={28} sx={{ display: 'inline-block' }} />
+
+const unknown = <span title="Not loaded">–</span>
 
 /** Large numbers separated by thin lines; on phones, one line of text. */
 function Figures({ figures, phone }: { figures: Figure[]; phone: boolean }) {
@@ -120,7 +124,7 @@ function Figures({ figures, phone }: { figures: Figure[]; phone: boolean }) {
                   color: figureColor(figure),
                 }}
               >
-                {value ?? waiting}
+                {value ?? (figure.failed ? unknown : waiting)}
               </Box>
               <Box
                 component="span"

@@ -7,6 +7,7 @@ import type { Announcement } from '../../shared/types.js'
 import { validateAnnouncement } from '../../shared/validate.js'
 import { errorMessage } from '../../shared/errors.js'
 import { api } from '../lib/api/index.ts'
+import { changedFields } from '../lib/patch.ts'
 import { useChange } from '../lib/queries.ts'
 import { addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { ResponsiveDialog } from './ResponsiveDialog.tsx'
@@ -20,25 +21,29 @@ interface AnnouncementDialogProps {
 }
 
 export function AnnouncementDialog({ announcement, onClose }: AnnouncementDialogProps) {
-  const [title, setTitle] = useState(announcement?.title ?? '')
-  const [body, setBody] = useState(announcement?.body ?? '')
+  // What the form opened with. The announcement may be reloaded while it is open.
+  const [opened] = useState(() => ({ title: announcement?.title ?? '', body: announcement?.body ?? '' }))
+  const [title, setTitle] = useState(opened.title)
+  const [body, setBody] = useState(opened.body)
   const [submitted, setSubmitted] = useState(false)
   const showMessage = useMessages()
   const ask = useConfirm()
   const values = { title, body }
   const save = useChange((input: typeof values) =>
-    announcement ? api.updateAnnouncement(announcement.id, input) : api.createAnnouncement(input),
+    announcement
+      ? api.updateAnnouncement(announcement.id, changedFields(opened, input))
+      : api.createAnnouncement(input),
   )
   const errors = submitted ? validateAnnouncement(values) : {}
-  const dirty = title !== (announcement?.title ?? '') || body !== (announcement?.body ?? '')
+  const dirty = Object.keys(changedFields(opened, values)).length > 0
 
   function question() {
     if (!announcement) return addQuestion('announcement', title.trim(), [])
     const changes = changeLines([
-      { label: 'Title', from: announcement.title, to: title },
-      { label: 'Details', from: announcement.body, to: body, long: true },
+      { label: 'Title', from: opened.title, to: title },
+      { label: 'Details', from: opened.body, to: body, long: true },
     ])
-    return changes.length > 0 ? saveQuestion(announcement.title, changes) : null
+    return changes.length > 0 ? saveQuestion(opened.title, changes) : null
   }
 
   async function submit(requestClose: () => void) {

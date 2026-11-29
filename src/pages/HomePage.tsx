@@ -59,6 +59,7 @@ function Home({ memberId }: { memberId: MemberId }) {
   const figure = (label: string, value: number, due?: 'overdue' | 'soon'): Figure => ({
     label,
     value: query.data ? value : undefined,
+    failed: query.isError,
     tone: due,
     to: `/search?person=me${due ? `&due=${due}` : ''}`,
   })

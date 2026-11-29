@@ -11,7 +11,10 @@ resync/
 ├── db/
 │   ├── migrations/         Numbered SQL files; never edit an applied one
 │   └── seed.sql            The six members
-├── scripts/db-setup.ts     Creates or updates the database (`npm run db:setup`)
+├── .github/workflows/backup.yml  Saves a backup every night (from main)
+├── scripts/
+│   ├── db-setup.ts         Creates or updates the database (`npm run db:setup`)
+│   └── db-restore.ts       Loads a backup into an empty one (`npm run db:restore`)
 ├── server/                 Runs only on the server (and in `npm run dev`)
 │   ├── router.ts, request.ts  Routes, request rules, errors, downloads
 │   ├── api.ts              The rules, queries and history
@@ -19,6 +22,8 @@ resync/
 │   ├── database.ts         What the server needs from a database
 │   ├── pg.ts, pglite.ts    Postgres over the network; inside Node for tests
 │   ├── migrate.ts          Applies migrations and the seed
+│   ├── restore.ts          Loads a backup
+│   ├── databaseUrl.ts      Whether a value is a database address
 │   ├── vitePlugin.ts, node.ts  Serve /api during development
 │   └── *.test.ts, testing.ts  Tests and their helpers
 ├── tests/apiContract.ts    API tests run on sample data and on the server
@@ -47,7 +52,9 @@ resync/
 │   │   └── theme.ts        MUI theme (light only), outlines, pattern
 │   ├── lib/
 │   │   ├── api/
-│   │   │   ├── index.ts    Chooses the data source (sample for now)
+│   │   │   ├── index.ts    Chooses the data source: server or sample
+│   │   │   ├── http.ts     The API over the network
+│   │   │   ├── switchover.ts  Clears sample data once the server is used
 │   │   │   ├── mock.ts     Sample-data API with the server rules
 │   │   │   └── sample.ts   Made-up projects and history
 │   │   ├── queries.ts      Data loading and changes
@@ -63,6 +70,7 @@ resync/
 │   │   ├── history.ts      History sentences
 │   │   ├── download.ts     Saves an exported file
 │   │   ├── focus.ts        Keeps keyboard focus when a task leaves a list
+│   │   ├── patch.ts        Forms send only what changed
 │   │   └── *.test.ts       Tests (also in api/)
 │   ├── components/
 │   │   ├── Layout.tsx      Sidebar or menu drawer, skip link, offline banner

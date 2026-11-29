@@ -167,7 +167,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
       {isSampleData && (
         <Section
           title="Sample data"
-          text="The backend is not built yet. Everything you see is made up and saved only in this browser."
+          text="This copy is not connected to the server. Everything you see is made up and saved only in this browser."
         >
           <Button variant="outlined" color="warning" sx={{ justifySelf: 'start' }} onClick={() => void reset()}>
             Reset sample data

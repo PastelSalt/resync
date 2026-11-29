@@ -128,11 +128,13 @@ export function ProjectsPage() {
         title="Projects"
         text="Each project holds its milestones and tasks."
         actions={!firstProject && addProject}
-        figures={[
-          { label: 'Open tasks', value: loaded ? open.length : undefined, to: '/search' },
-          { label: 'Overdue', value: loaded ? due('overdue') : undefined, tone: 'overdue', to: '/search?due=overdue' },
-          { label: 'Due soon', value: loaded ? due('soon') : undefined, tone: 'soon', to: '/search?due=soon' },
-        ]}
+        figures={(
+          [
+            { label: 'Open tasks', value: loaded ? open.length : undefined, to: '/search' },
+            { label: 'Overdue', value: loaded ? due('overdue') : undefined, tone: 'overdue', to: '/search?due=overdue' },
+            { label: 'Due soon', value: loaded ? due('soon') : undefined, tone: 'soon', to: '/search?due=soon' },
+          ] as const
+        ).map((figure) => ({ ...figure, failed: tasks.isError }))}
       />
 
       <Tabs

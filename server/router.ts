@@ -59,6 +59,7 @@ function download({ filename, mime, content }: ExportFile) {
 
 const TRASH_TYPES: readonly TrashType[] = ['project', 'milestone', 'task', 'announcement']
 
+/** A kind that is not listed has no route. */
 function trashType(value: string): TrashType {
   if (!TRASH_TYPES.includes(value as TrashType)) throw new ApiError('not_found')
   return value as TrashType

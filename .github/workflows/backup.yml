@@ -1,0 +1,40 @@
+# Saves a copy of everything each night, kept for 90 days (see PLAN-B-01.md).
+# GitHub runs it only from the main branch. It needs the repository secret
+# SITE_URL: the deployed site's address, such as https://example.vercel.app
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: '17 18 * * *' # 18:17 UTC
+  # Also by hand, from the Actions tab.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the backup
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::error::The repository secret SITE_URL is not set."
+            exit 1
+          fi
+          day=$(date -u +%F)
+          curl --fail --silent --show-error --max-time 120 --retry 3 --retry-delay 30 \
+            --output "resync-backup-$day.json" \
+            "${SITE_URL%/}/api/export?format=json&date=$day"
+          # A page or a cut-off file is not a backup.
+          jq --exit-status '.formatVersion == 3 and (.members | length) > 0' "resync-backup-$day.json" > /dev/null
+
+      - name: Keep it for 90 days
+        uses: actions/upload-artifact@v7
+        with:
+          name: resync-backup
+          path: resync-backup-*.json
+          retention-days: 90
+          if-no-files-found: error

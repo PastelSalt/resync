@@ -1,5 +1,6 @@
 // Serves /api during `npm run dev`, running the same function as the deployed site.
 import { loadEnv, type Plugin } from 'vite'
+import { isDatabaseUrl } from './databaseUrl.ts'
 import { send, toRequest } from './node.ts'
 
 interface Fetcher {
@@ -23,7 +24,7 @@ export function apiDev(): Plugin {
           return
         }
         const answer = async () => {
-          if (!process.env.DATABASE_URL) {
+          if (!isDatabaseUrl(process.env.DATABASE_URL)) {
             const message = 'DATABASE_URL is not set. Put it in .env.local and restart.'
             return Response.json({ error: { code: 'server_error', message } }, { status: 503 })
           }

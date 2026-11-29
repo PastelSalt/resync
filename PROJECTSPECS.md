@@ -40,7 +40,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Undo and trash.
 - Typed changes are never discarded without asking.
 - Project archive.
-- JSON backup and CSV export. A nightly backup and a restore script come with the backend.
+- JSON backup and CSV export. A nightly backup job and a restore script are written; neither has run on a real site.
 - Add to home screen (needs internet).
 
 ## Look
@@ -93,6 +93,7 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 | Name | Where | Purpose |
 |---|---|---|
 | `DATABASE_URL` | `.env.local`, Vercel project settings | Neon pooled connection string |
+| `VITE_SAMPLE_DATA` | `.env.local` (optional) | `1` builds the app with made-up data instead of the server |
 
 ## Out of scope
 

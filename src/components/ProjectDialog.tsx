@@ -10,6 +10,7 @@ import { validateProject } from '../../shared/validate.js'
 import { errorMessage } from '../../shared/errors.js'
 import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
+import { changedFields } from '../lib/patch.ts'
 import { useChange } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { DateProvider } from './DateProvider.tsx'
@@ -31,21 +32,24 @@ const toTarget = (value: Dayjs | null) => {
 }
 
 export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps) {
-  const [name, setName] = useState(project?.name ?? '')
-  const [description, setDescription] = useState(project?.description ?? '')
-  const [target, setTarget] = useState<Dayjs | null>(project?.targetDate ? dayjs(project.targetDate) : null)
+  // What the form opened with. The project may be reloaded while it is open.
+  const [opened] = useState(() => ({
+    name: project?.name ?? '',
+    description: project?.description ?? '',
+    targetDate: project?.targetDate ?? null,
+  }))
+  const [name, setName] = useState(opened.name)
+  const [description, setDescription] = useState(opened.description)
+  const [target, setTarget] = useState<Dayjs | null>(opened.targetDate ? dayjs(opened.targetDate) : null)
   const [submitted, setSubmitted] = useState(false)
   const showMessage = useMessages()
   const ask = useConfirm()
   const values = { name, description, targetDate: toTarget(target) }
   const save = useChange((input: typeof values) =>
-    project ? api.updateProject(project.id, input) : api.createProject(input),
+    project ? api.updateProject(project.id, changedFields(opened, input)) : api.createProject(input),
   )
   const errors = submitted ? validateProject(values) : {}
-  const dirty =
-    name !== (project?.name ?? '') ||
-    description !== (project?.description ?? '') ||
-    values.targetDate !== (project?.targetDate ?? null)
+  const dirty = Object.keys(changedFields(opened, values)).length > 0
 
   function question() {
     const day = (date: string | null) => (date ? formatDay(date, todayString()) : '')
@@ -53,11 +57,11 @@ export function ProjectDialog({ project, onClose, onSaved }: ProjectDialogProps)
       return addQuestion('project', name.trim(), addedLines([['Target date', day(values.targetDate)]]))
     }
     const changes = changeLines([
-      { label: 'Name', from: project.name, to: name },
-      { label: 'Description', from: project.description, to: description, long: true },
-      { label: 'Target date', from: day(project.targetDate), to: day(values.targetDate) },
+      { label: 'Name', from: opened.name, to: name },
+      { label: 'Description', from: opened.description, to: description, long: true },
+      { label: 'Target date', from: day(opened.targetDate), to: day(values.targetDate) },
     ])
-    return changes.length > 0 ? saveQuestion(project.name, changes) : null
+    return changes.length > 0 ? saveQuestion(opened.name, changes) : null
   }
 
   async function submit(requestClose: () => void) {

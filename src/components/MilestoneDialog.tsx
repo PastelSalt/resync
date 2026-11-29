@@ -10,6 +10,7 @@ import { validateMilestone } from '../../shared/validate.js'
 import { errorMessage } from '../../shared/errors.js'
 import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
+import { changedFields } from '../lib/patch.ts'
 import { useChange } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
 import { DateProvider } from './DateProvider.tsx'
@@ -28,17 +29,21 @@ interface MilestoneDialogProps {
 const toDate = (value: Dayjs | null) => (value?.isValid() && value.year() >= 2000 ? value.format('YYYY-MM-DD') : '')
 
 export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDialogProps) {
-  const [name, setName] = useState(milestone?.name ?? '')
-  const [due, setDue] = useState<Dayjs | null>(milestone ? dayjs(milestone.dueDate) : null)
+  // What the form opened with. The milestone may be reloaded while it is open.
+  const [opened] = useState(() => ({ name: milestone?.name ?? '', dueDate: milestone?.dueDate ?? '' }))
+  const [name, setName] = useState(opened.name)
+  const [due, setDue] = useState<Dayjs | null>(opened.dueDate ? dayjs(opened.dueDate) : null)
   const [submitted, setSubmitted] = useState(false)
   const showMessage = useMessages()
   const ask = useConfirm()
   const values = { name, dueDate: toDate(due) }
   const save = useChange((input: typeof values) =>
-    milestone ? api.updateMilestone(milestone.id, input) : api.createMilestone(projectId, input),
+    milestone
+      ? api.updateMilestone(milestone.id, changedFields(opened, input))
+      : api.createMilestone(projectId, input),
   )
   const errors = submitted ? validateMilestone(values) : {}
-  const dirty = name !== (milestone?.name ?? '') || values.dueDate !== (milestone?.dueDate ?? '')
+  const dirty = Object.keys(changedFields(opened, values)).length > 0
 
   function question() {
     const day = (date: string) => formatDay(date, todayString())
@@ -46,10 +51,10 @@ export function MilestoneDialog({ projectId, milestone, onClose }: MilestoneDial
       return addQuestion('milestone', name.trim(), addedLines([['Due date', day(values.dueDate)]]))
     }
     const changes = changeLines([
-      { label: 'Name', from: milestone.name, to: name },
-      { label: 'Due date', from: day(milestone.dueDate), to: day(values.dueDate) },
+      { label: 'Name', from: opened.name, to: name },
+      { label: 'Due date', from: day(opened.dueDate), to: day(values.dueDate) },
     ])
-    return changes.length > 0 ? saveQuestion(milestone.name, changes) : null
+    return changes.length > 0 ? saveQuestion(opened.name, changes) : null
   }
 
   async function submit(requestClose: () => void) {
