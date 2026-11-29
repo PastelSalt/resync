@@ -8,7 +8,7 @@ React + MUI + Neon + Vercel. No login: anyone with the link can view, edit and d
 
 Pick a name to sign in (no password), then use the sidebar. **More → Tutorial** explains each part.
 
-The frontend runs on **made-up sample data saved in the browser**. The backend is not built yet, so nothing is shared between devices.
+The frontend runs on **made-up sample data saved in the browser**. The backend is written and tested but not deployed or connected to the app, so nothing is shared between devices.
 
 ## Setup
 
@@ -20,16 +20,21 @@ npm install
 Copy-Item .env.example .env.local
 ```
 
-Put the Neon connection string in `.env.local` (only needed once the backend exists).
+Put the Neon connection string in `.env.local` (only needed to run the API against a database). Then create the tables:
+
+```powershell
+npm run db:setup
+```
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Frontend only (Vite) |
+| `npm run dev` | App and `/api` (Vite); `/api` needs `DATABASE_URL` |
 | `npm run dev:full` | Frontend + `/api` functions (needs Vercel CLI and a linked project) |
 | `npm run build` | Type-check and build |
 | `npm run lint` | Lint |
+| `npm run db:setup` | Creates or updates the database in `DATABASE_URL` |
 | `npm test` | Tests |
 
 To try it on a phone on the same Wi-Fi, run this and open the "Network" address it prints:

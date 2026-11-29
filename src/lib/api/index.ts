@@ -1,8 +1,8 @@
 // The one place that chooses where data comes from.
 // Replace the sample data with the HTTP client once PLAN-B-01 is finished.
+import type { ApiClient } from '../../../shared/api.js'
 import { DEVICE_KEYS, readSetting } from '../device.ts'
 import { createMockApi } from './mock.ts'
-import type { ApiClient } from './types.ts'
 
 const sample = createMockApi({
   storage: {

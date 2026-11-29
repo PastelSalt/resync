@@ -1,0 +1,14 @@
+{
+  // Vercel reads this to compile the function. It does not support path mappings
+  // or project references, so neither belongs here.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "module": "nodenext",
+    "types": ["node"],
+    "strict": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true
+  }
+}

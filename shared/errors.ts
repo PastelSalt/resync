@@ -1,5 +1,6 @@
-import type { ErrorCode } from '../../../shared/types.js'
-import type { FieldErrors } from '../../../shared/validate.js'
+// The errors of the API contract, used by the app and the server.
+import type { ErrorCode } from './types.js'
+import type { FieldErrors } from './validate.js'
 
 const STATUS: Record<ErrorCode, number> = {
   validation_failed: 400,

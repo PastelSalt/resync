@@ -1,6 +1,9 @@
 // Sample-data implementation of the API. It stores everything on this device and
 // follows the same rules the server will enforce (see PLAN-B-01.md).
-import { tasksCsv } from '../../../shared/csv.js'
+import type { ApiClient } from '../../../shared/api.js'
+import { cleanTask, fieldChanges, statusAction, taskChanges } from '../../../shared/changes.js'
+import { ApiError } from '../../../shared/errors.js'
+import { backupFile, tasksFile } from '../../../shared/files.js'
 import { LIMITS } from '../../../shared/limits.js'
 import { isMemberId, type MemberId } from '../../../shared/members.js'
 import { isColorKey } from '../../../shared/palette.js'
@@ -22,7 +25,6 @@ import {
   type FieldErrors,
 } from '../../../shared/validate.js'
 import { sortByDeadline, sortTasks } from '../status.ts'
-import { ApiError } from './errors.ts'
 import {
   addSampleMilestones,
   sampleAnnouncements,
@@ -33,7 +35,6 @@ import {
   type StoredProject,
   type StoredTask,
 } from './sample.ts'
-import type { ApiClient } from './types.ts'
 
 // The number changes whenever the shape does, so old sample data is replaced.
 const STORAGE_KEY = 'resync.sample.v2'
@@ -224,16 +225,8 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
   const tasksOf = (data: Database, projectId: string) =>
     storedTasksOf(data, projectId).map((task) => toTask(data, task))
 
-  function cleanTask(input: TaskInput) {
-    const values = {
-      title: input.title.trim(),
-      assigneeId: input.assigneeId,
-      startDate: input.startDate,
-      deadline: input.deadline,
-      status: input.status ?? ('todo' as const),
-      notes: input.notes?.trim() ?? '',
-      link: input.link?.trim() ?? '',
-    }
+  function checkedTask(input: TaskInput) {
+    const values = cleanTask(input)
     check(validateTask(values))
     return values
   }
@@ -316,11 +309,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         const targetDate = patch.targetDate === undefined ? project.targetDate : patch.targetDate
         const renamed = name !== project.name
 
-        const edits: HistoryChanges = {}
-        if (description !== project.description) {
-          edits.description = { from: project.description, to: description }
-        }
-        if (targetDate !== project.targetDate) edits.targetDate = { from: project.targetDate, to: targetDate }
+        const edits = fieldChanges(project, { ...project, description, targetDate }, ['description', 'targetDate'])
         const edited = Object.keys(edits).length > 0
 
         if ((renamed || edited) && project.archivedAt) throw new ApiError('project_archived')
@@ -377,10 +366,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           dueDate: patch.dueDate ?? milestone.dueDate,
         }
         check(validateMilestone(next))
-        const changes: HistoryChanges = {}
-        for (const key of ['name', 'dueDate'] as const) {
-          if (next[key] !== milestone[key]) changes[key] = { from: milestone[key], to: next[key] }
-        }
+        const changes = fieldChanges(milestone, next, ['name', 'dueDate'])
         Object.assign(milestone, next)
         if (Object.keys(changes).length > 0) {
           recordMilestone(data, actor, 'milestone.edited', project, milestone, changes)
@@ -419,7 +405,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         const task: StoredTask = {
           id: newId(),
           projectId,
-          ...cleanTask(input),
+          ...checkedTask(input),
           milestoneId: pickedMilestone(data, projectId, input.milestoneId ?? null)?.id ?? null,
           createdAt: now().toISOString(),
           deletedAt: null,
@@ -434,15 +420,10 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       write((data, actor) => {
         const task = liveTask(data, id)
         const project = editableProject(data, task.projectId)
-        const next = cleanTask({ ...task, ...patch })
+        const next = checkedTask({ ...task, ...patch })
         const previous = task.status
 
-        const changes: HistoryChanges = {}
-        for (const key of ['title', 'assigneeId', 'startDate', 'deadline', 'notes', 'link'] as const) {
-          if (next[key] === task[key]) continue
-          // History records that notes changed, not their text.
-          changes[key] = key === 'notes' ? { from: null, to: null } : { from: task[key], to: next[key] }
-        }
+        const changes = taskChanges(task, next)
         // Only a different choice moves a task, so a link to a trashed milestone survives saving.
         const before = shownMilestone(data, task)
         if (patch.milestoneId !== undefined && patch.milestoneId !== (before?.id ?? null)) {
@@ -455,9 +436,9 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           record(data, actor, 'task.edited', project, task, changes)
         }
         if (task.status !== previous) {
-          const action =
-            task.status === 'done' ? 'task.done' : previous === 'done' ? 'task.reopened' : 'task.status'
-          record(data, actor, action, project, task, { status: { from: previous, to: task.status } })
+          record(data, actor, statusAction(previous, task.status), project, task, {
+            status: { from: previous, to: task.status },
+          })
         }
         return toTask(data, task)
       }),
@@ -695,34 +676,14 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       }),
 
     exportBackup: (date) =>
-      read((data) => ({
-        filename: `resync-backup-${date}.json`,
-        mime: 'application/json',
-        content: JSON.stringify(
-          {
-            formatVersion: 3,
-            members: data.members,
-            projects: data.projects,
-            milestones: data.milestones,
-            tasks: data.tasks,
-            updates: data.updates,
-            announcements: data.announcements,
-            history: data.history,
-          },
-          null,
-          2,
-        ),
-      })),
+      read(({ members, projects, milestones, tasks, updates, announcements, history }) =>
+        backupFile({ members, projects, milestones, tasks, updates, announcements, history }, date, 2),
+      ),
 
     exportTasks: (projectId, date) =>
       read((data) => {
         const project = liveProject(data, projectId)
-        const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-        return {
-          filename: `resync-${slug || 'project'}-${date}.csv`,
-          mime: 'text/csv;charset=utf-8',
-          content: tasksCsv(tasksOf(data, projectId), milestonesOf(data, projectId)),
-        }
+        return tasksFile(project.name, tasksOf(data, projectId), milestonesOf(data, projectId), date)
       }),
   }
 

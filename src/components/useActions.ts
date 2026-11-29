@@ -11,7 +11,7 @@ import type {
   Task,
   TrashType,
 } from '../../shared/types.js'
-import { errorMessage } from '../lib/api/errors.ts'
+import { errorMessage } from '../../shared/errors.js'
 import { api } from '../lib/api/index.ts'
 import { formatRange, todayString } from '../lib/dates.ts'
 import { downloadFile } from '../lib/download.ts'

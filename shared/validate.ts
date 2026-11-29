@@ -4,9 +4,19 @@ import { isProgress } from './progress.js'
 
 export type FieldErrors = Record<string, string>
 
-/** True for a real calendar date written as YYYY-MM-DD. */
+const BAD_CHARACTER = 'Remove the unsupported character'
+
+/** Marks the fields holding the null character, which the database cannot store. */
+function refuseUnsupported(errors: FieldErrors, values: Record<string, string>) {
+  for (const [field, value] of Object.entries(values)) {
+    if (value.includes('\u0000')) errors[field] = BAD_CHARACTER
+  }
+  return errors
+}
+
+/** True for a real calendar date written as YYYY-MM-DD. There is no year 0. */
 export function isDateString(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
@@ -36,7 +46,7 @@ export function validateProject(values: {
   if (values.targetDate !== undefined && values.targetDate !== null && !isDateString(values.targetDate)) {
     errors.targetDate = 'Pick a valid date or leave it empty'
   }
-  return errors
+  return refuseUnsupported(errors, { name: values.name, description: values.description })
 }
 
 export function validateMilestone(values: { name: string; dueDate: string }): FieldErrors {
@@ -45,7 +55,7 @@ export function validateMilestone(values: { name: string; dueDate: string }): Fi
   if (!name) errors.name = 'Enter a milestone name'
   else if (name.length > LIMITS.milestoneName) errors.name = `Use ${LIMITS.milestoneName} characters or fewer`
   if (!isDateString(values.dueDate)) errors.dueDate = 'Pick a due date'
-  return errors
+  return refuseUnsupported(errors, { name: values.name })
 }
 
 export function validateTask(values: {
@@ -77,7 +87,7 @@ export function validateTask(values: {
   if (link.length > LIMITS.link) errors.link = 'This link is too long'
   else if (link && !isWebLink(link)) errors.link = 'Start the link with http:// or https://'
 
-  return errors
+  return refuseUnsupported(errors, { title: values.title, notes: values.notes, link: values.link })
 }
 
 export function validateAnnouncement(values: { title: string; body: string }): FieldErrors {
@@ -90,12 +100,12 @@ export function validateAnnouncement(values: { title: string; body: string }): F
   if (values.body.trim().length > LIMITS.announcementBody) {
     errors.body = `Use ${LIMITS.announcementBody} characters or fewer`
   }
-  return errors
+  return refuseUnsupported(errors, { title: values.title, body: values.body })
 }
 
 export function validateUpdate(body: string): FieldErrors {
   const text = body.trim()
   if (!text) return { body: 'Write an update first' }
   if (text.length > LIMITS.update) return { body: `Use ${LIMITS.update} characters or fewer` }
-  return {}
+  return refuseUnsupported({}, { body: text })
 }

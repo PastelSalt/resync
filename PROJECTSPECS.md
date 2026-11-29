@@ -40,7 +40,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Undo and trash.
 - Typed changes are never discarded without asking.
 - Project archive.
-- JSON backup and CSV export.
+- JSON backup and CSV export. A nightly backup and a restore script come with the backend.
 - Add to home screen (needs internet).
 
 ## Look
@@ -65,16 +65,14 @@ Light theme only: white with a soft green dot pattern, outlined cards and contro
 | Frontend | React 19 + TypeScript, built with Vite 8 |
 | UI | MUI 9 (Material UI, icons, X Date Pickers) + Day.js |
 | Routing | React Router 8 |
-| API | Vercel Functions in `/api` |
-| Database | Neon Postgres via `@neondatabase/serverless` |
+| API | One Vercel Function in `/api` (built, not deployed) |
+| Database | Neon Postgres via `pg` (no database online yet) |
 | Font | Fredoka (`@fontsource-variable/fredoka`) |
 | Data loading | TanStack Query |
-| Tests | Vitest |
+| Tests | Vitest, with PGlite (Postgres inside Node) for the server |
 | Hosting | Vercel |
 | Lint | Oxlint |
 | Runtime | Node 24 |
-
-Planned, not installed yet: `zod`.
 
 TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and tools that load TypeScript as a library may not work with it yet.
 
@@ -98,4 +96,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login, roles and passcode; other schedule views; task dependencies; subtasks under tasks or more than two levels; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in; offline use; dark theme.
+Login, roles and passcode; other schedule views; task dependencies; subtasks under tasks or more than two levels; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in from the app; offline use; dark theme.

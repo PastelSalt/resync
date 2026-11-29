@@ -1,7 +1,7 @@
-// The client side of the API contract in PLAN-B-01.md.
-// Sample data implements it now; the real HTTP client will implement it later.
-import type { MemberId } from '../../../shared/members.js'
-import type { ColorKey } from '../../../shared/palette.js'
+// The API contract in PLAN-B-01.md as functions. The sample data and the server
+// implement it now; the HTTP client will implement it when the app is connected.
+import type { MemberId } from './members.js'
+import type { ColorKey } from './palette.js'
 import type {
   Announcement,
   AnnouncementInput,
@@ -26,7 +26,7 @@ import type {
   TaskUpdate,
   Trash,
   TrashType,
-} from '../../../shared/types.js'
+} from './types.js'
 
 export interface ExportFile {
   filename: string

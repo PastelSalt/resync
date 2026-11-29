@@ -5,15 +5,34 @@ Update this file when files are added, moved or removed.
 ```
 resync/
 ├── .claude/launch.json     Dev server config for Claude's preview
-├── api/                    Vercel Functions (empty)
-├── db/                     SQL schema (empty)
+├── api/
+│   ├── index.ts            The one Vercel Function
+│   └── tsconfig.json       Settings Vercel compiles it with
+├── db/
+│   ├── migrations/         Numbered SQL files; never edit an applied one
+│   └── seed.sql            The six members
+├── scripts/db-setup.ts     Creates or updates the database (`npm run db:setup`)
+├── server/                 Runs only on the server (and in `npm run dev`)
+│   ├── router.ts, request.ts  Routes, request rules, errors, downloads
+│   ├── api.ts              The rules, queries and history
+│   ├── rows.ts, ids.ts     Reading rows; accepted ids
+│   ├── database.ts         What the server needs from a database
+│   ├── pg.ts, pglite.ts    Postgres over the network; inside Node for tests
+│   ├── migrate.ts          Applies migrations and the seed
+│   ├── vitePlugin.ts, node.ts  Serve /api during development
+│   └── *.test.ts, testing.ts  Tests and their helpers
+├── tests/apiContract.ts    API tests run on sample data and on the server
 ├── public/
 │   ├── favicon.svg         Icon: three chart bars
 │   ├── icons/              Home screen icons
 │   ├── manifest.webmanifest  Install settings
 │   └── robots.txt          Disallows crawlers
-├── shared/                 Used by the client now, and by the server later
+├── shared/                 Used by the app and the server
+│   ├── api.ts              The API as functions
 │   ├── types.ts            Shapes of the API contract
+│   ├── errors.ts           Error codes and messages
+│   ├── changes.ts          Cleaning a task and describing changes
+│   ├── files.ts            Names and contents of exported files
 │   ├── members.ts          The six members
 │   ├── progress.ts         Task progress values
 │   ├── palette.ts          The 12 colors (fill and edge)
@@ -29,10 +48,8 @@ resync/
 │   ├── lib/
 │   │   ├── api/
 │   │   │   ├── index.ts    Chooses the data source (sample for now)
-│   │   │   ├── types.ts    API client interface
 │   │   │   ├── mock.ts     Sample-data API with the server rules
-│   │   │   ├── sample.ts   Made-up projects and history
-│   │   │   └── errors.ts   Error codes and messages
+│   │   │   └── sample.ts   Made-up projects and history
 │   │   ├── queries.ts      Data loading and changes
 │   │   ├── device.ts       Settings saved on the device, offline state
 │   │   ├── screen.ts       Phone / desktop checks
@@ -78,7 +95,7 @@ resync/
 ├── .oxlintrc.json          Lint rules
 ├── index.html              HTML entry (noindex, icons, manifest)
 ├── package.json            Dependencies and scripts
-├── tsconfig*.json          TypeScript config
+├── tsconfig*.json          TypeScript config (app, tools, server)
 ├── vercel.json             SPA rewrite and privacy headers
 ├── vite.config.ts          Vite config
 ├── PROJECTSPECS.md         Requirements and stack
@@ -89,6 +106,3 @@ resync/
 ├── AUDIT.md                Audit findings
 └── LOG.md                  Work history
 ```
-
-`server/` and `scripts/` are planned in PLAN-B-01.md and do not exist yet.
-`api/` and `db/` hold a `.gitkeep`; delete it once the folder has a real file.

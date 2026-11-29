@@ -1,4 +1,4 @@
-import type { ExportFile } from './api/types.ts'
+import type { ExportFile } from '../../shared/api.js'
 
 export function downloadFile({ filename, mime, content }: ExportFile) {
   const url = URL.createObjectURL(new Blob([content], { type: mime }))

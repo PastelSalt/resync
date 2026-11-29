@@ -1,43 +1,72 @@
 # PLAN-B-01 — Server (Backend)
 
-**Status:** Not started, except part of step 2. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** Steps 0–2 are built and tested on Postgres running inside Node. Nothing is deployed, no database exists online, and the app still uses sample data. Steps 3–6 are open. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
 
 ## Goal
 
-A deployed API on Vercel, backed by Neon, that covers everything in the concept: projects, tasks, member colors, history, trash, archive and export.
+A deployed API on Vercel, backed by Neon, that covers everything the app already does on sample data, so the six members share one set of projects.
 
 ## Scope
 
 | In this plan | In PLAN-A-01 |
 |---|---|
-| Neon, Vercel, database, API, validation, history, export | Screens, theme, Gantt chart, install to home screen |
+| Neon, Vercel, database, API, validation, history, export, backups, and connecting the app to the API | Screens, theme, Gantt chart, install to home screen |
 
-The **API contract** below is the agreement between the two plans. Change it here first.
+The **API contract** below is the agreement between the app and the server. Change it here first.
+
+## What the review changed
+
+| Found | Change |
+|---|---|
+| The plan used 12 functions, and the free plan allows 12 | One function with a router |
+| Neon now recommends the standard Postgres driver on Vercel | `pg` replaces `@neondatabase/serverless` |
+| `shared/` already checks input | `zod` is not needed |
+| Edit forms send every field, so saving a form opened earlier would undo a teammate’s change | Forms send only what changed |
+| No step made the app use the API | New section **The app’s side** |
+| Reading the CSV file as text would drop the mark Excel needs | The app keeps it |
+| A browser that used sample data would hide what is **New** | Clear the sample markers on the switch |
+| A backup cannot be loaded back, and the free database rewinds only 6 hours | Restore script and nightly backup |
+| One `schema.sql` cannot change a database that has data | Numbered migrations |
+| A bad id or wrong value type would become a server error | **Request rules** |
+| Routes were to be tried by hand | The same tests run on sample data and on the server |
+| Vercel limits who can deploy and starts in a US region | Added to the trial deployment |
+
+## Your call
+
+The plan below assumes the recommended answers.
+
+| Question | Recommended | Why |
+|---|---|---|
+| One function instead of 12 files? | Yes | No limit to work around, and one place reuses the database connections |
+| Standard Postgres driver? | Yes | One driver for reading and writing, and tests run without an account |
+| Back up every night? | Yes | Anyone with the link can delete forever, and 6 hours is easy to miss |
+| Make **Delete forever** wait 7 days in the trash? | No, for now | Nightly backups cover mistakes without another rule to learn |
 
 ## Folders
 
 ```
-api/       One file per route
-server/    Database client, queries, validation, errors, history, CSV
-shared/    Types, members, palette, limits, input checks, CSV (used by client and server)
-db/        schema.sql, seed.sql
-scripts/   Database setup
+api/       index.ts: the one function, and the TypeScript settings Vercel reads
+server/    Router, request checks, rules, queries and history, database access
+shared/    API interface, types, errors, members, input checks, history diffs, exports
+db/        migrations/ (numbered SQL files), seed.sql
+scripts/   Database setup (restore comes with step 5)
+tests/     The API tests that sample data and server both run
 ```
 
 ## Technical decisions
 
 | Topic | Decision |
 |---|---|
-| Function style | `export default { fetch(request) }`, choosing the method inside |
-| Route ids | Read from the request path |
-| Reads | Neon HTTP query function |
-| Writes | Neon `Pool` transaction, opened and closed within the request |
-| Validation | `zod` (to add) |
+| Function | `api/index.ts` exports `default { fetch(request) }`. A rewrite in `vercel.json` sends every `/api/…` path to it |
+| Routing | `server/router.ts` matches method and path |
+| Driver | `pg` with a small pool, handed to `attachDatabasePool` from `@vercel/functions`; Neon’s pooled connection string |
+| Database access | A small interface (query, transaction) with two versions: `pg`, and PGlite (Postgres inside Node) for tests |
+| Rules | `server/` implements the same `ApiClient` interface as the sample data; the router only translates HTTP |
+| Input checks | Check that each value has the right type, then use `shared/validate.ts` |
 | Imports | Relative paths ending in `.js`, no path aliases |
-| TypeScript | `api/tsconfig.json`, because Vercel does not support project references or path aliases |
-| Function count | 12 files, which is the most the plan allows; combine routes before adding more. Keep at 12 or fewer for the Hobby plan (confirm the limit before adding routes) |
-
-The import and TypeScript rows must be confirmed by the first deployment (step 1).
+| TypeScript | `api/tsconfig.json` for Vercel, without path mappings or project references, which it does not support; `tsconfig.server.json` extends it to check everything in `npm run build` |
+| Local work | A Vite plugin serves `/api` with the same router, so `npm run dev` needs no Vercel tool |
+| Tests | `tests/apiContract.ts` runs against sample data and the server |
 
 ## Database
 
@@ -86,19 +115,13 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `deleted_at` | timestamptz | Set = in trash |
 | `deleted_by` | text | References `members` |
 
-| `history` | Type | Rules |
+| `task_updates` | Type | Rules |
 |---|---|---|
-| `id` | bigint | Primary key, increasing |
+| `id` | uuid | Primary key, generated |
+| `task_id` | uuid | References `tasks`, delete cascades |
+| `author_id` | text | References `members` |
+| `body` | text | Required, 1–1,000 characters |
 | `created_at` | timestamptz | Defaults to now |
-| `actor_id` | text | References `members` |
-| `action` | text | Required |
-| `project_id` | uuid | No foreign key |
-| `task_id` | uuid | No foreign key |
-| `project_name` | text | Name at the time |
-| `task_title` | text | Title at the time |
-| `announcement_title` | text | Title at the time |
-| `milestone_name` | text | Name at the time |
-| `changes` | jsonb | `{ field: { from, to } }` |
 
 | `announcements` | Type | Rules |
 |---|---|---|
@@ -112,17 +135,33 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `deleted_at` | timestamptz | Set = in trash |
 | `deleted_by` | text | References `members` |
 
-| `task_updates` | Type | Rules |
+| `history` | Type | Rules |
 |---|---|---|
-| `id` | uuid | Primary key, generated |
-| `task_id` | uuid | References `tasks`, delete cascades |
-| `author_id` | text | References `members` |
-| `body` | text | Required, 1–1,000 characters |
+| `id` | bigint | Primary key, identity (always increasing) |
 | `created_at` | timestamptz | Defaults to now |
+| `actor_id` | text | References `members` |
+| `action` | text | Required |
+| `project_id` | uuid | No foreign key, so entries outlive what they describe |
+| `task_id` | uuid | No foreign key |
+| `project_name` | text | Name at the time |
+| `task_title` | text | Title at the time |
+| `announcement_title` | text | Title at the time |
+| `milestone_name` | text | Name at the time |
+| `changes` | jsonb | `{ field: { from, to } }` |
 
 Indexes: `tasks(project_id)`, `milestones(project_id)`, `task_updates(task_id)`, `history(project_id, id)`, `history(actor_id, id)`.
 
-Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
+The database also enforces lengths, the list of `status` values and the order of the two dates.
+
+### Migrations
+
+- `db/migrations/001_init.sql` creates the tables. Later changes get a new numbered file; applied files are never edited.
+- A `schema_migrations` table records what has run.
+- `db/seed.sql` adds the six members with default colors and is safe to run twice. Real data otherwise starts empty.
+
+### Values
+
+Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone. Times are sent as ISO 8601, history ids as text and counts as numbers.
 
 ## API contract
 
@@ -130,6 +169,7 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 
 - JSON in and out, camelCase names. Dates are `YYYY-MM-DD`; times are ISO 8601.
 - Every `POST`, `PATCH` and `DELETE` sends the header `X-Member-Id`.
+- A `PATCH` changes only the fields it sends.
 - Responses send `Cache-Control: no-store`. No CORS headers.
 - Errors: `{ "error": { "code", "message", "fields?" } }`
 
@@ -138,15 +178,25 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 | 400 | `validation_failed` | Bad input; `fields` says which |
 | 400 | `actor_required` | Missing or unknown `X-Member-Id` |
 | 403 | `forbidden` | Changing another person's color |
-| 404 | `not_found` | Missing, or in the trash |
+| 404 | `not_found` | Missing, in the trash, or no such route |
 | 405 | `method_not_allowed` | Wrong method |
 | 409 | `color_taken` | Color belongs to someone else |
 | 409 | `project_archived` | Change to an archived project |
-| 409 | `project_in_trash` | Restoring a task whose project is in the trash |
+| 409 | `project_in_trash` | Restoring a task or milestone whose project is in the trash |
 | 409 | `announcement_archived` | Editing an archived announcement |
 | 500 | `server_error` | Anything else; no database details |
 
+### Request rules
+
+- A body must be a JSON object, sent as `application/json`, of at most 100 KB.
+- Values of the wrong type give `validation_failed`. Unknown fields are ignored.
+- An id in the path that is not a valid id gives `not_found`. A bad query value gives `validation_failed`.
+- Text with the null character, and dates in year 0000, are refused: the database cannot store them.
+- Server errors are logged with the route and the error, never with what was typed.
+
 ### Shapes
+
+Defined in `shared/types.ts`.
 
 | Name | Fields |
 |---|---|
@@ -164,57 +214,68 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 | `TrashedProject` | `id`, `name`, `deletedAt`, `deletedBy`, `taskCount` |
 | `TrashedTask` | `id`, `title`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
 
-The client works out overdue and due soon from the device date, so the server never needs to know "today".
+The app works out overdue and due soon from the device date, so the server never needs to know "today".
 
 ### Routes
 
 | Method and route | Send | Receive |
 |---|---|---|
 | `GET /api/members` | | `Member[]` |
-| `PATCH /api/members?id=` | `color` | `Member` |
-| `GET /api/announcements?view=active\|archived` | | `Announcement[]`, newest first |
+| `PATCH /api/members/:id` | `color` | `Member` |
+| `GET /api/announcements?view=active\|archived` | | `Announcement[]` |
 | `POST /api/announcements` | `title`, `body?` | `Announcement` (201) |
-| `PATCH /api/announcements?id=` | `title?`, `body?`, `archived?` | `Announcement` |
-| `DELETE /api/announcements?id=` | | 204, moved to trash |
+| `PATCH /api/announcements/:id` | `title?`, `body?`, `archived?` | `Announcement` |
+| `DELETE /api/announcements/:id` | | 204, moved to trash |
 | `GET /api/projects?view=active\|archived` | | `ProjectSummary[]` |
 | `POST /api/projects` | `name`, `description?`, `targetDate?` | `Project` (201) |
-| `GET /api/projects/[id]` | | `Project` + `milestones: Milestone[]`, `tasks: Task[]` |
-| `PATCH /api/projects/[id]` | `name?`, `description?`, `targetDate?`, `archived?` | `Project` |
-| `DELETE /api/projects/[id]` | | 204, moved to trash |
+| `GET /api/projects/:id` | | `Project` + `milestones: Milestone[]`, `tasks: Task[]` |
+| `PATCH /api/projects/:id` | `name?`, `description?`, `targetDate?`, `archived?` | `Project` |
+| `DELETE /api/projects/:id` | | 204, moved to trash |
 | `POST /api/milestones` | `projectId`, `name`, `dueDate` | `Milestone` (201) |
-| `PATCH /api/milestones?id=` | `name?`, `dueDate?` | `Milestone` |
-| `DELETE /api/milestones?id=` | | 204, moved to trash |
+| `PATCH /api/milestones/:id` | `name?`, `dueDate?` | `Milestone` |
+| `DELETE /api/milestones/:id` | | 204, moved to trash |
+| `GET /api/tasks` | | `AssignedTask[]` from active projects |
 | `POST /api/tasks` | `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `milestoneId?`, `status?`, `notes?`, `link?` | `Task` (201) |
-| `GET /api/tasks` | | `AssignedTask[]` from active projects, soonest deadline first |
-| `PATCH /api/tasks/[id]` | Any task field, including `status` | `Task` |
-| `DELETE /api/tasks/[id]` | | 204, moved to trash |
-| `GET /api/tasks/[id]/updates` | | `TaskUpdate[]`, newest first |
-| `POST /api/tasks/[id]/updates` | `body` | `TaskUpdate` (201) |
+| `PATCH /api/tasks/:id` | Any task field, including `status` | `Task` |
+| `DELETE /api/tasks/:id` | | 204, moved to trash |
+| `GET /api/tasks/:id/updates` | | `TaskUpdate[]` |
+| `POST /api/tasks/:id/updates` | `body` | `TaskUpdate` (201) |
 | `GET /api/history?project=&member=&before=` | | `entries` (50 at most), `nextCursor` |
 | `GET /api/trash` | | `projects`, `milestones`, `tasks`, `announcements` |
-| `POST /api/trash/[type]/[id]` | | 204, restored |
-| `DELETE /api/trash/[type]/[id]` | | 204, deleted forever |
+| `POST /api/trash/:type/:id` | | 204, restored |
+| `DELETE /api/trash/:type/:id` | | 204, deleted forever |
 | `GET /api/export?format=json&date=` | | Backup file |
 | `GET /api/export?format=csv&project=&date=` | | CSV file |
 
 `type` is `project`, `milestone`, `task` or `announcement`.
 
-Members, announcements and milestones take `?id=`, and tasks are created through `/api/tasks`, so that the count stays at 12.
+### Order
+
+| List | Order |
+|---|---|
+| `GET /api/tasks` | Deadline, start date, creation |
+| A project’s tasks | Start date, deadline, creation |
+| Milestones | Due date, creation |
+| Projects, announcements | Newest first |
+| Updates, history, trash | Newest first |
 
 ## Rules the server enforces
 
-- **Archived projects** accept only unarchive, delete and export. Their tasks cannot be added, edited, deleted or restored. A task already in the trash can still be deleted forever.
-- **Trashed projects and tasks**, including every task of a trashed project, are hidden everywhere except the trash and the full backup.
-- The task list holds only tasks from active projects: not archived, not trashed. The client filters it for the to-do list, team view and search.
+- **Archived projects** accept only unarchive, delete and export. Their tasks and milestones cannot be added, edited, deleted or restored. One already in the trash can still be deleted forever.
+- **Trashed projects and tasks**, including every task of a trashed project, are hidden everywhere except the trash and the full backup. Their updates cannot be read.
+- The task list holds only tasks from active projects: not archived, not trashed. The app filters it for the to-do list, team view and search.
 - Updates can be added only to a task that is not trashed, in an active project. They are never edited.
 - A restored project returns as it was, including archived state. Tasks deleted on their own stay in the trash.
-- **Delete forever** works only on items already in the trash.
+- **Delete forever** works only on items already in the trash. A project takes its milestones, tasks and updates with it. History stays.
 - A person can change only their own color. This relies on the name picked in the app and is not real security.
-- A task’s milestone must be in the same project and not in the trash.
-- Trashing a milestone keeps its tasks and their link. While it is there, those tasks are returned with no milestone; restoring it brings the grouping back.
-- Milestones of archived or trashed projects follow the same rules as their tasks.
+- A task’s milestone must be in the same project and not in the trash. Leaving `milestoneId` out keeps it.
+- Trashing a milestone keeps its tasks and their link. While it is there, those tasks are returned with no milestone; restoring it brings the grouping back. Deleting it forever empties the link.
 - Anyone can post, edit, archive and delete any announcement. An archived one accepts only unarchive and delete.
 - A change that alters nothing writes no history.
+
+### One change, one transaction
+
+Each change locks the project row first and then the item, checks the rules, writes the change and writes its history. If anything fails, none of it is saved. This stops two people from slipping past a rule at the same moment.
 
 ## History
 
@@ -234,63 +295,115 @@ Written in the same transaction as the change it describes.
 - For notes, record that they changed, not the text.
 - Moving a task records `task.edited` with the old and new milestone names.
 
-## Export
+## Export and backups
 
-- **JSON:** members, projects, milestones, tasks, updates, announcements and history, including archived and trashed items, with a format version number.
+### Export
+
+- **JSON:** members, projects, milestones, tasks, updates, announcements and history, including archived and trashed items, with `formatVersion: 3`. Sent as a stream, so the 4.5 MB response limit does not apply as history grows.
 - **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link, Milestone.
 - CSV starts with a UTF-8 marker for Excel and escapes cells that begin with `=`, `+`, `-`, `@`, tab or return.
-- The client sends `date` so the file name matches the user's day.
+- The app sends `date` so the file name matches the user's day. The file name comes back in `Content-Disposition`.
+
+### Backups
+
+| Layer | Covers |
+|---|---|
+| Neon restore window | Rewinding the whole database, up to 6 hours back |
+| Nightly backup | A GitHub Actions job downloads the JSON export and keeps it for 90 days. The site address is a repository secret |
+| Download on **More** | A copy whenever someone wants one |
+
+`npm run db:restore` loads a JSON export into an **empty** database, keeping ids and continuing the history numbering. It refuses a database with data. The app itself has no restore button.
+
+## The app’s side
+
+| Task | Detail |
+|---|---|
+| HTTP client | `src/lib/api/http.ts` implements `ApiClient`: sends `X-Member-Id`, turns error responses into the same errors as the sample data, and treats an unreachable or unreadable response as `server_error` |
+| Files | Read exports without dropping the UTF-8 marker; take the file name from the response |
+| Changed fields only | Task, project, milestone and announcement forms send only what changed. Start date and deadline go together |
+| Data source | The real API by default; sample data only when asked for, for demos and tests. With real data, hide **Sample data** and its reset button |
+| Switching over | Remove `resync.sample.*` and `resync.seen.*` from the browser once |
+| Fresh data | Keep reloading when the page regains focus. No timed polling, so the database can sleep |
+| First request | After a quiet spell the database takes a moment to wake; check that loading placeholders cover it |
+
+Known limits, accepted for six people: two edits to the **same field** keep the later one, and repeating a save whose reply was lost can add an item twice.
+
+## Access and safety
+
+There is no login, as decided. Anyone with the address can read, change and delete, including through the API.
+
+| Measure | Detail |
+|---|---|
+| Address | A hard-to-guess Vercel domain; not listed by search engines |
+| Other sites | Writes need a custom header and no CORS is allowed, so another site cannot send them from a member’s browser |
+| Flooding | The one rate-limit rule of the free plan, on `/api` |
+| Previews | Need a Vercel sign-in and use the `dev` database branch |
+| Secrets | `DATABASE_URL` only in `.env.local` and Vercel |
+
+## Platform facts
+
+Checked on 2026-11-29. Check again when setting up.
+
+| Fact | Effect |
+|---|---|
+| Free (Hobby) Vercel: 12 functions, 4.5 MB bodies (streamed replies excepted), 300 s per request, 1 million calls a month | One function; stream the backup |
+| Hobby deploys a private repository only for commits authored by the account owner, and not from an organization | The repository is personal and commits so far are by its owner. Others’ commits would not deploy |
+| Vercel’s pages do not say how a co-author line is treated | Test it in the trial deployment |
+| Functions run in the US (`iad1`) unless set | Set Singapore (`sin1`), next to the database; confirm the free plan accepts it |
+| Node 24 is available; 26 is the default | Keep `engines` at `24.x` |
+| Free Neon: 1 GB storage, 100 compute hours a month, sleeps after 5 idle minutes, 6-hour restore window, 1 manual snapshot | Cap compute at 0.25; back up nightly |
+
+Sources: [Vercel runtimes](https://vercel.com/docs/functions/runtimes), [limits](https://vercel.com/docs/functions/limitations), [Git rules](https://vercel.com/docs/deployments/troubleshoot-project-collaboration), [regions](https://vercel.com/docs/functions/configuring-functions/region), [Neon plans](https://neon.com/docs/introduction/plans), [connecting from Vercel](https://neon.com/docs/guides/vercel-connection-methods).
 
 ## Steps
 
-### 1. Infrastructure
+Steps 1 and 2 need no accounts.
 
-- [ ] Create the Neon project in the region closest to the group, with a separate `dev` branch.
-- [ ] Create the Vercel project, link the GitHub repository, and use the same region.
-- [ ] Choose a hard-to-guess domain.
-- [ ] Set `DATABASE_URL`: production branch for Production, `dev` branch for Preview and `.env.local`.
-- [ ] Deploy a temporary `/api/health` route that imports from `server/` to confirm the setup, then remove it.
-- [ ] Check that the production link opens without a Vercel sign-in.
+### 0. Shared contract
 
-### 2. Shared contract
+- [x] Types, member ids, color palette, limits, progress values, input checks and CSV in `shared/`.
 
-- [x] Types, member ids, color palette and limits in `shared/` (also progress values, input checks and CSV, built with the frontend).
-- [ ] TypeScript settings covering `api/`, `server/`, `shared/` and `scripts/`.
+### 1. Database and rules
 
-### 3. Database
+- [x] Add `pg`, `@vercel/functions` and, for tests, `@electric-sql/pglite` (with `@types/pg`); remove `@neondatabase/serverless`.
+- [x] Migrations, seed and `npm run db:setup` (not yet run against a database online).
+- [x] `server/`: database interface, rules, queries and history writer, as an `ApiClient`.
+- [x] Turn `mock.test.ts` into the shared suite; add tests for failed changes leaving nothing behind.
 
-- [ ] `db/schema.sql` and `db/seed.sql` (six members with default colors; safe to run twice).
-- [ ] `npm run db:setup` script; run it on both branches.
+### 2. HTTP layer
 
-### 4. Foundation
+- [x] Router, request rules, errors, streamed export.
+- [x] `api/index.ts`, the rewrite, TypeScript settings and the Vite plugin.
+- [x] Test every route and error code.
 
-- [ ] Database client, request parsing, validation, error responses.
-- [ ] History writer used by every change.
+### 3. Trial deployment
 
-### 5. Routes
+Needs a Vercel account connected to the repository owner’s GitHub account, and a Neon account.
 
-- [ ] Members.
-- [ ] Projects, including archive.
-- [ ] Tasks, including the list across projects.
-- [ ] Task updates.
-- [ ] Announcements.
-- [ ] Milestones.
-- [ ] History with filters and paging.
-- [ ] Trash: list, restore, delete forever.
-- [ ] Export.
+- [ ] Neon project in Singapore with a `dev` branch.
+- [ ] Vercel project in the same region (`"regions": ["sin1"]` in `vercel.json`), with a hard-to-guess domain.
+- [ ] `DATABASE_URL`: production branch for Production, `dev` for Preview and `.env.local`.
+- [ ] Run `npm run db:setup` on both branches.
+- [ ] Merge the work into `main`, which production deploys from.
+- [ ] Confirm: the commit deploys, paths reach the function, the region is accepted, production opens without a Vercel sign-in, previews use `dev`.
+- [ ] Add the rate-limit rule.
+
+### 4. Connect the app
+
+- [ ] Everything in **The app’s side**.
+
+### 5. Backups
+
+- [ ] Restore script, tried into an empty branch.
+- [ ] Nightly job, and one downloaded backup checked.
 
 ### 6. Check
 
-- [ ] Add Vitest; test validation, history differences and CSV escaping.
-- [ ] Try every route and error code against the `dev` branch.
-- [ ] Confirm a failed change leaves no history entry.
-- [ ] `npm run build` and `npm run lint` pass.
-- [ ] Update LOG.md and CODEMAP.md.
-
-## Order with PLAN-A-01
-
-Do steps 1 and 2 first. After that, frontend and backend can be built at the same time.
+- [ ] Every screen on the deployed site, on a phone and a computer.
+- [ ] Two devices editing different fields of one task keep both changes.
+- [ ] `npm run build`, `npm run lint` and `npm test` pass.
+- [ ] Update PROJECTSPECS, CODEMAP.md, README.md and LOG.md.
 
 ## Done when
 
-Every route in the contract works on the deployed site, each change appears in history, and data survives a refresh.
+Every route works on the deployed site, two members see each other’s changes after returning to the page, each change appears in history, and a backup restores into an empty database with the same counts.

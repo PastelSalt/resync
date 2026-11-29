@@ -479,7 +479,7 @@ With a mouse on a desktop screen:
 
 - File names include the date.
 - CSV text is escaped so a spreadsheet never runs it as a formula.
-- Backups are downloaded by hand. This version cannot load a backup back into the app.
+- Backups are downloaded by hand, and nightly once the backend exists. The app cannot load one back; a script can (see [PLAN-B-01.md](PLAN-B-01.md#export-and-backups)).
 
 ## Add to home screen
 

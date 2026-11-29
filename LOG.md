@@ -2,6 +2,21 @@
 
 Newest entry first.
 
+## 2026-11-29 — Backend steps 1 and 2
+
+- Database tables, seed and `npm run db:setup`; the rules, queries and history as the same interface the sample data implements.
+- One Vercel Function with a router, request checks and a streamed backup; `npm run dev` serves `/api`.
+- The API tests now run on both sample data and the server. Sample data and server share how changes are described.
+- Both now refuse the null character and dates in year 0.
+- Swapped `@neondatabase/serverless` for `pg`.
+- Build, lint and 146 tests pass. Not tried against a database or on Vercel. The app still uses sample data.
+
+## 2026-11-29 — Backend plan review
+
+- Compared PLAN-B-01.md with the built app and current Vercel and Neon documents, and revised it. Nothing is built.
+- Main changes: one function with a router, the standard Postgres driver, tests shared with the sample data, a section for connecting the app, and restorable nightly backups.
+- Found for later: edit forms send every field, which would undo a teammate’s change once data is shared.
+
 ## 2026-11-29 — Refinement rounds 1–5
 
 - Text is at least 14 px; long titles, names and descriptions are shortened.

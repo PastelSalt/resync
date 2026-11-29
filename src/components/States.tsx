@@ -4,7 +4,7 @@ import Card from '@mui/material/Card'
 import Skeleton from '@mui/material/Skeleton'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
-import { errorMessage } from '../lib/api/errors.ts'
+import { errorMessage } from '../../shared/errors.js'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
 
 export function Loading({ rows = 3, height = 96 }: { rows?: number; height?: number }) {
