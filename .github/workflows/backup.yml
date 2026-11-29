@@ -29,7 +29,7 @@ jobs:
             --output "resync-backup-$day.json" \
             "${SITE_URL%/}/api/export?format=json&date=$day"
           # A page or a cut-off file is not a backup.
-          jq --exit-status '.formatVersion == 3 and (.members | length) > 0' "resync-backup-$day.json" > /dev/null
+          jq --exit-status '.formatVersion == 4 and (.members | length) > 0' "resync-backup-$day.json" > /dev/null
 
       - name: Keep it for 90 days
         uses: actions/upload-artifact@v7

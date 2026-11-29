@@ -22,6 +22,7 @@ import {
   colorQuestion,
   datesQuestion,
   deleteQuestion,
+  moveQuestion,
   purgeQuestion,
   restoreQuestion,
   statusQuestion,
@@ -121,6 +122,17 @@ export function useActions() {
       return run(() => api.updateTask(task.id, dates), {
         text: `“${task.title}” ${oneDay ? 'is now on' : 'now runs'} ${range}`,
         undo: () => api.updateTask(task.id, { startDate: task.startDate, deadline: task.deadline }),
+      })
+    },
+    /** Puts a task under another milestone, or under none, and back if saving fails. */
+    setMilestone: async (task: Task, from: Milestone | null, to: Milestone | null) => {
+      const late = to !== null && task.status !== 'done' && task.deadline > to.dueDate
+      if (!(await ask(moveQuestion(task.title, from?.name ?? null, to?.name ?? null, late)))) return false
+      const milestoneId = to?.id ?? null
+      showNow(task, { milestoneId })
+      return run(() => api.updateTask(task.id, { milestoneId }), {
+        text: to ? `Moved “${task.title}” to “${to.name}”` : `“${task.title}” is now under no milestone`,
+        undo: () => api.updateTask(task.id, { milestoneId: task.milestoneId }),
       })
     },
     setArchived: (project: Project, archived: boolean) =>

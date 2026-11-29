@@ -1,6 +1,7 @@
 import { createTheme } from '@mui/material/styles'
 import type {} from '@mui/x-date-pickers/themeAugmentation'
-import { BORDER, COLORS, RADIUS, SMALL_TEXT } from './colors.ts'
+import { BORDER, COLORS, faded, RADIUS, SMALL_TEXT } from './colors.ts'
+import { cssVariables, type ThemeColors } from './tokens.ts'
 
 /** Thicker and darker than any outline, so keyboard focus stands apart. */
 const focusRing = { outline: `3px solid ${COLORS.text}`, outlineOffset: 2 }
@@ -17,23 +18,24 @@ const alertColors = {
   error: [COLORS.overdueSoft, COLORS.overdueOutline, COLORS.overdue],
 } as const
 
-export const theme = createTheme({
+/** MUI works with real color values; the rest of the styles follow the CSS variables. */
+export const createAppTheme = ({ mode, tokens }: ThemeColors) => createTheme({
   palette: {
-    mode: 'light',
+    mode,
     primary: {
-      main: COLORS.primary,
-      light: COLORS.selected,
-      dark: COLORS.primaryHover,
-      contrastText: COLORS.white,
+      main: tokens.primary,
+      light: tokens.selected,
+      dark: tokens.primaryHover,
+      contrastText: tokens.onPrimary,
     },
-    error: { main: COLORS.overdue, contrastText: COLORS.white },
-    warning: { main: COLORS.soon, contrastText: COLORS.white },
-    success: { main: COLORS.primary, contrastText: COLORS.white },
-    info: { main: COLORS.primary, contrastText: COLORS.white },
-    background: { default: COLORS.white, paper: COLORS.white },
-    text: { primary: COLORS.text, secondary: COLORS.textSecondary },
-    divider: COLORS.line,
-    action: { hover: COLORS.soft },
+    error: { main: tokens.overdue, contrastText: tokens.onDanger },
+    warning: { main: tokens.soon, contrastText: tokens.surface },
+    success: { main: tokens.primary, contrastText: tokens.onPrimary },
+    info: { main: tokens.primary, contrastText: tokens.onPrimary },
+    background: { default: tokens.page, paper: tokens.surface },
+    text: { primary: tokens.text, secondary: tokens.textSecondary },
+    divider: tokens.line,
+    action: { hover: tokens.soft },
   },
   typography: {
     fontFamily: "'Fredoka Variable', Fredoka, system-ui, sans-serif",
@@ -53,7 +55,8 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        html: { colorScheme: 'light' },
+        ':root': cssVariables(tokens),
+        html: { colorScheme: mode },
         // The pattern sits on its own fixed layer: iPhones stutter on fixed backgrounds.
         'body::before': {
           content: '""',
@@ -83,7 +86,7 @@ export const theme = createTheme({
     },
     MuiBackdrop: {
       styleOverrides: {
-        root: { '&:not(.MuiBackdrop-invisible)': { backgroundColor: 'rgb(34 53 43 / 0.35)' } },
+        root: { '&:not(.MuiBackdrop-invisible)': { backgroundColor: faded(COLORS.shadow, mode === 'dark' ? 65 : 35) } },
       },
     },
     MuiButtonBase: {
@@ -99,7 +102,7 @@ export const theme = createTheme({
           borderRadius: RADIUS.control,
           padding: '6px 14px',
           border: BORDER.control,
-          backgroundColor: COLORS.white,
+          backgroundColor: COLORS.surface,
           color: COLORS.greenText,
           '&:hover': { backgroundColor: COLORS.soft, border: BORDER.control },
           '&.Mui-disabled': { border: `2px dashed ${COLORS.cardOutline}` },
@@ -109,7 +112,7 @@ export const theme = createTheme({
               style: {
                 backgroundColor: COLORS.primary,
                 borderColor: COLORS.primary,
-                color: COLORS.white,
+                color: COLORS.onPrimary,
                 '&:hover': { backgroundColor: COLORS.primaryHover, borderColor: COLORS.primaryHover },
               },
             },
@@ -130,8 +133,8 @@ export const theme = createTheme({
               style: {
                 backgroundColor: COLORS.overdue,
                 borderColor: COLORS.overdue,
-                color: COLORS.white,
-                '&:hover': { backgroundColor: '#86302A', borderColor: '#86302A' },
+                color: COLORS.onDanger,
+                '&:hover': { backgroundColor: COLORS.dangerHover, borderColor: COLORS.dangerHover },
               },
             },
             {
@@ -167,7 +170,7 @@ export const theme = createTheme({
         root: {
           borderRadius: RADIUS.card,
           border: `2px solid ${COLORS.primaryHover}`,
-          boxShadow: '0 4px 14px rgb(34 53 43 / 0.25)',
+          boxShadow: `0 4px 14px ${faded(COLORS.shadow, 25)}`,
         },
       },
     },
@@ -192,6 +195,13 @@ export const theme = createTheme({
         paper: { border: BORDER.card, borderRadius: RADIUS.control, boxShadow: 'none' },
       },
     },
+    // The list under a field that is typed into looks like a menu.
+    MuiAutocomplete: {
+      styleOverrides: {
+        paper: { border: BORDER.card, borderRadius: RADIUS.control, boxShadow: 'none' },
+        option: { '&&': { minHeight: 44 }, '&&[aria-selected="true"], &&[aria-selected="true"].Mui-focused': selected },
+      },
+    },
     MuiMenuItem: {
       styleOverrides: {
         root: {
@@ -204,7 +214,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: RADIUS.control,
-          backgroundColor: COLORS.white,
+          backgroundColor: COLORS.surface,
           '&:hover:not(.Mui-focused):not(.Mui-error) .MuiOutlinedInput-notchedOutline': {
             borderColor: COLORS.primaryHover,
           },
@@ -214,7 +224,7 @@ export const theme = createTheme({
     },
     MuiPickersOutlinedInput: {
       styleOverrides: {
-        root: { borderRadius: RADIUS.control, backgroundColor: COLORS.white },
+        root: { borderRadius: RADIUS.control, backgroundColor: COLORS.surface },
         notchedOutline: { borderColor: COLORS.outline, borderWidth: 2, '& legend': { fontSize: '0.875em' } },
       },
     },
@@ -246,7 +256,7 @@ export const theme = createTheme({
           borderRadius: RADIUS.pill,
           fontWeight: 500,
           fontSize: SMALL_TEXT,
-          backgroundColor: COLORS.white,
+          backgroundColor: COLORS.surface,
           border: `1.5px solid ${COLORS.outline}`,
         },
       },
@@ -283,7 +293,7 @@ export const theme = createTheme({
           textTransform: 'none',
           borderRadius: RADIUS.control,
           border: BORDER.control,
-          backgroundColor: COLORS.white,
+          backgroundColor: COLORS.surface,
           color: COLORS.greenText,
           '&.Mui-selected': selected,
           '&.Mui-focusVisible': { ...focusRing, outlineOffset: -5 },
@@ -297,7 +307,7 @@ export const theme = createTheme({
           padding: '6px 14px',
           borderRadius: RADIUS.control,
           border: BORDER.control,
-          backgroundColor: COLORS.white,
+          backgroundColor: COLORS.surface,
           color: COLORS.greenText,
           textTransform: 'none',
           '&:hover': { backgroundColor: COLORS.soft },
@@ -331,7 +341,7 @@ export const theme = createTheme({
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          backgroundColor: COLORS.white,
+          backgroundColor: COLORS.surface,
           color: COLORS.text,
           border: BORDER.control,
           fontSize: SMALL_TEXT,

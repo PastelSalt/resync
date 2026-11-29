@@ -33,7 +33,7 @@ describeApi('server API', async () => {
 describe('a change that fails part way', () => {
   beforeEach(() => freshData(db))
 
-  const input = { title: 'Task', assigneeId: 'mark' as const, startDate: '2026-12-01', deadline: '2026-12-03' }
+  const input = { title: 'Task', assigneeIds: ['mark' as const], startDate: '2026-12-01', deadline: '2026-12-03' }
   const broken = (match: RegExp, after = 0) =>
     createServerApi({ db: failingOn(db, match, after), getActorId: () => 'kyle' })
 
@@ -126,7 +126,7 @@ describe('migrations', () => {
   it('applies each file once and leaves nothing of one that fails', async () => {
     const database = pgliteDatabase(empty)
     const url = pathToFileURL(`${folder}/`)
-    expect(await migrate(database, url)).toEqual(['001_init.sql'])
+    expect(await migrate(database, url)).toEqual(['001_init.sql', '002_people_and_prerequisites.sql'])
 
     await writeFile(join(folder, 'migrations', '002_bad.sql'), 'CREATE TABLE extra (id int); SELECT 1 / 0;')
     await expect(migrate(database, url)).rejects.toThrow(/division by zero/)

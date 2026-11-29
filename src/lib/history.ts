@@ -20,6 +20,12 @@ const colorName = (key: string | null) => (isColorKey(key) ? colorOf(key).label 
 
 const progressName = (key: string | null) => (isProgress(key) ? progressLabel(key) : 'none')
 
+/** Several people, stored as ids joined by commas. */
+const peopleNames = (ids: string | null) => (ids ? ids.split(',').map(memberName).join(', ') : 'nobody')
+
+/** Several titles, stored joined by semicolons. */
+const titleNames = (titles: string | null) => (titles ? titles.split('; ').map(quote).join(', ') : 'none')
+
 const dateName = (value: string | null, today: string) => (value ? formatDay(value, today) : 'none')
 
 function fieldLine(field: string, from: string | null, to: string | null, today: string): string {
@@ -28,6 +34,10 @@ function fieldLine(field: string, from: string | null, to: string | null, today:
       return `Title: ${quote(from)} → ${quote(to)}`
     case 'assigneeId':
       return `Responsible: ${memberName(from)} → ${memberName(to)}`
+    case 'assigneeIds':
+      return `Responsible: ${peopleNames(from)} → ${peopleNames(to)}`
+    case 'prerequisites':
+      return `Prerequisites: ${titleNames(from)} → ${titleNames(to)}`
     case 'startDate':
       return `Start: ${dateName(from, today)} → ${dateName(to, today)}`
     case 'deadline':
@@ -69,6 +79,8 @@ function taskEdit(entry: HistoryEntry, today: string): HistoryText {
     {
       title: `renamed ${quote(from)} to ${quote(to)}`,
       assigneeId: `reassigned ${title}: ${memberName(from)} → ${memberName(to)}`,
+      assigneeIds: `changed who is responsible for ${title}: ${peopleNames(from)} → ${peopleNames(to)}`,
+      prerequisites: `changed what ${title} needs first: ${titleNames(from)} → ${titleNames(to)}`,
       startDate: `moved the start of ${title}: ${dates}`,
       deadline: `moved the deadline of ${title}: ${dates}`,
       notes: `edited the notes of ${title}`,

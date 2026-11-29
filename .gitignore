@@ -28,3 +28,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Downloaded copies of the live data: they hold member names
+backups/

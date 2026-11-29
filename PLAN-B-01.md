@@ -1,6 +1,6 @@
 # PLAN-B-01 — Server (Backend)
 
-**Status:** A working first version is live at [resync-syncra.vercel.app](https://resync-syncra.vercel.app); saving was confirmed there on 2026-11-29. Still open: the preview database, a restore into Neon and the rest of step 6. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** A working first version is live at [resync-syncra.vercel.app](https://resync-syncra.vercel.app); saving was confirmed there on 2026-11-29. Still open: the preview database, a restore into Neon and the rest of step 6. The contract also covers the changes of [PLAN-S-01.md](PLAN-S-01.md) (several people, prerequisites, backup format 4), which are built but not yet published. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
 
 ## Goal
 
@@ -105,7 +105,8 @@ tests/     The API tests that sample data and server both run
 | `project_id` | uuid | References `projects`, delete cascades |
 | `milestone_id` | uuid | Optional, references `milestones`, emptied if it is deleted forever |
 | `title` | text | Required, 1–200 characters |
-| `assignee_id` | text | Required, references `members` |
+| `assignee_id` | text | Required, references `members`. The first of the list below |
+| `assignee_ids` | text[] | 1–6 member ids. Empty on tasks saved before it existed |
 | `start_date` | date | Required |
 | `deadline` | date | Required, not before `start_date` |
 | `status` | text | `todo` (default), `in_progress`, `blocked`, `review`, `done` |
@@ -114,6 +115,11 @@ tests/     The API tests that sample data and server both run
 | `created_at` | timestamptz | Defaults to now |
 | `deleted_at` | timestamptz | Set = in trash |
 | `deleted_by` | text | References `members` |
+
+| `task_prerequisites` | Type | Rules |
+|---|---|---|
+| `task_id` | uuid | References `tasks`, delete cascades |
+| `prerequisite_id` | uuid | References `tasks`, delete cascades; not `task_id`. The pair is the key |
 
 | `task_updates` | Type | Rules |
 |---|---|---|
@@ -149,13 +155,13 @@ tests/     The API tests that sample data and server both run
 | `milestone_name` | text | Name at the time |
 | `changes` | jsonb | `{ field: { from, to } }` |
 
-Indexes: `tasks(project_id)`, `milestones(project_id)`, `task_updates(task_id)`, `history(project_id, id)`, `history(actor_id, id)`.
+Indexes: `tasks(project_id)`, `milestones(project_id)`, `task_updates(task_id)`, `task_prerequisites(prerequisite_id)`, `history(project_id, id)`, `history(actor_id, id)`.
 
 The database also enforces lengths, the list of `status` values and the order of the two dates.
 
 ### Migrations
 
-- `db/migrations/001_init.sql` creates the tables. Later changes get a new numbered file; applied files are never edited.
+- `db/migrations/001_init.sql` creates the tables; `002_people_and_prerequisites.sql` adds the list of people and the prerequisites. Later changes get a new numbered file; applied files are never edited.
 - A `schema_migrations` table records what has run.
 - `db/seed.sql` adds the six members with default colors and is safe to run twice. Real data otherwise starts empty.
 
@@ -189,7 +195,7 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone. Time
 ### Request rules
 
 - A body must be a JSON object, sent as `application/json`, of at most 100 KB.
-- Values of the wrong type give `validation_failed`. Unknown fields are ignored.
+- Values of the wrong type give `validation_failed`; `assigneeIds` and `prerequisiteIds` must be lists of text. Unknown fields are ignored.
 - An id in the path that is not a valid id gives `not_found`. A bad query value gives `validation_failed`.
 - Text with the null character, and dates in year 0000, are refused: the database cannot store them.
 - Server errors are logged with the route and the error, never with what was typed.
@@ -202,8 +208,8 @@ Defined in `shared/types.ts`.
 |---|---|
 | `Member` | `id`, `name`, `color` |
 | `Project` | `id`, `name`, `description`, `targetDate`, `createdAt`, `archivedAt` |
-| `ProjectSummary` | `Project` + `tasks`: list of `assigneeId`, `deadline`, `status` |
-| `Task` | `id`, `projectId`, `milestoneId`, `title`, `assigneeId`, `startDate`, `deadline`, `status`, `notes`, `link`, `createdAt`, `updateCount` |
+| `ProjectSummary` | `Project` + `tasks`: list of `assigneeIds`, `deadline`, `status` |
+| `Task` | `id`, `projectId`, `milestoneId`, `title`, `assigneeIds`, `prerequisiteIds`, `startDate`, `deadline`, `status`, `notes`, `link`, `createdAt`, `updateCount` |
 | `TaskUpdate` | `id`, `taskId`, `authorId`, `body`, `createdAt` |
 | `AssignedTask` | `Task` + `projectName`, `milestoneName` |
 | `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskId`, `taskTitle`, `announcementTitle`, `milestoneName`, `changes` |
@@ -213,6 +219,8 @@ Defined in `shared/types.ts`.
 | `TrashedMilestone` | `id`, `name`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
 | `TrashedProject` | `id`, `name`, `deletedAt`, `deletedBy`, `taskCount` |
 | `TrashedTask` | `id`, `title`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
+
+`assigneeIds` holds one or more member ids in team order. For pages opened before it existed, every task sent also has `assigneeId` (the first), and a request may send `assigneeId` instead of a list of one. Remove both in a later release.
 
 The app works out overdue and due soon from the device date, so the server never needs to know "today".
 
@@ -235,7 +243,7 @@ The app works out overdue and due soon from the device date, so the server never
 | `PATCH /api/milestones/:id` | `name?`, `dueDate?` | `Milestone` |
 | `DELETE /api/milestones/:id` | | 204, moved to trash |
 | `GET /api/tasks` | | `AssignedTask[]` from active projects |
-| `POST /api/tasks` | `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `milestoneId?`, `status?`, `notes?`, `link?` | `Task` (201) |
+| `POST /api/tasks` | `projectId`, `title`, `assigneeIds`, `startDate`, `deadline`, `milestoneId?`, `prerequisiteIds?`, `status?`, `notes?`, `link?` | `Task` (201) |
 | `PATCH /api/tasks/:id` | Any task field, including `status` | `Task` |
 | `DELETE /api/tasks/:id` | | 204, moved to trash |
 | `GET /api/tasks/:id/updates` | | `TaskUpdate[]` |
@@ -270,6 +278,8 @@ The app works out overdue and due soon from the device date, so the server never
 - A person can change only their own color. This relies on the name picked in the app and is not real security.
 - A task’s milestone must be in the same project and not in the trash. Leaving `milestoneId` out keeps it.
 - Trashing a milestone keeps its tasks and their link. While it is there, those tasks are returned with no milestone; restoring it brings the grouping back. Deleting it forever empties the link.
+- Prerequisites are tasks of the same project, at most 50, never the task itself, and never in a loop (links involving trashed tasks count).
+- A prerequisite in the trash is left out of what is sent but stays linked, also when the task is saved. Restoring it brings the link back; deleting it forever removes it. An unfinished prerequisite blocks nothing.
 - Anyone can post, edit, archive and delete any announcement. An archived one accepts only unarchive and delete.
 - A change that alters nothing writes no history.
 
@@ -294,13 +304,14 @@ Written in the same transaction as the change it describes.
 - A posted update records `task.update_added`, without its text.
 - For notes, record that they changed, not the text.
 - Moving a task records `task.edited` with the old and new milestone names.
+- A change of people records `assigneeIds` (ids joined by commas); entries from before use `assigneeId`. A change of prerequisites records `prerequisites` (titles at the time, joined by semicolons).
 
 ## Export and backups
 
 ### Export
 
-- **JSON:** members, projects, milestones, tasks, updates, announcements and history, including archived and trashed items, with `formatVersion: 3`. Sent as a stream, so the 4.5 MB response limit does not apply as history grows.
-- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link, Milestone.
+- **JSON:** members, projects, milestones, tasks, prerequisites (`taskId`, `prerequisiteId`), updates, announcements and history, including archived and trashed items, with `formatVersion: 4`. Sent as a stream, so the 4.5 MB response limit does not apply as history grows.
+- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link, Milestone, Prerequisites. Several names or titles are joined by semicolons.
 - CSV starts with a UTF-8 marker for Excel and escapes cells that begin with `=`, `+`, `-`, `@`, tab or return.
 - The app sends `date` so the file name matches the user's day. The file name comes back in `Content-Disposition`.
 
@@ -312,7 +323,7 @@ Written in the same transaction as the change it describes.
 | Nightly backup | A GitHub Actions job downloads the JSON export and keeps it for 90 days. The site address is a repository secret |
 | Download on **More** | A copy whenever someone wants one |
 
-`npm run db:restore -- <file>` creates the tables if needed and loads a JSON export into an **empty** database, keeping ids and continuing the history numbering. It refuses a database with data, and saves all of the file or none. The app itself has no restore button.
+`npm run db:restore -- <file>` creates the tables if needed and loads a JSON export (format 3 or 4) into an **empty** database, keeping ids and continuing the history numbering. It refuses a database with data, and saves all of the file or none. The app itself has no restore button.
 
 ## The app’s side
 

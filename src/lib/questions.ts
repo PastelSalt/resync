@@ -78,7 +78,18 @@ export const datesQuestion = (title: string, from: string, to: string): Question
   confirmLabel: 'Change dates',
 })
 
-export const archiveQuestion = (kind: 'project' | 'announcement', name: string, archive: boolean): Question => {
+/** For a task dragged to another milestone. A null name is "No milestone". */
+export const moveQuestion = (title: string, from: string | null, to: string | null, late: boolean): Question => ({
+  title: 'Move task?',
+  text: quote(title),
+  details: [
+    `Milestone: ${from ?? 'none'} → ${to ?? 'none'}`,
+    ...(late ? ['It ends after that milestone is due.'] : []),
+  ],
+  confirmLabel: 'Move task',
+})
+
+export const archiveQuestion =(kind: 'project' | 'announcement', name: string, archive: boolean): Question => {
   const verb = archive ? 'Archive' : 'Unarchive'
   const effect = {
     project: ['becomes view-only and moves to Archived.', 'can be changed again.'],
@@ -128,6 +139,15 @@ export const colorQuestion = (color: string): Question => ({
   text: `Everyone will see your tasks in ${color}.`,
   confirmLabel: 'Change color',
 })
+
+/** Asked before a form with typed changes makes way for another task. */
+export const discardQuestion: Question = {
+  title: 'Discard changes?',
+  text: 'Opening the other task leaves behind what you changed here.',
+  confirmLabel: 'Discard',
+  cancelLabel: 'Keep editing',
+  danger: true,
+}
 
 export const needsProjectQuestion: Question = {
   title: 'Add a project first',

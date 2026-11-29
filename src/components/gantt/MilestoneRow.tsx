@@ -6,7 +6,7 @@ import IconButton from '@mui/material/IconButton'
 import { daysBetween } from '../../lib/dates.ts'
 import type { GanttRange } from '../../lib/gantt.ts'
 import type { MilestoneGroup } from '../../lib/milestones.ts'
-import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
+import { COLORS, faded, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { MilestoneMenu, type MilestoneActions } from '../MilestoneMenu.tsx'
 import { milestoneLook } from '../milestoneStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
@@ -26,6 +26,8 @@ interface MilestoneRowProps {
   dayWidth: number
   actions?: MilestoneActions
   onToggle: (group: MilestoneGroup) => void
+  /** A dragged task would be dropped here. */
+  targeted?: boolean
 }
 
 function Timeline({
@@ -34,7 +36,7 @@ function Timeline({
   archived,
   range,
   dayWidth,
-}: Omit<MilestoneRowProps, 'layout' | 'nameWidth' | 'onToggle'>) {
+}: Omit<MilestoneRowProps, 'layout' | 'nameWidth' | 'onToggle' | 'targeted'>) {
   const { milestone, state, done, total } = group
   if (!milestone) return null
   const { name, count, due } = milestoneLook(group, today, archived)
@@ -58,7 +60,7 @@ function Timeline({
             height: BAR_HEIGHT,
             border: `2px solid ${edge}`,
             borderRadius: RADIUS.pill,
-            bgcolor: COLORS.white,
+            bgcolor: COLORS.surface,
             overflow: 'hidden',
           }}
         >
@@ -76,7 +78,7 @@ function Timeline({
           transform: 'rotate(45deg)',
           borderRadius: '3px',
           border: `2px solid ${edge}`,
-          bgcolor: state === 'done' ? COLORS.primary : (warning?.background ?? COLORS.white),
+          bgcolor: state === 'done' ? COLORS.primary : (warning?.background ?? COLORS.surface),
         }}
       />
     </Box>
@@ -84,7 +86,8 @@ function Timeline({
 }
 
 export function MilestoneRow(props: MilestoneRowProps) {
-  const { group, layout, nameWidth, today, archived, actions, onToggle } = props
+  const { group, layout, nameWidth, today, archived, actions, onToggle, targeted } = props
+  const nameBackground = targeted ? COLORS.selected : COLORS.soft
   const { name, Icon, color, shortDate } = milestoneLook(group, today, archived)
   const flagged = group.state === 'overdue' || group.state === 'soon'
   const tally = group.milestone ? `${group.done}/${group.total}` : ''
@@ -93,17 +96,18 @@ export function MilestoneRow(props: MilestoneRowProps) {
 
   return (
     <Box
+      data-group={group.key}
       sx={{
         display: 'flex',
         height: MILESTONE_ROW_HEIGHT,
         borderBottom: `1px solid ${COLORS.line}`,
-        backgroundColor: `${COLORS.primary}0f`,
+        backgroundColor: faded(COLORS.primary, targeted ? 25 : 6),
       }}
     >
       {isWide(layout) ? (
         <Box
           sx={{
-            ...cellSx(nameWidth, COLORS.soft),
+            ...cellSx(nameWidth, nameBackground),
             display: 'grid',
             gridTemplateColumns: columns(layout),
             alignItems: 'center',
@@ -156,7 +160,7 @@ export function MilestoneRow(props: MilestoneRowProps) {
           </Box>
         </Box>
       ) : (
-        <Box sx={{ ...cellSx(nameWidth, COLORS.soft), display: 'flex', alignItems: 'center' }}>
+        <Box sx={{ ...cellSx(nameWidth, nameBackground), display: 'flex', alignItems: 'center' }}>
           <ButtonBase
             aria-label={toggleLabel}
             aria-expanded={!group.folded}

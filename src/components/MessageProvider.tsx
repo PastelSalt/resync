@@ -1,4 +1,5 @@
 import Alert from '@mui/material/Alert'
+import { COLORS, faded } from '../theme/colors.ts'
 import Button from '@mui/material/Button'
 import Snackbar from '@mui/material/Snackbar'
 import { useCallback, useState, type ReactNode } from 'react'
@@ -30,7 +31,7 @@ export function MessageProvider({ children }: { children: ReactNode }) {
       >
         <Alert
           severity={current?.severity ?? 'success'}
-          sx={{ width: '100%', boxShadow: '0 6px 18px rgb(34 53 43 / 0.2)' }}
+          sx={{ width: '100%', boxShadow: `0 6px 18px ${faded(COLORS.shadow, 20)}` }}
           action={
             current?.actionLabel ? (
               <Button

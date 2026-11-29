@@ -1,11 +1,16 @@
 // A form sends only what was changed in it. Fields left alone keep whatever a
 // teammate may have saved since the form was opened.
+import { sameList } from '../../shared/changes.js'
+
+/** Whether a field is as it was. Lists are compared by what is in them. */
+export const sameValue = (a: unknown, b: unknown) =>
+  Array.isArray(a) && Array.isArray(b) ? sameList(a, b) : a === b
 
 /** The fields of `now` that differ from what the form `opened` with. */
 export function changedFields<Fields extends object>(opened: Fields, now: Fields): Partial<Fields> {
   const patch: Partial<Fields> = {}
   for (const key of Object.keys(now) as (keyof Fields)[]) {
-    if (now[key] !== opened[key]) patch[key] = now[key]
+    if (!sameValue(now[key], opened[key])) patch[key] = now[key]
   }
   return patch
 }

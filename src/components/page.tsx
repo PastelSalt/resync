@@ -110,7 +110,7 @@ function Figures({ figures, phone }: { figures: Figure[]; phone: boolean }) {
                 color: 'inherit',
                 textDecoration: 'none',
                 ...(to && {
-                  '&:hover': { bgcolor: COLORS.white },
+                  '&:hover': { bgcolor: COLORS.surface },
                   '&:focus-visible': { outline: `3px solid ${COLORS.text}`, outlineOffset: 2 },
                 }),
               }}
@@ -176,7 +176,7 @@ export function Banner({ title, text, back, actions, phoneAction, figures, child
         gap: { xs: 1.5, sm: 2 },
         p: { xs: 2, sm: 3 },
         ...(short && { gap: 0.5, py: 1.5 }),
-        background: `linear-gradient(115deg, ${COLORS.selected} 0%, ${COLORS.soft} 45%, ${COLORS.white} 100%)`,
+        background: `linear-gradient(115deg, ${COLORS.selected} 0%, ${COLORS.soft} 45%, ${COLORS.surface} 100%)`,
       }}
     >
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: short ? 0.5 : 2 }}>
@@ -259,7 +259,7 @@ export function ProgressBar({ done, total, label }: { done: number; total: numbe
         height: 12,
         borderRadius: RADIUS.pill,
         border: `2px solid ${COLORS.primary}`,
-        bgcolor: COLORS.white,
+        bgcolor: COLORS.surface,
         overflow: 'hidden',
       }}
     >

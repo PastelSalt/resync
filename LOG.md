@@ -2,6 +2,14 @@
 
 Newest entry first.
 
+## 2026-11-29 — Team suggestions built
+
+- All four releases of PLAN-S-01.md: start date beside the deadline, dragging tasks to milestones, several people responsible, prerequisites, a monthly calendar, and light, dark, dark green and custom themes.
+- New migration `002_people_and_prerequisites.sql` and backup format 4. Restore still loads format 3.
+- Checked on sample data at 320, 375, 900 and 1280 px, and that the published server still works on a migrated test database.
+- Fixed on the way: at 320 px the form was a few pixels too wide and the third tab was cut off.
+- Not published. The live database has not been migrated.
+
 ## 2026-11-29 — Team suggestions
 
 - Recorded the team’s requests in SUGGESTIONS.md.

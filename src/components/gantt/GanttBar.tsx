@@ -1,7 +1,6 @@
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Portal from '@mui/material/Portal'
-import { alpha } from '@mui/material/styles'
 import Tooltip from '@mui/material/Tooltip'
 import { useState, type RefObject } from 'react'
 import { progressLabel } from '../../../shared/progress.js'
@@ -14,9 +13,10 @@ import {
   type GanttRange,
   type TaskDates,
 } from '../../lib/gantt.ts'
+import { bands, barLabel } from '../../lib/people.ts'
 import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText } from '../../lib/status.ts'
-import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
+import { BORDER, COLORS, doneFill, faded, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { ROW_HEIGHT } from './sizes.ts'
 import { useBarDrag } from './useBarDrag.ts'
@@ -53,7 +53,8 @@ export function GanttBar({
   onOpen,
   onDrop,
 }: GanttBarProps) {
-  const member = useMemberLookup()(task.assigneeId)
+  const people = task.assigneeIds.map(useMemberLookup())
+  const names = people.map((person) => person.name).join(', ')
   const [hovered, setHovered] = useState(false)
   // Finished work and archived projects stay where they are.
   const movable = draggable && !archived && task.status !== 'done'
@@ -66,9 +67,14 @@ export function GanttBar({
   const dates = formatRange(shown.startDate, shown.deadline, today)
   const progress = progressLabel(task.status)
   const warning = dueText(shown, today, archived)
-  const label = [task.title, member.name, dates, progress, warning].filter(Boolean).join(', ')
+  const label = [task.title, names, dates, progress, warning].filter(Boolean).join(', ')
   const outline = due === 'overdue' || due === 'soon' ? STATUS_STYLE[due].outline : null
   const resizable = movable && width >= MIN_RESIZE_WIDTH
+  const finished = task.status === 'done'
+  const fills = people.map(({ color }) => (finished ? doneFill(color.hex) : color.hex))
+  const several = people.length > 1
+  /** Narrower bars have no room for a name. */
+  const nameFits = width >= (several ? 92 : 68)
 
   return (
     <>
@@ -81,7 +87,7 @@ export function GanttBar({
           <>
             <strong>{task.title}</strong>
             <br />
-            {member.name}
+            {names}
             <br />
             {dates} · {progress}
             {warning && ` · ${warning}`}
@@ -123,8 +129,8 @@ export function GanttBar({
               mx: '1px',
               display: 'flex',
               borderRadius: RADIUS.bar,
-              bgcolor: COLORS.white,
-              ...(drag.dragging && { boxShadow: '0 4px 12px rgb(34 53 43 / 0.3)' }),
+              bgcolor: COLORS.surface,
+              ...(drag.dragging && { boxShadow: `0 4px 12px ${faded(COLORS.shadow, 30)}` }),
             }}
           >
             <Box
@@ -138,14 +144,16 @@ export function GanttBar({
                 whiteSpace: 'nowrap',
                 borderRadius: RADIUS.bar,
                 // One outline only: it turns red or amber when the task needs attention.
-                border: outline ? `2px solid ${outline}` : `1.5px solid ${member.color.edge}`,
-                bgcolor: task.status === 'done' ? alpha(member.color.hex, 0.45) : member.color.hex,
-                color: COLORS.text,
+                border: outline
+                  ? `2px solid ${outline}`
+                  : `1.5px solid ${several ? COLORS.textSecondary : people[0].color.edge}`,
+                background: bands(fills),
+                color: finished ? COLORS.doneText : COLORS.onMember,
               }}
             >
-              {width >= 68 && (
+              {nameFits && (
                 <Box component="span" sx={{ position: 'sticky', left: nameWidth + 8, px: 1 }}>
-                  {member.shortName}
+                  {barLabel(people.map((person) => person.shortName))}
                 </Box>
               )}
             </Box>
@@ -173,7 +181,7 @@ export function GanttBar({
                     height: 14,
                     mt: '-7px',
                     borderRadius: '1px',
-                    bgcolor: COLORS.text,
+                    bgcolor: finished ? COLORS.doneText : COLORS.onMember,
                     opacity: drag.dragging ? 0.55 : 0,
                   },
                 }}
@@ -196,7 +204,7 @@ export function GanttBar({
               py: 0.5,
               border: BORDER.card,
               borderRadius: RADIUS.control,
-              bgcolor: COLORS.white,
+              bgcolor: COLORS.surface,
               fontSize: SMALL_TEXT,
               fontWeight: 600,
               whiteSpace: 'nowrap',

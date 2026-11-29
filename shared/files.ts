@@ -4,7 +4,7 @@ import { tasksCsv } from './csv.js'
 import type { Milestone, Task } from './types.js'
 
 /** Goes up when the shape of the backup changes. */
-const BACKUP_FORMAT = 3
+const BACKUP_FORMAT = 4
 
 /** Everything in a backup besides the format number. */
 interface BackupContent {
@@ -12,6 +12,8 @@ interface BackupContent {
   projects: unknown[]
   milestones: unknown[]
   tasks: unknown[]
+  /** Which task needs which first: `taskId` and `prerequisiteId`. */
+  prerequisites: unknown[]
   updates: unknown[]
   announcements: unknown[]
   history: unknown[]

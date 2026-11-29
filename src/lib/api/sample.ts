@@ -1,5 +1,5 @@
 // Made-up projects and tasks so the screens can be tried before the backend exists.
-import { MEMBERS, type MemberId } from '../../../shared/members.js'
+import { inTeamOrder, MEMBERS, type MemberId } from '../../../shared/members.js'
 import type { Progress } from '../../../shared/progress.js'
 import type {
   Announcement,
@@ -38,6 +38,10 @@ export interface Database {
 interface Row {
   title: string
   who: MemberId
+  /** Others responsible with them. */
+  also?: MemberId[]
+  /** The numbers of the tasks in this project to finish first, counting from 1. */
+  needs?: number[]
   /** Days from today. */
   start: number
   end: number
@@ -76,17 +80,18 @@ const PROJECTS: Seed[] = [
         link: 'https://example.com/wireframes',
       },
       { title: 'Design the database', who: 'yhvhan', start: -5, end: -1, status: 'in_progress' },
-      { title: 'Build the home page', who: 'carlos', start: -3, end: 1, status: 'in_progress' },
+      { title: 'Build the home page', who: 'carlos', also: ['mark'], needs: [2], start: -3, end: 1, status: 'in_progress' },
       {
         title: 'Connect the API',
         who: 'harry',
+        needs: [3],
         start: 0,
         end: 6,
         status: 'blocked',
         update: 'Waiting on the database design.',
       },
-      { title: 'Write documentation', who: 'bruce', start: 2, end: 11 },
-      { title: 'Test with real users', who: 'kyle', start: 8, end: 14 },
+      { title: 'Write documentation', who: 'bruce', needs: [5], start: 2, end: 11 },
+      { title: 'Test with real users', who: 'kyle', also: ['yhvhan', 'harry'], needs: [4, 5], start: 8, end: 14 },
       { title: 'Review the project plan', who: 'kyle', start: -6, end: -1 },
     ],
   },
@@ -214,13 +219,14 @@ export function sampleDatabase(now: Date = new Date()): Database {
     log(ago(age), 'kyle', 'project.created', seed)
 
     seed.tasks.forEach((row, index) => {
-      const { title, who, start, end, status = 'todo', notes = '', link = '' } = row
+      const { title, who, also = [], needs = [], start, end, status = 'todo', notes = '', link = '' } = row
       const task = { id: `${seed.id}-${index + 1}`, title }
       tasks.push({
         ...task,
         projectId: seed.id,
         milestoneId: null,
-        assigneeId: who,
+        assigneeIds: inTeamOrder([who, ...also]),
+        prerequisiteIds: needs.map((number) => `${seed.id}-${number}`),
         startDate: addDays(today, start),
         deadline: addDays(today, end),
         status,

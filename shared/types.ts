@@ -42,7 +42,10 @@ export interface Task {
   /** The milestone this task is under, if any. */
   milestoneId: string | null
   title: string
-  assigneeId: MemberId
+  /** Who is responsible: at least one, in the team's order. */
+  assigneeIds: MemberId[]
+  /** Tasks of the same project to finish first. Ones in the trash are left out. */
+  prerequisiteIds: string[]
   /** YYYY-MM-DD */
   startDate: string
   /** YYYY-MM-DD */
@@ -88,7 +91,7 @@ export interface AnnouncementPatch {
 
 export type AnnouncementView = 'active' | 'archived'
 
-export type SummaryTask = Pick<Task, 'assigneeId' | 'deadline' | 'status'>
+export type SummaryTask = Pick<Task, 'assigneeIds' | 'deadline' | 'status'>
 export type ProjectSummary = Project & { tasks: SummaryTask[] }
 export type ProjectDetail = Project & { milestones: Milestone[]; tasks: Task[] }
 /** A task listed outside its project, so it carries the project's name. */
@@ -110,7 +113,8 @@ export interface ProjectPatch {
 
 export interface TaskInput {
   title: string
-  assigneeId: MemberId
+  assigneeIds: MemberId[]
+  prerequisiteIds?: string[]
   startDate: string
   deadline: string
   milestoneId?: string | null

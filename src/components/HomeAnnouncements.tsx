@@ -55,7 +55,7 @@ function PhoneAnnouncements({ latest, onAnnounce }: { latest?: Announcement; onA
               </Box>
               <ExpandIcon aria-hidden sx={{ transform: open ? 'rotate(180deg)' : 'none' }} />
             </ButtonBase>
-            <Button component={Link} to="/announcements" sx={{ bgcolor: COLORS.white, flexShrink: 0 }}>
+            <Button component={Link} to="/announcements" sx={{ bgcolor: COLORS.surface, flexShrink: 0 }}>
               See all
             </Button>
           </>
@@ -68,7 +68,7 @@ function PhoneAnnouncements({ latest, onAnnounce }: { latest?: Announcement; onA
               </Typography>
             </Box>
             {/* The line already has the icon, and there is no room for two. */}
-            <Button onClick={onAnnounce} sx={{ bgcolor: COLORS.white, flexShrink: 0 }}>
+            <Button onClick={onAnnounce} sx={{ bgcolor: COLORS.surface, flexShrink: 0 }}>
               Announce
             </Button>
           </>
@@ -116,7 +116,7 @@ export function HomeAnnouncements({ onAnnounce }: { onAnnounce: () => void }) {
         <Typography variant="h3" component="h2" sx={{ flex: 1 }}>
           Announcements
         </Typography>
-        <Button component={Link} to="/announcements" sx={{ bgcolor: COLORS.white }}>
+        <Button component={Link} to="/announcements" sx={{ bgcolor: COLORS.surface }}>
           See all
         </Button>
       </Box>

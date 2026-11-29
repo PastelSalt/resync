@@ -20,6 +20,7 @@ interface MilestoneListProps {
   onToggle: (group: MilestoneGroup) => void
   onOpen: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
+  waiting?: Map<string, string[]>
 }
 
 export function MilestoneList({ groups, today, archived, actions, onToggle, ...rows }: MilestoneListProps) {

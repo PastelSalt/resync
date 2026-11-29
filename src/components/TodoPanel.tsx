@@ -95,12 +95,14 @@ function Week({ tasks, today, below }: { tasks: AssignedTask[]; today: string; b
 interface TodoPanelProps {
   /** Your unfinished tasks, soonest deadline first. */
   tasks: AssignedTask[]
+  /** For tasks that need others first, the titles still unfinished. */
+  waiting: Map<string, string[]>
   today: string
   onOpen: (task: AssignedTask) => void
   onDone: (task: AssignedTask) => void
 }
 
-export function TodoPanel({ tasks, today, onOpen, onDone }: TodoPanelProps) {
+export function TodoPanel({ tasks, waiting, today, onOpen, onDone }: TodoPanelProps) {
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? tasks : tasks.slice(0, SHORT_LIST)
   // Phones list the tasks first, so they show without scrolling.
@@ -129,7 +131,14 @@ export function TodoPanel({ tasks, today, onOpen, onDone }: TodoPanelProps) {
           </Typography>
         </Box>
       ) : (
-        <TaskRows tasks={shown} today={today} showProject onOpen={onOpen} onToggleDone={onDone} />
+        <TaskRows
+          tasks={shown}
+          waiting={waiting}
+          today={today}
+          showProject
+          onOpen={onOpen}
+          onToggleDone={onDone}
+        />
       )}
       {tasks.length > SHORT_LIST && (
         <Box sx={{ p: 1.5, borderTop: `1px solid ${COLORS.line}` }}>

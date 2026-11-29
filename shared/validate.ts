@@ -60,7 +60,7 @@ export function validateMilestone(values: { name: string; dueDate: string }): Fi
 
 export function validateTask(values: {
   title: string
-  assigneeId: string
+  assigneeIds: readonly string[]
   startDate: string
   deadline: string
   status?: string
@@ -72,7 +72,9 @@ export function validateTask(values: {
   if (!title) errors.title = 'Enter a title'
   else if (title.length > LIMITS.taskTitle) errors.title = `Use ${LIMITS.taskTitle} characters or fewer`
 
-  if (!isMemberId(values.assigneeId)) errors.assigneeId = 'Pick who is responsible'
+  if (values.assigneeIds.length === 0 || !values.assigneeIds.every(isMemberId)) {
+    errors.assigneeIds = 'Pick who is responsible'
+  }
   if (values.status !== undefined && !isProgress(values.status)) errors.status = 'Pick the progress'
 
   if (!isDateString(values.startDate)) errors.startDate = 'Pick a start date'

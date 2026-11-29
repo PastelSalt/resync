@@ -1,19 +1,22 @@
 // The fixed left column. On desktop it doubles as the task list.
+import DragIcon from '@mui/icons-material/DragIndicatorRounded'
 import LinkIcon from '@mui/icons-material/OpenInNewRounded'
 import NotesIcon from '@mui/icons-material/NotesRounded'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import IconButton from '@mui/material/IconButton'
+import type { PointerEvent } from 'react'
 import { progressLabel, type Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
+import { bands, barLabel } from '../../lib/people.ts'
 import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText, shortDue } from '../../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
-import { MemberAvatar } from '../Member.tsx'
+import { MemberStack } from '../Member.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { StatusMenu } from '../StatusMenu.tsx'
-import { UpdateCount } from '../TaskRows.tsx'
+import { UpdateCount, WaitingMark } from '../TaskRows.tsx'
 import { cellSx, columns, ellipsis } from './nameColumn.ts'
 import { isWide, SLIM_WITH_PROGRESS, type GanttLayout } from './sizes.ts'
 
@@ -63,6 +66,41 @@ interface NameCellProps {
   indent?: boolean
   onOpen: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
+  /** Given when the task can be dragged to another milestone. */
+  onGrip?: (event: PointerEvent) => void
+  /** The unfinished tasks it needs first, if any. */
+  waiting?: string[]
+}
+
+/**
+ * What a mouse takes hold of to move a task. It shows when the row is pointed at;
+ * the keyboard and touch screens use the form's Milestone field.
+ */
+function Grip({ onGrip }: { onGrip: (event: PointerEvent) => void }) {
+  return (
+    <Box
+      component="span"
+      aria-hidden
+      className="row-grip"
+      title="Drag to another milestone"
+      onPointerDown={onGrip}
+      sx={{
+        position: 'absolute',
+        zIndex: 1,
+        left: 0,
+        top: 0,
+        bottom: 0,
+        width: 18,
+        display: 'grid',
+        placeItems: 'center',
+        cursor: 'grab',
+        color: 'text.secondary',
+        opacity: 0,
+      }}
+    >
+      <DragIcon sx={{ fontSize: 18 }} />
+    </Box>
+  )
 }
 
 /** A warning or clock icon for a task that needs attention. */
@@ -73,8 +111,20 @@ function DueIcon({ task, today, archived }: { task: Task; today: string; archive
   return <Icon titleAccess={label} sx={{ color, fontSize: 16 }} />
 }
 
-export function NameCell({ task, layout, nameWidth, today, archived, indent, onOpen, onStatus }: NameCellProps) {
-  const member = useMemberLookup()(task.assigneeId)
+export function NameCell({
+  task,
+  layout,
+  nameWidth,
+  today,
+  archived,
+  indent,
+  onOpen,
+  onStatus,
+  onGrip,
+  waiting,
+}: NameCellProps) {
+  const people = task.assigneeIds.map(useMemberLookup())
+  const names = people.map((person) => person.name).join(', ')
   const done = task.status === 'done'
   const titleSx = { ...ellipsis, fontWeight: 500, color: done ? 'text.secondary' : 'text.primary' }
   const progress = (compact: boolean) => (
@@ -87,6 +137,8 @@ export function NameCell({ task, layout, nameWidth, today, archived, indent, onO
     />
   )
 
+  const several = people.length > 1
+
   if (!isWide(layout)) {
     const { Icon, color } = PROGRESS_STYLE[task.status]
     // A slim desktop column with room offers the menu in place of the small icon.
@@ -95,11 +147,12 @@ export function NameCell({ task, layout, nameWidth, today, archived, indent, onO
       <Box
         className="gantt-name"
         data-task-row={task.id}
-        sx={{ ...cellSx(nameWidth, COLORS.white), display: 'flex', alignItems: 'center' }}
+        sx={{ ...cellSx(nameWidth, COLORS.surface), display: 'flex', alignItems: 'center' }}
       >
+        {onGrip && <Grip onGrip={onGrip} />}
         <ButtonBase
           onClick={() => onOpen(task)}
-          title={task.title}
+          title={several ? `${task.title} (${names})` : task.title}
           sx={{
             flex: 1,
             minWidth: 0,
@@ -136,13 +189,14 @@ export function NameCell({ task, layout, nameWidth, today, archived, indent, onO
                 width: 12,
                 height: 12,
                 borderRadius: '50%',
-                bgcolor: member.color.hex,
+                background: bands(people.map((person) => person.color.hex)),
               }}
             />
             <Box component="span" sx={{ ...ellipsis, '&&': { flexShrink: 1, minWidth: 0 } }}>
-              {member.shortName}
+              {barLabel(people.map((person) => person.shortName))}
             </Box>
             <DueIcon task={task} today={today} archived={archived} />
+            <WaitingMark titles={waiting} />
             {!menu && task.status !== 'todo' && (
               <Icon titleAccess={progressLabel(task.status)} sx={{ color, fontSize: 16 }} />
             )}
@@ -160,21 +214,22 @@ export function NameCell({ task, layout, nameWidth, today, archived, indent, onO
       className="gantt-name"
       data-task-row={task.id}
       sx={{
-        ...cellSx(nameWidth, COLORS.white),
+        ...cellSx(nameWidth, COLORS.surface),
         display: 'grid',
         gridTemplateColumns: columns(layout),
         alignItems: 'center',
         pl: indent ? 2 : 0,
       }}
     >
+      {onGrip && <Grip onGrip={onGrip} />}
       <Box sx={{ justifySelf: 'center' }}>
-        <MemberAvatar id={task.assigneeId} size={28} />
+        <MemberStack ids={task.assigneeIds} />
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
         <ButtonBase
           onClick={() => onOpen(task)}
           title={task.title}
-          aria-label={`${task.title}, ${member.shortName}`}
+          aria-label={[task.title, ...people.map((person) => person.shortName)].join(', ')}
           sx={{
             flex: 1,
             height: 44,
@@ -192,6 +247,7 @@ export function NameCell({ task, layout, nameWidth, today, archived, indent, onO
           </Box>
           {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
           <UpdateCount count={task.updateCount} />
+          <WaitingMark titles={waiting} />
         </ButtonBase>
         {task.link && (
           <IconButton

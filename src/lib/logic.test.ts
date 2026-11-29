@@ -37,7 +37,8 @@ const task = (over: Partial<Task> = {}): Task => ({
   projectId: 'p1',
   milestoneId: null,
   title: 'Wireframes',
-  assigneeId: 'kyle',
+  assigneeIds: ['kyle'],
+  prerequisiteIds: [],
   startDate: '2026-11-28',
   deadline: '2026-12-02',
   status: 'todo',
@@ -175,7 +176,7 @@ describe('due state', () => {
   it('sorts by start then deadline and counts a project', () => {
     const tasks = [
       task({ id: 'b', startDate: '2026-12-01' }),
-      task({ id: 'c', deadline: '2026-12-05', assigneeId: 'mark' }),
+      task({ id: 'c', deadline: '2026-12-05', assigneeIds: ['mark'] }),
       task({ id: 'a', deadline: '2026-11-28', status: 'done' }),
     ]
     expect(sortTasks(tasks).map((item) => item.id)).toEqual(['a', 'c', 'b'])
@@ -351,9 +352,9 @@ describe('week ahead', () => {
 describe('team, search and what is new', () => {
   const listed = (over: Partial<Task>) => ({ ...task(over), projectName: 'Website', milestoneName: null })
   const tasks = [
-    listed({ id: 'a', assigneeId: 'mark', status: 'blocked', deadline: '2026-11-20' }),
-    listed({ id: 'b', assigneeId: 'mark', status: 'done' }),
-    listed({ id: 'c', assigneeId: 'kyle', title: 'Write report', notes: 'chapter two', status: 'review' }),
+    listed({ id: 'a', assigneeIds: ['mark'], status: 'blocked', deadline: '2026-11-20' }),
+    listed({ id: 'b', assigneeIds: ['mark'], status: 'done' }),
+    listed({ id: 'c', assigneeIds: ['kyle'], title: 'Write report', notes: 'chapter two', status: 'review' }),
   ]
 
   it('summarizes each member', () => {

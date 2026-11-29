@@ -51,7 +51,7 @@ export function HistoryRow({ entry, today, isNew }: { entry: HistoryEntry; today
             px: 1,
             borderRadius: RADIUS.pill,
             bgcolor: COLORS.primary,
-            color: COLORS.white,
+            color: COLORS.onPrimary,
             fontSize: SMALL_TEXT,
             fontWeight: 600,
           }}
@@ -85,7 +85,7 @@ export function HistoryRow({ entry, today, isNew }: { entry: HistoryEntry; today
         '&:first-of-type::after': { top: '50%' },
         '&:last-of-type::after': { bottom: '50%' },
         '&:only-of-type::after': { display: 'none' },
-        '& .MuiAvatar-root': { position: 'relative', zIndex: 1, outline: `3px solid ${COLORS.white}` },
+        '& .MuiAvatar-root': { position: 'relative', zIndex: 1, outline: `3px solid ${COLORS.surface}` },
       }}
     >
       {target ? (

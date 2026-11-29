@@ -88,7 +88,7 @@ export function TaskUpdates({ taskId, readOnly, draft, onDraftChange, autoFocus 
             <Box
               component="li"
               key={update.id}
-              sx={{ display: 'flex', gap: 1.25, p: 1.25, border: BORDER.card, borderRadius: RADIUS.control, bgcolor: COLORS.white }}
+              sx={{ display: 'flex', gap: 1.25, p: 1.25, border: BORDER.card, borderRadius: RADIUS.control, bgcolor: COLORS.surface }}
             >
               <MemberAvatar id={update.authorId} size={28} />
               <Box sx={{ minWidth: 0 }}>

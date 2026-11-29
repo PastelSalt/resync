@@ -11,7 +11,7 @@ export interface ApiContext {
   actAs: (id: string | null) => void
 }
 
-const input = { title: 'New task', assigneeId: 'mark' as const, startDate: '2026-12-01', deadline: '2026-12-03' }
+const input = { title: 'New task', assigneeIds: ['mark' as const], startDate: '2026-12-01', deadline: '2026-12-03' }
 
 const code = (expected: ApiError['code']) => expect.objectContaining({ code: expected })
 
@@ -181,13 +181,13 @@ export function describeApi(name: string, setup: () => Promise<ApiContext> | Api
       const add = (title: string, deadline: string) =>
         context.api.createTask(project.id, { ...input, title, deadline })
       const mine = async () =>
-        (await context.api.listTasks()).filter((task) => task.projectId === project.id && task.assigneeId === 'mark')
+        (await context.api.listTasks()).filter((task) => task.projectId === project.id && task.assigneeIds.includes('mark'))
 
       await add('Later', '2026-12-09')
       await add('Sooner', '2026-12-02')
       const finished = await add('Finished', '2026-12-03')
       const removed = await add('Removed', '2026-12-04')
-      await context.api.createTask(project.id, { ...input, assigneeId: 'kyle' })
+      await context.api.createTask(project.id, { ...input, assigneeIds: ['kyle'] })
       await context.api.updateTask(finished.id, { status: 'done' })
       await context.api.deleteTask(removed.id)
 
@@ -272,7 +272,7 @@ export function describeApi(name: string, setup: () => Promise<ApiContext> | Api
       expect(latest.changes).toEqual({ milestone: { from: null, to: 'Design' } })
 
       const csv = await context.api.exportTasks(project.id, '2026-11-29')
-      expect(csv.content).toContain(',Design\r\n')
+      expect(csv.content).toContain(',Design,\r\n')
     })
 
     it('refuses a milestone from another project and an empty one', async () => {
@@ -484,11 +484,12 @@ export function describeApi(name: string, setup: () => Promise<ApiContext> | Api
         'projects',
         'milestones',
         'tasks',
+        'prerequisites',
         'updates',
         'announcements',
         'history',
       ])
-      expect(backup.formatVersion).toBe(3)
+      expect(backup.formatVersion).toBe(4)
       expect(backup.members).toHaveLength(6)
       const saved = backup.tasks.find((item: { id: string }) => item.id === task.id)
       expect(saved).toMatchObject({ milestoneId: milestone.id, deletedBy: 'kyle', deadline: input.deadline })
@@ -497,6 +498,90 @@ export function describeApi(name: string, setup: () => Promise<ApiContext> | Api
       const csv = await context.api.exportTasks(project.id, '2026-12-01')
       expect(csv.filename).toBe('resync-web-site-2026-12-01.csv')
       expect(csv.content.startsWith('\uFEFFTitle,')).toBe(true)
+    })
+
+    it('keeps several people on a task, in team order', async () => {
+      const project = await context.api.createProject({ name: 'People' })
+      const task = await context.api.createTask(project.id, { ...input, assigneeIds: ['mark', 'kyle', 'mark'] })
+      expect(task.assigneeIds).toEqual(['kyle', 'mark'])
+      await context.api.updateTask(task.id, { assigneeIds: ['mark', 'kyle'] })
+      await context.api.updateTask(task.id, { assigneeIds: ['harry', 'kyle'] })
+      const entries = (await context.api.getHistory({ project: project.id })).entries
+      // The same people in another order is not a change.
+      expect(entries.filter((entry) => entry.action === 'task.edited').map((entry) => entry.changes)).toEqual([
+        { assigneeIds: { from: 'kyle,mark', to: 'kyle,harry' } },
+      ])
+      const [summary] = await context.api.listProjects('active')
+      expect(summary.tasks[0].assigneeIds).toEqual(['kyle', 'harry'])
+      await expect(context.api.updateTask(task.id, { assigneeIds: [] })).rejects.toEqual(code('validation_failed'))
+      await expect(context.api.createTask(project.id, { ...input, assigneeIds: ['nobody' as never] })).rejects.toEqual(
+        code('validation_failed'),
+      )
+      const csv = await context.api.exportTasks(project.id, '2026-11-29')
+      expect(csv.content).toContain('Kyle Zoleta; Harry Nielsen Lagto')
+    })
+
+    it('records what a task needs first', async () => {
+      const project = await context.api.createProject({ name: 'Order' })
+      const add = (title: string, startDate: string, prerequisiteIds?: string[]) =>
+        context.api.createTask(project.id, { ...input, title, startDate, prerequisiteIds })
+      const first = await add('Plan', '2026-11-01')
+      const second = await add('Draw', '2026-11-02')
+      const last = await add('Build', '2026-11-03', [second.id, first.id, second.id])
+      // Listed in the project's order.
+      expect(last.prerequisiteIds).toEqual([first.id, second.id])
+
+      const saved = await context.api.updateTask(last.id, { prerequisiteIds: [second.id] })
+      expect(saved.prerequisiteIds).toEqual([second.id])
+      const [latest] = (await context.api.getHistory({ project: project.id })).entries
+      expect(latest.changes).toEqual({ prerequisites: { from: 'Plan; Draw', to: 'Draw' } })
+
+      const listed = (await context.api.listTasks()).find((task) => task.id === last.id)
+      expect(listed?.prerequisiteIds).toEqual([second.id])
+      const csv = await context.api.exportTasks(project.id, '2026-11-29')
+      expect(csv.content).toMatch(/Build,[^\r]*,Draw\r\n/)
+    })
+
+    it('refuses prerequisites from elsewhere, itself and loops', async () => {
+      const project = await context.api.createProject({ name: 'Loops' })
+      const other = await context.api.createProject({ name: 'Elsewhere' })
+      const a = await context.api.createTask(project.id, { ...input, title: 'A' })
+      const b = await context.api.createTask(project.id, { ...input, title: 'B', prerequisiteIds: [a.id] })
+      const c = await context.api.createTask(project.id, { ...input, title: 'C', prerequisiteIds: [b.id] })
+      const far = await context.api.createTask(other.id, input)
+      for (const wanted of [[a.id], [b.id], [c.id], [far.id], ['nothing']]) {
+        await expect(context.api.updateTask(a.id, { prerequisiteIds: wanted })).rejects.toEqual(
+          code('validation_failed'),
+        )
+      }
+      await expect(context.api.createTask(project.id, { ...input, prerequisiteIds: [far.id] })).rejects.toEqual(
+        code('validation_failed'),
+      )
+      expect((await context.api.getProject(project.id)).tasks).toHaveLength(3)
+    })
+
+    it('remembers a prerequisite that is in the trash', async () => {
+      const project = await context.api.createProject({ name: 'Trash' })
+      const a = await context.api.createTask(project.id, { ...input, title: 'A' })
+      const b = await context.api.createTask(project.id, { ...input, title: 'B', prerequisiteIds: [a.id] })
+      const c = await context.api.createTask(project.id, { ...input, title: 'C' })
+      await context.api.deleteTask(a.id)
+      const needsOf = async () =>
+        (await context.api.getProject(project.id)).tasks.find((task) => task.id === b.id)!.prerequisiteIds
+      expect(await needsOf()).toEqual([])
+
+      // Saving the form does not lose the hidden link, and loops through it are still refused.
+      await context.api.updateTask(b.id, { title: 'B2', prerequisiteIds: [c.id] })
+      await expect(context.api.updateTask(c.id, { prerequisiteIds: [b.id] })).rejects.toEqual(code('validation_failed'))
+      await context.api.restore('task', a.id)
+      expect((await needsOf()).sort()).toEqual([a.id, c.id].sort())
+
+      await context.api.deleteTask(a.id)
+      await context.api.purge('task', a.id)
+      const backup = JSON.parse((await context.api.exportBackup('2026-12-01')).content)
+      // Sample data has links of its own: only those of this task are compared.
+      const links = backup.prerequisites.filter((link: { taskId: string }) => link.taskId === b.id)
+      expect(links).toEqual([{ taskId: b.id, prerequisiteId: c.id }])
     })
   })
 }

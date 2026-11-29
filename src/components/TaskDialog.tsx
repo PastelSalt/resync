@@ -3,7 +3,10 @@ import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
 import LinkIcon from '@mui/icons-material/OpenInNewRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
+import Autocomplete from '@mui/material/Autocomplete'
 import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import Chip from '@mui/material/Chip'
 import Collapse from '@mui/material/Collapse'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
@@ -13,16 +16,17 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { LIMITS } from '../../shared/limits.js'
-import { MEMBERS, type MemberId } from '../../shared/members.js'
+import { inTeamOrder, MEMBERS, type MemberId } from '../../shared/members.js'
+import { dependsOn } from '../../shared/prerequisites.js'
 import { PROGRESS, progressLabel, type Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import { isWebLink, validateTask } from '../../shared/validate.js'
-import { errorMessage } from '../../shared/errors.js'
+import { ApiError, errorMessage } from '../../shared/errors.js'
 import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
-import { useChange, useMemberLookup, useMilestones } from '../lib/queries.ts'
-import { addedLines, addQuestion, changeLines, saveQuestion } from '../lib/questions.ts'
-import { taskPatch } from '../lib/patch.ts'
+import { useChange, useMemberLookup, useMilestones, useProjectTasks } from '../lib/queries.ts'
+import { addedLines, addQuestion, changeLines, discardQuestion, saveQuestion } from '../lib/questions.ts'
+import { sameValue, taskPatch } from '../lib/patch.ts'
 import { shiftedDeadline } from '../lib/taskForm.ts'
 import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
@@ -32,6 +36,7 @@ import { TaskUpdates } from './TaskUpdates.tsx'
 import { useActions } from './useActions.ts'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
+import { COLORS } from '../theme/colors.ts'
 
 interface TaskDialogProps {
   /** The task's project. Leave empty to let the person choose from `projects`. */
@@ -49,6 +54,8 @@ interface TaskDialogProps {
   /** Archived projects can be viewed but not changed. */
   readOnly: boolean
   onClose: () => void
+  /** Shows another task of the same project, chosen among the prerequisites. */
+  onOpenTask?: (id: string) => void
 }
 
 /** An empty field gives '', and so does a date that is not complete yet. */
@@ -64,10 +71,12 @@ export function TaskDialog({
   defaultMilestone,
   readOnly,
   onClose,
+  onOpenTask,
 }: TaskDialogProps) {
   const blank = () => ({
     title: task?.title ?? '',
-    assigneeId: task?.assigneeId ?? defaultAssignee,
+    assigneeIds: task?.assigneeIds ?? [defaultAssignee],
+    prerequisiteIds: task?.prerequisiteIds ?? [],
     status: task?.status ?? ('todo' as Progress),
     startDate: task?.startDate ?? dayjs().format('YYYY-MM-DD'),
     deadline: task?.deadline ?? '',
@@ -82,7 +91,8 @@ export function TaskDialog({
 
   const [initial, setInitial] = useState(blank)
   const [title, setTitle] = useState(initial.title)
-  const [assigneeId, setAssigneeId] = useState<MemberId>(initial.assigneeId)
+  const [assigneeIds, setAssigneeIds] = useState<MemberId[]>(initial.assigneeIds)
+  const [needed, setNeeded] = useState(initial.prerequisiteIds)
   const [status, setStatus] = useState<Progress>(initial.status)
   const [start, setStart] = useState<Dayjs | null>(dayjs(initial.startDate))
   const [deadline, setDeadline] = useState<Dayjs | null>(initial.deadline ? dayjs(initial.deadline) : null)
@@ -92,6 +102,16 @@ export function TaskDialog({
   const milestones = useMilestones(target).data ?? []
   // A milestone that is gone, or belongs to another project, counts as none.
   const milestoneId = milestones.length > 0 && !milestones.some((item) => item.id === picked) ? '' : picked
+  const projectTasks = useProjectTasks(target).data
+  const others = (projectTasks ?? []).filter((item) => item.id !== task?.id)
+  // A new pick that has since gone is dropped. What the task already needed is left alone.
+  const prerequisiteIds = needed.filter(
+    (id) => !projectTasks || initial.prerequisiteIds.includes(id) || others.some((item) => item.id === id),
+  )
+  const chosenTasks = prerequisiteIds.flatMap((id) => others.find((item) => item.id === id) ?? [])
+  // Tasks that already need this one are not offered: that would make a loop.
+  const links = (projectTasks ?? []).map((item) => ({ id: item.id, needs: item.prerequisiteIds }))
+  const offered = others.filter((item) => !task || !dependsOn(links, item.id, task.id))
   // Open from the start when there is something in there worth seeing.
   const [more, setMore] = useState(
     Boolean(task && (task.notes || task.link || task.updateCount > 0 || task.status === 'blocked')),
@@ -109,7 +129,8 @@ export function TaskDialog({
 
   const values = {
     title,
-    assigneeId,
+    assigneeIds,
+    prerequisiteIds,
     status,
     startDate: toDate(start),
     deadline: toDate(deadline),
@@ -123,7 +144,7 @@ export function TaskDialog({
     !readOnly &&
     (draft.trim() !== '' ||
       chosen !== '' ||
-      (Object.keys(initial) as (keyof typeof initial)[]).some((key) => initial[key] !== values[key]))
+      (Object.keys(initial) as (keyof typeof initial)[]).some((key) => !sameValue(initial[key], values[key])))
 
   const save = useChange((input: typeof values) => {
     if (task) return api.updateTask(task.id, taskPatch(initial, input))
@@ -142,8 +163,9 @@ export function TaskDialog({
 
   /** Clears the form for the next task, keeping the project, who and when it starts. */
   function startAnother() {
-    const next = { ...blank(), assigneeId, startDate: values.startDate, milestoneId }
+    const next = { ...blank(), assigneeIds, startDate: values.startDate, milestoneId }
     setInitial(next)
+    setNeeded([])
     setTitle('')
     setStatus('todo')
     setDeadline(null)
@@ -162,11 +184,15 @@ export function TaskDialog({
     const day = (date: string) => (date ? formatDay(date, today) : '')
     return {
       Title: from.title,
-      Responsible: lookup(from.assigneeId).shortName,
+      Responsible: from.assigneeIds.map((id) => lookup(id).shortName).join(', '),
       Progress: progressLabel(from.status),
       'Start date': day(from.startDate),
       Deadline: day(from.deadline),
       Milestone: milestones.find((item) => item.id === from.milestoneId)?.name ?? '',
+      Prerequisites: others
+        .filter((item) => from.prerequisiteIds.includes(item.id))
+        .map((item) => item.title)
+        .join(', '),
       Notes: from.notes,
       Link: from.link,
     }
@@ -175,7 +201,7 @@ export function TaskDialog({
   function question() {
     const next = words(values)
     if (!task) {
-      const shown = ['Responsible', 'Start date', 'Deadline', 'Milestone'] as const
+      const shown = ['Responsible', 'Start date', 'Deadline', 'Milestone', 'Prerequisites'] as const
       return addQuestion('task', values.title.trim(), addedLines(shown.map((label) => [label, next[label]])))
     }
     const before = words(initial)
@@ -194,9 +220,8 @@ export function TaskDialog({
     if (readOnly || save.isPending) return
     setSubmitted(true)
     const found = validateTask(values)
-    // Show the hidden part when the problem is in there, or caused by the start date.
-    const startsLater = Boolean(values.deadline) && values.deadline < values.startDate
-    if (found.notes || found.link || found.startDate || startsLater) setMore(true)
+    // Show the hidden part when the problem is in there.
+    if (found.notes || found.link) setMore(true)
     if (!target || Object.keys(found).length > 0) return
     const asked = question()
     // Nothing to save: close, after asking about anything else that was typed.
@@ -215,6 +240,13 @@ export function TaskDialog({
       },
     })
   }
+
+  async function openOther(id: string) {
+    if (dirty && !(await ask(discardQuestion))) return
+    onOpenTask?.(id)
+  }
+
+  const refused = save.error instanceof ApiError ? save.error.fields?.prerequisiteIds : undefined
 
   const progressField = (
     <TextField
@@ -310,7 +342,11 @@ export function TaskDialog({
             required
             label="Project"
             value={target}
-            onChange={(event) => setChosen(event.target.value)}
+            onChange={(event) => {
+              setChosen(event.target.value)
+              // Prerequisites belong to one project.
+              setNeeded([])
+            }}
             error={Boolean(projectError)}
             helperText={projectError}
           >
@@ -334,25 +370,75 @@ export function TaskDialog({
           slotProps={{ htmlInput: { maxLength: LIMITS.taskTitle, readOnly } }}
         />
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
           <TextField
             select
+            required
             label="Responsible"
-            value={assigneeId}
-            onChange={(event) => setAssigneeId(event.target.value as MemberId)}
-            error={Boolean(errors.assigneeId)}
-            helperText={errors.assigneeId}
+            value={assigneeIds}
+            onChange={(event) => {
+              const next = event.target.value as string | MemberId[]
+              setAssigneeIds(inTeamOrder(typeof next === 'string' ? (next.split(',') as MemberId[]) : next))
+            }}
+            error={Boolean(errors.assigneeIds)}
+            helperText={errors.assigneeIds}
             disabled={readOnly}
+            sx={{ gridColumn: '1 / -1' }}
+            slotProps={{
+              select: {
+                multiple: true,
+                renderValue: (value) => (
+                  <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {(value as MemberId[]).map((id) => {
+                      const { shortName, color } = lookup(id)
+                      return (
+                        <Chip
+                          key={id}
+                          component="span"
+                          size="small"
+                          label={shortName}
+                          sx={{ bgcolor: color.hex, borderColor: color.edge, color: COLORS.onMember }}
+                        />
+                      )
+                    })}
+                  </Box>
+                ),
+              },
+            }}
           >
             {MEMBERS.map((member) => (
               <MenuItem key={member.id} value={member.id}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Checkbox
+                    checked={assigneeIds.includes(member.id)}
+                    tabIndex={-1}
+                    disableRipple
+                    slotProps={{ input: { 'aria-hidden': true } }}
+                    sx={{ p: 0 }}
+                  />
                   <MemberAvatar id={member.id} size={24} />
                   {lookup(member.id).name}
                 </Box>
               </MenuItem>
             ))}
           </TextField>
+
+          {/* Beside each other where there is room; on phones the start comes first. */}
+          <DatePicker
+            label="Start date"
+            format="MMM D, YYYY"
+            value={start}
+            onChange={changeStart}
+            readOnly={readOnly}
+            slotProps={{
+              textField: {
+                fullWidth: true,
+                required: true,
+                error: Boolean(errors.startDate),
+                helperText: errors.startDate,
+              },
+            }}
+          />
 
           <DatePicker
             label="Deadline"
@@ -394,6 +480,73 @@ export function TaskDialog({
 
           {/* An existing task shows its progress up front: this is where it changes. */}
           {task && progressField}
+
+          {(readOnly ? chosenTasks.length > 0 : others.length > 0) && (
+            <Autocomplete
+              multiple
+              disableCloseOnSelect
+              options={offered}
+              value={chosenTasks}
+              readOnly={readOnly}
+              getOptionLabel={(item) => item.title}
+              getOptionKey={(item) => item.id}
+              isOptionEqualToValue={(item, value) => item.id === value.id}
+              // Links to tasks that are not listed here, such as ones in the trash, stay.
+              onChange={(_event, next) =>
+                setNeeded([
+                  ...needed.filter((id) => !others.some((item) => item.id === id)),
+                  ...next.map((item) => item.id),
+                ])
+              }
+              noOptionsText="No other tasks to pick"
+              sx={{ gridColumn: '1 / -1' }}
+              renderOption={({ key, ...props }, item, { selected }) => (
+                <Box component="li" {...props} key={key} sx={{ gap: 1.5 }}>
+                  <Checkbox
+                    checked={selected}
+                    tabIndex={-1}
+                    disableRipple
+                    slotProps={{ input: { 'aria-hidden': true } }}
+                    sx={{ p: 0 }}
+                  />
+                  <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {item.title}
+                  </Box>
+                </Box>
+              )}
+              renderValue={(items, getItemProps) =>
+                items.map((item, index) => {
+                  const { key: _key, onDelete, ...props } = getItemProps({ index })
+                  const { Icon, color } = PROGRESS_STYLE[item.status]
+                  return (
+                    <Chip
+                      {...props}
+                      key={item.id}
+                      icon={<Icon titleAccess={progressLabel(item.status)} sx={{ '&&': { color } }} />}
+                      label={item.title}
+                      title={`Open ${item.title}`}
+                      onMouseDown={(event) => event.stopPropagation()}
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        void openOther(item.id)
+                      }}
+                      onDelete={readOnly ? undefined : onDelete}
+                    />
+                  )
+                })
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Prerequisites"
+                  error={Boolean(refused)}
+                  helperText={
+                    refused ?? (chosenTasks.length > 0 ? 'Choose one to open it' : 'Tasks to finish before this one')
+                  }
+                />
+              )}
+            />
+          )}
         </Box>
 
         <Box>
@@ -407,21 +560,6 @@ export function TaskDialog({
           <Collapse in={more}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, pt: 2 }}>
               {!task && progressField}
-              <DatePicker
-                label="Start date"
-                format="MMM D, YYYY"
-                value={start}
-                onChange={changeStart}
-                readOnly={readOnly}
-                slotProps={{
-                  textField: {
-                    fullWidth: true,
-                    required: true,
-                    error: Boolean(errors.startDate),
-                    helperText: errors.startDate,
-                  },
-                }}
-              />
               <TextField
                 label="Notes"
                 multiline

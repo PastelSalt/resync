@@ -26,12 +26,13 @@ async function fill(db: Database) {
   const dates = { startDate: '2026-12-01', deadline: '2026-12-03' }
   const task = await api.createTask(project.id, {
     title: 'Quotes " and é',
-    assigneeId: 'mark',
+    assigneeIds: ['mark'],
     milestoneId: goal.id,
     notes: 'Two\nlines',
     ...dates,
   })
-  const removed = await api.createTask(project.id, { title: 'Removed', assigneeId: 'harry', ...dates })
+  const removed = await api.createTask(project.id, { title: 'Removed', assigneeIds: ['harry'], ...dates })
+  await api.updateTask(task.id, { assigneeIds: ['mark', 'bruce'], prerequisiteIds: [removed.id] })
   await api.addUpdate(task.id, 'Started')
   await api.updateTask(task.id, { status: 'review' })
   await api.deleteTask(removed.id)
@@ -54,6 +55,7 @@ describe('restoring a backup', () => {
       projects: 2,
       milestones: 1,
       tasks: 2,
+      prerequisites: 1,
       updates: 1,
       announcements: 1,
       history: expect.any(Number),
@@ -65,6 +67,18 @@ describe('restoring a backup', () => {
     await api.restore('milestone', goal.id)
     const [first] = await api.listTasks()
     expect(first).toMatchObject({ id: task.id, milestoneId: goal.id, milestoneName: 'Design' })
+  })
+
+  it('loads a backup made before prerequisites and several people', async () => {
+    await fill(source)
+    const old = JSON.parse(await backupOf(source))
+    old.formatVersion = 3
+    delete old.prerequisites
+    for (const task of old.tasks) delete task.assigneeIds
+    expect(await restore(target, JSON.stringify(old))).toMatchObject({ tasks: 2, prerequisites: 0 })
+    const [task] = await apiOn(target).listTasks()
+    // The one person of that time, and nothing needed first.
+    expect(task).toMatchObject({ assigneeIds: ['bruce'], prerequisiteIds: [] })
   })
 
   it('continues the history numbers', async () => {
@@ -102,8 +116,8 @@ describe('restoring a backup', () => {
   it('explains a file that is not a backup', async () => {
     for (const [text, message] of [
       ['not json', 'not valid JSON'],
-      ['null', 'format 3'],
-      ['{"formatVersion":2}', 'format 3'],
+      ['null', 'format 3 or 4'],
+      ['{"formatVersion":2}', 'format 3 or 4'],
       ['{"formatVersion":3,"members":[]}', 'no list of projects'],
     ]) {
       await expect(restore(target, text)).rejects.toThrow(message)

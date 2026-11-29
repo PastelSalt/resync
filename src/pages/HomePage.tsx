@@ -22,7 +22,7 @@ import { todayString } from '../lib/dates.ts'
 import { useAnnouncements, useMemberLookup, useProjects, useTasks } from '../lib/queries.ts'
 import { needsProjectQuestion } from '../lib/questions.ts'
 import { useIsPhone } from '../lib/screen.ts'
-import { attentionText, dueState } from '../lib/status.ts'
+import { attentionText, dueState, waitingOn } from '../lib/status.ts'
 
 export function HomePage({ memberId }: { memberId: MemberId }) {
   // A new key closes dialogs and collapses the list when the name changes.
@@ -43,7 +43,9 @@ function Home({ memberId }: { memberId: MemberId }) {
   const [addingProject, setAddingProject] = useState(false)
   const today = todayString()
 
-  const tasks = (query.data ?? []).filter((task) => task.assigneeId === memberId && task.status !== 'done')
+  const tasks = (query.data ?? []).filter(
+    (task) => task.assigneeIds.includes(memberId) && task.status !== 'done',
+  )
   const count = (state: 'overdue' | 'soon') => tasks.filter((task) => dueState(task, today) === state).length
   /** No project to put a task in yet. */
   const starting = projects.data?.length === 0
@@ -135,6 +137,7 @@ function Home({ memberId }: { memberId: MemberId }) {
           ) : (
             <TodoPanel
               tasks={tasks}
+              waiting={waitingOn(query.data)}
               today={today}
               onOpen={(task) => setEditing({ task })}
               onDone={(task) => void actions.setStatus(task, 'done')}
@@ -154,6 +157,12 @@ function Home({ memberId }: { memberId: MemberId }) {
 
       {editing && (
         <TaskDialog
+          // Opening another task from this one starts its form afresh.
+          key={editing.task?.id ?? 'new'}
+          onOpenTask={(id) => {
+            const task = query.data?.find((item) => item.id === id)
+            if (task) setEditing({ task })
+          }}
           projectId={editing.task?.projectId}
           projectName={editing.task?.projectName}
           projects={projects.data}

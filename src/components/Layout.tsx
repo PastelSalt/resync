@@ -86,7 +86,7 @@ export function Layout({ memberId }: { memberId: MemberId }) {
           px: 2,
           border: BORDER.control,
           borderRadius: RADIUS.control,
-          bgcolor: COLORS.white,
+          bgcolor: COLORS.surface,
           fontWeight: 600,
           '&:focus-visible': { top: 8 },
         }}
@@ -103,7 +103,7 @@ export function Layout({ memberId }: { memberId: MemberId }) {
             position: 'sticky',
             top: 0,
             height: '100dvh',
-            bgcolor: COLORS.white,
+            bgcolor: COLORS.surface,
             borderRight: BORDER.card,
           }}
         >

@@ -2,6 +2,7 @@
 // stays at the top and the name column stays at the left.
 import FlagIcon from '@mui/icons-material/FlagRounded'
 import Box from '@mui/material/Box'
+import Portal from '@mui/material/Portal'
 import dayjs from 'dayjs'
 import {
   Fragment,
@@ -13,7 +14,7 @@ import {
   type Ref,
 } from 'react'
 import type { Progress } from '../../../shared/progress.js'
-import type { Task } from '../../../shared/types.js'
+import type { Milestone, Task } from '../../../shared/types.js'
 import { daysBetween, weekday } from '../../lib/dates.ts'
 import {
   DAY_WIDTH,
@@ -25,13 +26,15 @@ import {
   type TaskDates,
   type Zoom,
 } from '../../lib/gantt.ts'
-import type { MilestoneGroup } from '../../lib/milestones.ts'
-import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
+import { groupKey, NO_MILESTONE, withDropTargets, type MilestoneGroup } from '../../lib/milestones.ts'
+import { BORDER, COLORS, faded, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import type { MilestoneActions } from '../MilestoneMenu.tsx'
 import { GanttBar } from './GanttBar.tsx'
 import { MilestoneRow } from './MilestoneRow.tsx'
 import { NameCell, NameHeader } from './NameCell.tsx'
+import { ellipsis } from './nameColumn.ts'
 import { chartColumns, HEADER_HEIGHT, ROW_HEIGHT, type Device } from './sizes.ts'
+import { useRowDrag } from './useRowDrag.ts'
 
 export interface GanttHandle {
   scrollToToday: () => void
@@ -49,12 +52,16 @@ interface GanttChartProps {
   archived: boolean
   zoom: Zoom
   device: Device
+  /** For tasks that need others first, the titles still unfinished. */
+  waiting: Map<string, string[]>
   /** When the whole project is due, drawn as a flagged line. */
   targetDate: string | null
   onOpen: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
   /** Asks about and saves the dates of a dragged bar. Resolves true when saved. */
   onDates: (task: Task, dates: TaskDates) => Promise<boolean>
+  /** Asks about and saves a task dragged to a milestone. Resolves true when saved. */
+  onMilestone: (task: Task, from: Milestone | null, to: Milestone | null) => Promise<boolean>
 }
 
 /** Puts today a third of the way into the visible dates. */
@@ -63,6 +70,8 @@ function todayScroll(element: HTMLElement, todayAt: number, nameWidth: number) {
 }
 
 const MONTH_HEIGHT = 26
+/** The widest the label of a dragged task gets. */
+const MOVE_LABEL_WIDTH = 280
 /** How long a moved row stays tinted, so it can be found after sorting. */
 const MOVED_MS = 2500
 
@@ -77,9 +86,11 @@ export function GanttChart({
   zoom,
   device,
   targetDate,
+  waiting,
   onOpen,
   onStatus,
   onDates,
+  onMilestone,
 }: GanttChartProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const shown = groups ? groups.flatMap((group) => (group.folded ? [] : group.tasks)) : tasks
@@ -158,9 +169,28 @@ export function GanttChart({
       if (saved) setMoved({ id: task.id })
     })
 
-  const taskRow = (task: Task, indent: boolean) => (
+  const movable = device === 'desktop' && !archived && Boolean(groups?.some((group) => group.milestone))
+  const rowDrag = useRowDrag(scroller, (dragged, key) => {
+    // The task as it is now: someone may have changed it during the drag.
+    const task = shown.find((item) => item.id === dragged.id)
+    if (!task || !groups || key === groupKey(task)) return
+    const milestoneOf = (wanted: string) => groups.find((group) => group.key === wanted)?.milestone ?? null
+    const to = milestoneOf(key)
+    if (key !== NO_MILESTONE && !to) return
+    void onMilestone(task, milestoneOf(groupKey(task)), to).then((saved) => {
+      if (saved) setMoved({ id: task.id })
+    })
+  })
+  const dragged = rowDrag.drag
+  const rows = groups && dragged ? withDropTargets(groups) : groups
+  const targetName = dragged?.target
+    ? (rows?.find((group) => group.key === dragged.target)?.milestone?.name ?? 'No milestone')
+    : null
+
+  const taskRow = (task: Task, indent: boolean, group?: string) => (
     <Box
       key={task.id}
+      data-group={group}
       sx={{
         display: 'flex',
         height: ROW_HEIGHT,
@@ -168,11 +198,17 @@ export function GanttChart({
         '&:last-of-type': { borderBottom: 0 },
         // The tint follows the pointer from the name across to the dates.
         '@media (hover: hover)': {
-          '&:hover': { backgroundColor: `${COLORS.primary}14` },
+          '&:hover': { backgroundColor: faded(COLORS.primary, 8) },
           '&:hover .gantt-name': { backgroundColor: COLORS.soft },
+          '&:hover .row-grip': { opacity: 1 },
         },
+        ...(dragged && dragged.target === group && {
+          '&, &:hover': { backgroundColor: faded(COLORS.primary, 15) },
+          '& .gantt-name, &:hover .gantt-name': { backgroundColor: COLORS.selected },
+        }),
+        ...(dragged?.task.id === task.id && { opacity: 0.5 }),
         ...(moved?.id === task.id && {
-          '&, &:hover': { backgroundColor: `${COLORS.primary}26` },
+          '&, &:hover': { backgroundColor: faded(COLORS.primary, 15) },
           '& .gantt-name, &:hover .gantt-name': { backgroundColor: COLORS.selected },
         }),
       }}
@@ -186,6 +222,8 @@ export function GanttChart({
         indent={indent}
         onOpen={onOpen}
         onStatus={onStatus}
+        waiting={waiting.get(task.id)}
+        onGrip={movable ? (event) => rowDrag.start(task, event) : undefined}
       />
       <Box sx={{ position: 'relative', width: timelineWidth, flexShrink: 0 }}>
         <GanttBar
@@ -232,6 +270,7 @@ export function GanttChart({
         scrollbarWidth: 'thin',
         scrollbarColor: `${COLORS.cardOutline} transparent`,
         '&:focus-visible': { outline: `3px solid ${COLORS.text}`, outlineOffset: -3 },
+        ...(dragged && { userSelect: 'none', '&, & *': { cursor: 'grabbing !important' } }),
       }}
     >
       <Box sx={{ width: nameWidth + timelineWidth }}>
@@ -289,7 +328,7 @@ export function GanttChart({
                           fontSize: SMALL_TEXT,
                           borderRadius: RADIUS.pill,
                           ...(date === today
-                            ? { bgcolor: COLORS.primary, color: COLORS.white, fontWeight: 600 }
+                            ? { bgcolor: COLORS.primary, color: COLORS.onPrimary, fontWeight: 600 }
                             : { color: COLORS.textSecondary }),
                           ...(date === targetDate && {
                             outline: `2px solid ${COLORS.overdueOutline}`,
@@ -364,8 +403,8 @@ export function GanttChart({
             )}
           </Box>
 
-          {groups
-            ? groups.map((group) => (
+          {rows
+            ? rows.map((group) => (
                 <Fragment key={group.key}>
                   <MilestoneRow
                     group={group}
@@ -377,13 +416,41 @@ export function GanttChart({
                     dayWidth={dayWidth}
                     actions={milestoneActions}
                     onToggle={onToggle}
+                    targeted={dragged?.target === group.key}
                   />
-                  {!group.folded && group.tasks.map((task) => taskRow(task, true))}
+                  {!group.folded && group.tasks.map((task) => taskRow(task, true, group.key))}
                 </Fragment>
               ))
             : tasks.map((task) => taskRow(task, false))}
         </Box>
       </Box>
+      {dragged && (
+        <Portal>
+          <Box
+            aria-hidden
+            data-testid="move-label"
+            sx={{
+              position: 'fixed',
+              zIndex: 'tooltip',
+              left: Math.min(dragged.x + 14, window.innerWidth - MOVE_LABEL_WIDTH),
+              top: dragged.y + 14,
+              maxWidth: MOVE_LABEL_WIDTH - 8,
+              px: 1.5,
+              py: 0.5,
+              border: BORDER.card,
+              borderRadius: RADIUS.control,
+              bgcolor: COLORS.surface,
+              fontSize: SMALL_TEXT,
+              pointerEvents: 'none',
+            }}
+          >
+            <Box sx={{ ...ellipsis, fontWeight: 600 }}>{dragged.task.title}</Box>
+            <Box sx={{ ...ellipsis, color: 'text.secondary' }}>
+              {targetName ? `To ${targetName}` : 'Drop on a milestone'}
+            </Box>
+          </Box>
+        </Portal>
+      )}
     </Box>
   )
 }

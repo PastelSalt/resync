@@ -40,6 +40,7 @@ resync/
 │   ├── files.ts            Names and contents of exported files
 │   ├── members.ts          The six members
 │   ├── progress.ts         Task progress values
+│   ├── prerequisites.ts    Rules for tasks needed first
 │   ├── palette.ts          The 12 colors (fill and edge)
 │   ├── limits.ts           Input and paging limits
 │   ├── validate.ts         Input checks
@@ -48,8 +49,11 @@ resync/
 │   ├── main.tsx            Entry point: font, theme
 │   ├── App.tsx             Providers and routes (data router)
 │   ├── theme/
-│   │   ├── colors.ts       Color, outline and corner values
-│   │   └── theme.ts        MUI theme (light only), outlines, pattern
+│   │   ├── colors.ts       Colors as CSS variables; outline and corner values
+│   │   ├── theme.ts        MUI theme built from a set of colors: outlines, pattern
+│   │   ├── tokens.ts       Every color; ready-made and custom themes
+│   │   ├── color.ts        Color math and contrast
+│   │   └── AppearanceProvider.tsx  Applies the device’s theme
 │   ├── lib/
 │   │   ├── api/
 │   │   │   ├── index.ts    Chooses the data source: server or sample
@@ -64,7 +68,9 @@ resync/
 │   │   ├── status.ts       Overdue, due soon, target date; sorting, done tasks
 │   │   ├── overview.ts     Team view, search, what is new
 │   │   ├── taskForm.ts     Deadline follows the start date
+│   │   ├── people.ts       Several people in little room
 │   │   ├── gantt.ts        Chart math
+│   │   ├── calendar.ts     Dates of the month view
 │   │   ├── milestones.ts   Grouping tasks under milestones
 │   │   ├── questions.ts    Wording of the questions asked before changes
 │   │   ├── history.ts      History sentences
@@ -77,7 +83,9 @@ resync/
 │   │   ├── Sidebar.tsx, AccountMenu.tsx, nav.ts  Navigation and the account menu
 │   │   ├── ConfirmProvider.tsx, useConfirm.ts    The question asked before a change
 │   │   ├── useSignOut.ts, CrashPage.tsx
-│   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, nameColumn, sizes
+│   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, useRowDrag, nameColumn, sizes
+│   │   ├── MonthCalendar.tsx  The month under the chart
+│   │   ├── ThemePicker.tsx  Appearance choices on More
 │   │   ├── page.tsx        Page width, banner, panel, progress bar
 │   │   ├── TodoPanel.tsx, ProjectsPanel.tsx, WelcomePanel.tsx  Home’s panels
 │   │   ├── TaskRows.tsx    Task list used by Home, projects and search

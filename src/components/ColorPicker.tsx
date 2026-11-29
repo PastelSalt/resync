@@ -47,7 +47,7 @@ export function ColorPicker({ memberId }: { memberId: MemberId }) {
               borderRadius: RADIUS.control,
               // Only your own color is outlined; taken ones are faded and named.
               border: `2px solid ${selected ? COLORS.outline : 'transparent'}`,
-              bgcolor: selected ? COLORS.selected : COLORS.white,
+              bgcolor: selected ? COLORS.selected : COLORS.surface,
             }}
           >
             <Box
@@ -59,7 +59,7 @@ export function ColorPicker({ memberId }: { memberId: MemberId }) {
                 bgcolor: color.hex,
                 border: `1.5px solid ${color.edge}`,
                 opacity: owner ? 0.4 : 1,
-                color: COLORS.text,
+                color: COLORS.onMember,
                 display: 'grid',
                 placeItems: 'center',
               }}

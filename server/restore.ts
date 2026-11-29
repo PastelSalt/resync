@@ -2,8 +2,11 @@
 // project, so scripts/ can load this file with plain Node.
 import type { Database } from './database.js'
 
-/** The backup format this understands, as written by shared/files.ts. */
-const FORMAT = 3
+/**
+ * The backup formats this understands: the one written by shared/files.ts, and
+ * the one before it, which had no prerequisites and one person for each task.
+ */
+const FORMATS = [3, 4]
 
 /** A column, its type, and its name in the file when that differs. */
 type Column = [column: string, type: string, key?: string]
@@ -54,6 +57,7 @@ const LISTS: Record<string, { table: string; columns: Column[] }> = {
       ['milestone_id', 'uuid', 'milestoneId'],
       ['title', 'text'],
       ['assignee_id', 'text', 'assigneeId'],
+      ['assignee_ids', 'text[]', 'assigneeIds'],
       ['start_date', 'date', 'startDate'],
       ['deadline', 'date'],
       ['status', 'text'],
@@ -61,6 +65,13 @@ const LISTS: Record<string, { table: string; columns: Column[] }> = {
       ['link', 'text'],
       ['created_at', 'timestamptz', 'createdAt'],
       ...deleted,
+    ],
+  },
+  prerequisites: {
+    table: 'task_prerequisites',
+    columns: [
+      ['task_id', 'uuid', 'taskId'],
+      ['prerequisite_id', 'uuid', 'prerequisiteId'],
     ],
   },
   updates: {
@@ -113,9 +124,10 @@ function readBackup(text: string): Record<string, unknown[]> {
     throw new Error('This file is not a backup: it is not valid JSON.')
   }
   const backup = (file ?? {}) as Record<string, unknown>
-  if (backup.formatVersion !== FORMAT) {
-    throw new Error(`This file is not a backup in format ${FORMAT}.`)
+  if (!FORMATS.includes(backup.formatVersion as number)) {
+    throw new Error(`This file is not a backup in format ${FORMATS.join(' or ')}.`)
   }
+  if (backup.formatVersion === 3) backup.prerequisites = []
   const missing = Object.keys(LISTS).filter((name) => !Array.isArray(backup[name]))
   if (missing.length > 0) throw new Error(`The backup has no list of ${missing.join(', ')}.`)
   if ((backup.members as unknown[]).length === 0) throw new Error('The backup has no members.')

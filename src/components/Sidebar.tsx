@@ -135,7 +135,7 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
                         textAlign: 'center',
                         borderRadius: RADIUS.pill,
                         bgcolor: COLORS.primary,
-                        color: COLORS.white,
+                        color: COLORS.onPrimary,
                         fontSize: SMALL_TEXT,
                       }}
                     >

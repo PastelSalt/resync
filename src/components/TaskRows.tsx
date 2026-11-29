@@ -1,5 +1,6 @@
 // A plain list of tasks in one card: used by the to-do list, projects and search.
 import UpdatesIcon from '@mui/icons-material/ChatBubbleOutlineRounded'
+import WaitingIcon from '@mui/icons-material/HourglassEmptyRounded'
 import LinkIcon from '@mui/icons-material/OpenInNewRounded'
 import NotesIcon from '@mui/icons-material/NotesRounded'
 import Box from '@mui/material/Box'
@@ -8,6 +9,7 @@ import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import type { Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
+import { shortList } from '../lib/people.ts'
 import { useMemberLookup } from '../lib/queries.ts'
 import { useIsPhone } from '../lib/screen.ts'
 import { dueLine, dueState } from '../lib/status.ts'
@@ -31,6 +33,8 @@ interface TaskRowsProps<T extends Row> {
   onToggleDone?: (task: T) => void
   /** Gives each row a progress dropdown instead. */
   onStatus?: (task: T, status: Progress) => void
+  /** For tasks that need others first, the titles still unfinished. */
+  waiting?: Map<string, string[]>
 }
 
 /** "2 updates" with an icon, or nothing. */
@@ -41,6 +45,18 @@ export function UpdateCount({ count }: { count: number }) {
     <Box component="span" title={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
       <UpdatesIcon titleAccess={label} sx={{ fontSize: 16 }} />
       {count}
+    </Box>
+  )
+}
+
+/** How many tasks this one still waits for, or nothing. */
+export function WaitingMark({ titles }: { titles: string[] | undefined }) {
+  if (!titles) return null
+  const label = `Waiting on: ${titles.join(', ')}`
+  return (
+    <Box component="span" title={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
+      <WaitingIcon titleAccess={label} sx={{ fontSize: 16 }} />
+      {titles.length}
     </Box>
   )
 }
@@ -66,6 +82,7 @@ export function TaskRows<T extends Row>({
   onOpen,
   onToggleDone,
   onStatus,
+  waiting,
 }: TaskRowsProps<T>) {
   const lookup = useMemberLookup()
   const phone = useIsPhone()
@@ -74,7 +91,7 @@ export function TaskRows<T extends Row>({
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {tasks.map((task) => {
         const done = task.status === 'done'
-        const member = lookup(task.assigneeId)
+        const people = task.assigneeIds.map(lookup)
         return (
           <Box
             component="li"
@@ -141,12 +158,27 @@ export function TaskRows<T extends Row>({
                   }}
                 >
                   {showPerson && (
-                    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box
-                        component="span"
-                        sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: member.color.hex }}
-                      />
-                      {member.shortName}
+                    <Box
+                      component="span"
+                      title={people.map((person) => person.name).join(', ')}
+                      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}
+                    >
+                      <Box component="span" sx={{ display: 'inline-flex' }}>
+                        {people.slice(0, 3).map((person) => (
+                          <Box
+                            key={person.name}
+                            component="span"
+                            sx={{
+                              width: 12,
+                              height: 12,
+                              borderRadius: '50%',
+                              bgcolor: person.color.hex,
+                              '& + &': { ml: '-3px' },
+                            }}
+                          />
+                        ))}
+                      </Box>
+                      {shortList(people.map((person) => person.shortName))}
                     </Box>
                   )}
                   {showProject && (
@@ -158,6 +190,7 @@ export function TaskRows<T extends Row>({
                   <DueText task={task} today={today} archived={archived} />
                   {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
                   <UpdateCount count={task.updateCount} />
+                  <WaitingMark titles={waiting?.get(task.id)} />
                 </Box>
               </Box>
               {!onStatus && <ProgressTag status={task.status} />}

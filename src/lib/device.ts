@@ -4,6 +4,7 @@ import { isMemberId, type MemberId } from '../../shared/members.js'
 import type { Zoom } from './gantt.ts'
 import type { Folds } from './milestones.ts'
 import type { PersonFilter } from './overview.ts'
+import { readAppearance, type Appearance } from '../theme/tokens.ts'
 
 export const DEVICE_KEYS = {
   memberId: 'resync.memberId',
@@ -11,6 +12,8 @@ export const DEVICE_KEYS = {
   zoom: 'resync.zoom',
   folds: 'resync.folds',
   sidebar: 'resync.sidebar',
+  theme: 'resync.theme',
+  themeStart: 'resync.themeStart',
 } as const
 
 type Key = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS] | `resync.seen.${MemberId}`
@@ -83,6 +86,13 @@ function readFolds(stored: string | null): Folds {
   } catch {
     return {}
   }
+}
+
+/** The theme chosen on this device. */
+export function useAppearance() {
+  const value = readAppearance(useSetting(DEVICE_KEYS.theme))
+  const set = (next: Appearance) => writeSetting(DEVICE_KEYS.theme, JSON.stringify(next))
+  return [value, set] as const
 }
 
 /** Milestones opened or folded by hand. */

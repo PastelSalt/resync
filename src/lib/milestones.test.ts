@@ -3,13 +3,16 @@ import type { Milestone, Task } from '../../shared/types.js'
 import { describeEntry } from './history.ts'
 import {
   groupByMilestone,
+  groupKey,
   milestonesPastTarget,
   milestoneState,
   nextMilestone,
   NO_MILESTONE,
   tasksPastMilestone,
+  withDropTargets,
   type Folds,
 } from './milestones.ts'
+import { moveQuestion } from './questions.ts'
 
 const TODAY = '2026-11-29'
 
@@ -26,7 +29,8 @@ const task = (id: string, over: Partial<Task> = {}): Task => ({
   projectId: 'p1',
   milestoneId: null,
   title: id,
-  assigneeId: 'kyle',
+  assigneeIds: ['kyle'],
+  prerequisiteIds: [],
   startDate: '2026-11-20',
   deadline: '2026-12-02',
   status: 'todo',
@@ -45,7 +49,7 @@ const milestones = [
 const tasks = [
   task('a', { milestoneId: 'plan', status: 'done', startDate: '2026-11-18' }),
   task('b', { milestoneId: 'build', status: 'done' }),
-  task('c', { milestoneId: 'build', assigneeId: 'mark', deadline: '2026-12-08' }),
+  task('c', { milestoneId: 'build', assigneeIds: ['mark'], deadline: '2026-12-08' }),
   task('d'),
 ]
 
@@ -54,7 +58,7 @@ function group(options: { showDone?: boolean; folds?: Folds; only?: string } = {
   return groupByMilestone({
     milestones,
     tasks,
-    filter: only ? (item) => item.assigneeId === only : null,
+    filter: only ? (item) => item.assigneeIds.includes(only as never) : null,
     showDone,
     folds,
     today: TODAY,
@@ -105,6 +109,22 @@ describe('milestones', () => {
     expect(nextMilestone(milestones, tasks, TODAY)?.id).toBe('build')
     expect(tasksPastMilestone(milestones, tasks)).toBe(1)
     expect(milestonesPastTarget(milestones, tasks, '2026-12-10')).toBe(1)
+  })
+
+  it('offers "No milestone" while a task is dragged, even when nothing is there', () => {
+    const only = group({ only: 'mark' }).groups
+    expect(withDropTargets(only).map((item) => item.key)).toEqual(['build', NO_MILESTONE])
+    expect(withDropTargets(only).at(-1)).toMatchObject({ milestone: null, folded: false, tasks: [] })
+    // Already listed: nothing is added.
+    const all = group().groups
+    expect(withDropTargets(all)).toBe(all)
+    expect(tasks.map(groupKey)).toEqual(['plan', 'build', 'build', NO_MILESTONE])
+  })
+
+  it('asks before moving a task, and says when it ends too late', () => {
+    expect(moveQuestion('Poster', 'Plan', 'Build', false).details).toEqual(['Milestone: Plan → Build'])
+    expect(moveQuestion('Poster', 'Build', null, false).details).toEqual(['Milestone: Build → none'])
+    expect(moveQuestion('Poster', null, 'Build', true).details).toHaveLength(2)
   })
 
   it('words milestone history', () => {

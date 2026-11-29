@@ -7,6 +7,7 @@ import { backupFile, tasksFile } from '../../../shared/files.js'
 import { LIMITS } from '../../../shared/limits.js'
 import { isMemberId, type MemberId } from '../../../shared/members.js'
 import { isColorKey } from '../../../shared/palette.js'
+import { pickPrerequisites } from '../../../shared/prerequisites.js'
 import type {
   Announcement,
   HistoryAction,
@@ -60,10 +61,22 @@ const toMilestone = ({ deletedAt: _deletedAt, deletedBy: _deletedBy, ...mileston
 const shownMilestone = (data: Database, task: StoredTask) =>
   data.milestones.find((item) => item.id === task.milestoneId && !item.deletedAt) ?? null
 
+/** Data saved when a task had one person and no prerequisites. */
+function upgradeTasks(tasks: (StoredTask & { assigneeId?: MemberId })[]) {
+  for (const task of tasks) {
+    task.assigneeIds ??= [task.assigneeId!]
+    delete task.assigneeId
+    task.prerequisiteIds ??= []
+  }
+}
+
 const toTask = (data: Database, stored: StoredTask): Task => {
   const { deletedAt: _deletedAt, deletedBy: _deletedBy, ...task } = stored
+  const needed = data.tasks.filter((item) => stored.prerequisiteIds.includes(item.id) && !item.deletedAt)
   return {
     ...task,
+    assigneeIds: [...task.assigneeIds],
+    prerequisiteIds: sortTasks(needed).map((item) => item.id),
     milestoneId: shownMilestone(data, stored)?.id ?? null,
     updateCount: data.updates.filter((update) => update.taskId === task.id).length,
   }
@@ -92,6 +105,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
             for (const task of data.tasks) task.milestoneId = null
             data.milestones = addSampleMilestones(data.tasks, now())
           }
+          upgradeTasks(data.tasks)
           return data
         }
       }
@@ -231,11 +245,25 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
     return values
   }
 
-  /** Removes tasks together with their updates. */
+  /** The tasks a task asks to have first, checked against its project. */
+  function pickedPrerequisites(data: Database, projectId: string, taskId: string | null, wanted: string[]) {
+    const tasks = sortTasks(data.tasks.filter((task) => task.projectId === projectId)).map((task) => ({
+      id: task.id,
+      title: task.title,
+      deleted: Boolean(task.deletedAt),
+      needs: task.prerequisiteIds,
+    }))
+    const picked = pickPrerequisites(tasks, taskId, wanted)
+    if ('error' in picked) throw new ApiError('validation_failed', { prerequisiteIds: picked.error })
+    return picked
+  }
+
+  /** Removes tasks together with their updates and the links to them. */
   function dropTasks(data: Database, keep: (task: StoredTask) => boolean) {
     data.tasks = data.tasks.filter(keep)
     const ids = new Set(data.tasks.map((task) => task.id))
     data.updates = data.updates.filter((update) => ids.has(update.taskId))
+    for (const task of data.tasks) task.prerequisiteIds = task.prerequisiteIds.filter((id) => ids.has(id))
   }
 
   const api: ApiClient = {
@@ -266,8 +294,8 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
           .map((project) => ({
             ...toProject(project),
-            tasks: storedTasksOf(data, project.id).map(({ assigneeId, deadline, status }) => ({
-              assigneeId,
+            tasks: storedTasksOf(data, project.id).map(({ assigneeIds, deadline, status }) => ({
+              assigneeIds,
               deadline,
               status,
             })),
@@ -407,6 +435,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           projectId,
           ...checkedTask(input),
           milestoneId: pickedMilestone(data, projectId, input.milestoneId ?? null)?.id ?? null,
+          prerequisiteIds: pickedPrerequisites(data, projectId, null, input.prerequisiteIds ?? []).stored,
           createdAt: now().toISOString(),
           deletedAt: null,
           deletedBy: null,
@@ -430,6 +459,11 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           const after = pickedMilestone(data, task.projectId, patch.milestoneId)
           changes.milestone = { from: before?.name ?? null, to: after?.name ?? null }
           task.milestoneId = after?.id ?? null
+        }
+        if (patch.prerequisiteIds !== undefined) {
+          const needed = pickedPrerequisites(data, task.projectId, task.id, patch.prerequisiteIds)
+          task.prerequisiteIds = needed.stored
+          if (needed.change) changes.prerequisites = needed.change
         }
         Object.assign(task, next)
         if (Object.keys(changes).length > 0) {
@@ -676,9 +710,22 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       }),
 
     exportBackup: (date) =>
-      read(({ members, projects, milestones, tasks, updates, announcements, history }) =>
-        backupFile({ members, projects, milestones, tasks, updates, announcements, history }, date, 2),
-      ),
+      read(({ members, projects, milestones, tasks, updates, announcements, history }) => {
+        // The same shape as the server's: links listed apart, and the first person on their own.
+        const content = {
+          members,
+          projects,
+          milestones,
+          tasks: tasks.map(({ prerequisiteIds: _listed, ...task }) => ({ ...task, assigneeId: task.assigneeIds[0] })),
+          prerequisites: tasks.flatMap((task) =>
+            task.prerequisiteIds.map((prerequisiteId) => ({ taskId: task.id, prerequisiteId })),
+          ),
+          updates,
+          announcements,
+          history,
+        }
+        return backupFile(content, date, 2)
+      }),
 
     exportTasks: (projectId, date) =>
       read((data) => {

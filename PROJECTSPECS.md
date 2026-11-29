@@ -4,7 +4,7 @@
 
 Resync is the private project management web app of the group **Syncra**. It shows who does what, by when, and what changed.
 
-Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-A-02.md](PLAN-A-02.md) (last UI/UX refinement) and [PLAN-B-01.md](PLAN-B-01.md) (backend). Changes the team asked for are planned in [PLAN-S-01.md](PLAN-S-01.md); until built, this page describes the app as it is.
+Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-A-02.md](PLAN-A-02.md) (last UI/UX refinement) and [PLAN-B-01.md](PLAN-B-01.md) (backend). Changes the team asked for are in [PLAN-S-01.md](PLAN-S-01.md). This page includes them; they are built but not yet published.
 
 ## Requirements
 
@@ -13,8 +13,9 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Create projects.
 - Each project has a task list.
 - Tasks can be grouped under **milestones**: long-term goals with a due date.
-- Each task has a **deadline** and **one responsible person**.
-- The **Gantt chart is the only chart view** of the schedule. No kanban, calendar or dashboard charts.
+- Each task has a **deadline** and **one or more responsible people**.
+- A task can list **prerequisites**: tasks of the same project to finish first. They are shown, and block nothing.
+- The schedule shows as a **Gantt chart** and a **monthly calendar**. No kanban or dashboard charts.
 - **No login.** The site is private and the link is shared only with the group.
 - Pick your name first; **sign out** to change it. No password.
 - **Ask before every change**: nothing is added, edited or deleted on a single click.
@@ -33,7 +34,9 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 
 ### Also included
 
-- Task start date, notes and one link.
+- Task start date (beside the deadline), notes and one link.
+- Drag a task onto another milestone (desktop, with a mouse).
+- **Themes** on each device: light, dark, dark green, or any color.
 - Person filter on each project.
 - Drag chart bars to change dates (desktop, with a mouse).
 - Due-soon and overdue highlights.
@@ -45,7 +48,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 
 ## Look
 
-Light theme only: white with a soft green dot pattern, outlined cards and controls, pastel green accents, **Fredoka** font, rounded but professional. Exact values are in [PLAN-A-01.md](PLAN-A-01.md#look).
+The default is the light theme: white with a soft green dot pattern, outlined cards and controls, pastel green accents, **Fredoka** font, rounded but professional. Exact values are in [PLAN-A-01.md](PLAN-A-01.md#look). Dark, dark green and custom themes keep the same shapes; member colors never change.
 
 ## Members
 
@@ -97,4 +100,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login, roles and passcode; other schedule views; task dependencies; subtasks under tasks or more than two levels; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in from the app; offline use; dark theme.
+Login, roles and passcode; other schedule views; lines between dependent tasks; blocking work on prerequisites; themes saved with a name; subtasks under tasks or more than two levels; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in from the app; offline use.

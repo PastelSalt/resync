@@ -79,6 +79,8 @@ const ANNOUNCEMENT = { title: 'text', body: 'text' } as const
 const TASK = {
   title: 'text',
   assigneeId: 'text',
+  assigneeIds: 'textList',
+  prerequisiteIds: 'textList',
   startDate: 'text',
   deadline: 'text',
   milestoneId: 'optionalText',
@@ -90,16 +92,24 @@ const TASK = {
 /** A task's fields as sent. The rules check that the words are ones they know. */
 async function taskBody(request: Request) {
   const body = await readBody(request)
-  const { assigneeId, status, ...fields } = pick(body, TASK)
+  const { assigneeId, assigneeIds, status, ...fields } = pick(body, TASK)
+  // A page opened before several people were possible sends one id.
+  const people = assigneeIds ?? (assigneeId === undefined ? undefined : [assigneeId])
   return {
     body,
     task: {
       ...fields,
-      ...(assigneeId !== undefined && { assigneeId: assigneeId as MemberId }),
+      ...(people !== undefined && { assigneeIds: people as MemberId[] }),
       ...(status !== undefined && { status: status as Progress }),
     },
   }
 }
+
+/** Adds the one id that a page opened before several people were possible reads. */
+const withFirst = <Item extends { assigneeIds: MemberId[] }>(item: Item) => ({
+  ...item,
+  assigneeId: item.assigneeIds[0],
+})
 
 /** The routes of the contract. Missing text is checked like empty text. */
 const ROUTES: Record<string, Partial<Record<Method, Handler>>> = {
@@ -130,14 +140,20 @@ const ROUTES: Record<string, Partial<Record<Method, Handler>>> = {
     },
   },
   projects: {
-    GET: async ({ api, url }) => json(await api.listProjects(view(url))),
+    GET: async ({ api, url }) => {
+      const projects = await api.listProjects(view(url))
+      return json(projects.map((project) => ({ ...project, tasks: project.tasks.map(withFirst) })))
+    },
     POST: async ({ api, request }) => {
       const { name = '', description, targetDate } = pick(await readBody(request), PROJECT)
       return created(await api.createProject({ name, description, targetDate }))
     },
   },
   'projects/:id': {
-    GET: async ({ api, params }) => json(await api.getProject(params.id)),
+    GET: async ({ api, params }) => {
+      const project = await api.getProject(params.id)
+      return json({ ...project, tasks: project.tasks.map(withFirst) })
+    },
     PATCH: async ({ api, request, params }) => {
       const patch = pick(await readBody(request), { ...PROJECT, archived: 'flag' })
       return json(await api.updateProject(params.id, patch))
@@ -165,17 +181,20 @@ const ROUTES: Record<string, Partial<Record<Method, Handler>>> = {
     },
   },
   tasks: {
-    GET: async ({ api }) => json(await api.listTasks()),
+    GET: async ({ api }) => json((await api.listTasks()).map(withFirst)),
     POST: async ({ api, request }) => {
       const { body, task } = await taskBody(request)
       const { projectId } = pick(body, { projectId: 'text' })
-      const { title = '', assigneeId = '' as MemberId, startDate = '', deadline = '' } = task
-      const input = { ...task, title, assigneeId, startDate, deadline }
-      return created(await api.createTask(required('projectId', projectId), input))
+      const { title = '', assigneeIds = [], startDate = '', deadline = '' } = task
+      const input = { ...task, title, assigneeIds, startDate, deadline }
+      return created(withFirst(await api.createTask(required('projectId', projectId), input)))
     },
   },
   'tasks/:id': {
-    PATCH: async ({ api, request, params }) => json(await api.updateTask(params.id, (await taskBody(request)).task)),
+    PATCH: async ({ api, request, params }) => {
+      const { task } = await taskBody(request)
+      return json(withFirst(await api.updateTask(params.id, task)))
+    },
     DELETE: async ({ api, params }) => {
       await api.deleteTask(params.id)
       return done()

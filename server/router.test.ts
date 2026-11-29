@@ -57,7 +57,7 @@ async function fails(status: number, code: string, method: string, path: string,
 }
 
 const dates = { startDate: '2026-12-01', deadline: '2026-12-03' }
-const taskFor = (projectId: string) => ({ projectId, title: 'Task', assigneeId: 'mark', ...dates })
+const taskFor = (projectId: string) => ({ projectId, title: 'Task', assigneeIds: ['mark'], ...dates })
 
 const newProject = () => ok<Project>(201, 'POST', '/api/projects', { name: 'Website' })
 const newTask = (projectId: string) => ok<Task>(201, 'POST', '/api/tasks', taskFor(projectId))
@@ -101,6 +101,30 @@ describe('the routes', () => {
     await ok(204, 'DELETE', `/api/tasks/${task.id}`)
     await ok(204, 'DELETE', `/api/milestones/${milestone.id}`)
     expect(await ok(200, 'GET', `/api/projects/${project.id}/`)).toMatchObject({ tasks: [], milestones: [] })
+  })
+
+  it('still serve a page opened before several people were possible', async () => {
+    const project = await newProject()
+    const old = { projectId: project.id, title: 'Old page', assigneeId: 'mark', ...dates }
+    const task = await ok<Task & { assigneeId: string }>(201, 'POST', '/api/tasks', old)
+    expect(task).toMatchObject({ assigneeIds: ['mark'], assigneeId: 'mark' })
+
+    const changed = await ok(200, 'PATCH', `/api/tasks/${task.id}`, { assigneeId: 'harry' })
+    expect(changed).toMatchObject({ assigneeIds: ['harry'], assigneeId: 'harry' })
+    // The list wins when both are sent, and every read carries the first person.
+    await ok(200, 'PATCH', `/api/tasks/${task.id}`, { assigneeId: 'harry', assigneeIds: ['mark', 'kyle'] })
+    expect(await ok(200, 'GET', '/api/tasks')).toMatchObject([{ assigneeId: 'kyle' }])
+    expect(await ok(200, 'GET', `/api/projects/${project.id}`)).toMatchObject({ tasks: [{ assigneeId: 'kyle' }] })
+    expect(await ok(200, 'GET', '/api/projects')).toMatchObject([{ tasks: [{ assigneeId: 'kyle' }] }])
+  })
+
+  it('refuse lists of the wrong kind', async () => {
+    const project = await newProject()
+    for (const wrong of [{ assigneeIds: 'mark' }, { assigneeIds: [1] }, { prerequisiteIds: 'x' }]) {
+      const options = { body: { ...taskFor(project.id), ...wrong } }
+      const error = await fails(400, 'validation_failed', 'POST', '/api/tasks', options)
+      expect(Object.keys(error.fields!)).toEqual(Object.keys(wrong))
+    }
   })
 
   it('serve announcements', async () => {
@@ -210,7 +234,7 @@ describe('the errors', () => {
   it('validation_failed: says which fields are wrong', async () => {
     const project = await newProject()
     const missing = await fails(400, 'validation_failed', 'POST', '/api/tasks', { body: { projectId: project.id } })
-    expect(Object.keys(missing.fields!).sort()).toEqual(['assigneeId', 'deadline', 'startDate', 'title'])
+    expect(Object.keys(missing.fields!).sort()).toEqual(['assigneeIds', 'deadline', 'startDate', 'title'])
     const wrong = await fails(400, 'validation_failed', 'POST', '/api/projects', {
       body: { name: 5, description: ['x'] },
     })

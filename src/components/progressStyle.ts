@@ -10,9 +10,9 @@ export const PROGRESS_STYLE: Record<
   Progress,
   { color: string; background: string; outline: string; Icon: typeof DoneIcon }
 > = {
-  todo: { color: COLORS.textSecondary, background: COLORS.white, outline: COLORS.outline, Icon: TodoIcon },
-  in_progress: { color: '#1F5D8C', background: '#E3F0FB', outline: '#4C89BC', Icon: InProgressIcon },
-  blocked: { color: '#8F4511', background: '#FCEBDD', outline: '#C4743C', Icon: BlockedIcon },
-  review: { color: '#55399E', background: '#EFEAFB', outline: '#8B74CF', Icon: ReviewIcon },
+  todo: { color: COLORS.textSecondary, background: COLORS.surface, outline: COLORS.outline, Icon: TodoIcon },
+  in_progress: { color: COLORS.inProgress, background: COLORS.inProgressSoft, outline: COLORS.inProgressOutline, Icon: InProgressIcon },
+  blocked: { color: COLORS.blocked, background: COLORS.blockedSoft, outline: COLORS.blockedOutline, Icon: BlockedIcon },
+  review: { color: COLORS.review, background: COLORS.reviewSoft, outline: COLORS.reviewOutline, Icon: ReviewIcon },
   done: { color: COLORS.selectedText, background: COLORS.selected, outline: COLORS.outline, Icon: DoneIcon },
 }

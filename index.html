@@ -10,6 +10,16 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Resync</title>
+    <script>
+      // The chosen theme's background, before the app loads, to avoid a white flash.
+      try {
+        var start = JSON.parse(localStorage.getItem('resync.themeStart'))
+        if (start) {
+          document.documentElement.style.backgroundColor = start.page
+          document.documentElement.style.colorScheme = start.mode
+        }
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

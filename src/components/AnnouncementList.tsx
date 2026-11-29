@@ -69,7 +69,7 @@ function AnnouncementRow({ announcement, card, onEdit }: RowProps) {
               border: BORDER.card,
               borderTop: `8px solid ${author.color.hex}`,
               borderRadius: RADIUS.card,
-              bgcolor: COLORS.white,
+              bgcolor: COLORS.surface,
             }
           : { '& + &': { borderTop: `1px solid ${COLORS.line}` } }),
       }}

@@ -47,7 +47,7 @@ describe('what a form sends', () => {
       delayMs: 0,
     })
     const project = await api.createProject({ name: 'Site' })
-    const task = await api.createTask(project.id, { ...opened, assigneeId: 'mark', milestoneId: null })
+    const task = await api.createTask(project.id, { ...opened, assigneeIds: ['mark'], milestoneId: null })
     const form = { ...opened, milestoneId: '' }
 
     actor = 'mark'

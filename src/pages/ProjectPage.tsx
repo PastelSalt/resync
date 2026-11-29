@@ -22,6 +22,7 @@ import { AddButton } from '../components/AddButton.tsx'
 import { GanttChart, type GanttHandle } from '../components/gantt/GanttChart.tsx'
 import { MilestoneDialog, TaskDialog } from '../components/forms.tsx'
 import { MilestoneList } from '../components/MilestoneList.tsx'
+import { MonthCalendar } from '../components/MonthCalendar.tsx'
 import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
 import { ProjectHeader } from '../components/ProjectHeader.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
@@ -42,9 +43,12 @@ import {
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
 import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
-import { splitDone, targetInfo } from '../lib/status.ts'
+import { splitDone, targetInfo, waitingOn } from '../lib/status.ts'
 import { COLORS } from '../theme/colors.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
+
+/** Phones and tablets show one of these at a time. */
+type View = 'tasks' | 'chart' | 'month'
 
 /** Projects already offered for archiving during this visit. */
 const dismissedArchiveOffers = new Set<string>()
@@ -77,7 +81,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const today = todayString()
 
   // The open tab and a linked task live in the address, so a reload keeps them.
-  const tab = params.get('view') === 'chart' ? 'chart' : 'tasks'
+  const view = params.get('view')
+  const tab: View = view === 'chart' || view === 'month' ? view : 'tasks'
   const linkedId = params.get('task')
 
   function setParam(key: 'view' | 'task', value: string | null) {
@@ -124,7 +129,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const project = query.data
   const archived = Boolean(project.archivedAt)
   const hasTasks = project.tasks.length > 0
-  const matching = project.tasks.filter((task) => matchesPerson(task.assigneeId, person, memberId))
+  const matching = project.tasks.filter((task) => matchesPerson(task.assigneeIds, person, memberId))
+  const waiting = waitingOn(project.tasks)
   const flat = splitDone(matching, showDone)
   // Without milestones the tasks stay one plain list.
   const grouped =
@@ -132,7 +138,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
       ? groupByMilestone({
           milestones: project.milestones,
           tasks: project.tasks,
-          filter: person === 'all' ? null : (task) => matchesPerson(task.assigneeId, person, memberId),
+          filter: person === 'all' ? null : (task) => matchesPerson(task.assigneeIds, person, memberId),
           showDone,
           folds,
           today,
@@ -145,6 +151,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const hideable = grouped ? grouped.hideable : flat.open.length > 0 ? flat.done.length : 0
   const allDone = hasTasks && project.tasks.every((task) => task.status === 'done')
   const showChart = desktop || tab === 'chart'
+  // On desktop the month has its own card under the chart; elsewhere it is a tab.
+  const showMonth = !desktop && tab === 'month'
   const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
   const linkedTask = linkedId ? project.tasks.find((task) => task.id === linkedId) : undefined
   const addTask = () => setEditing({})
@@ -189,6 +197,26 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
     // A blocked task asks why: its form opens at the updates.
     if (saved && status === 'blocked') openTask({ ...task, status })
   }
+
+  const moveTask = async (task: Task, from: Milestone | null, to: Milestone | null) => {
+    const saved = await actions.setMilestone(task, from, to)
+    // A folded milestone opens, to show where the task went.
+    if (saved) setFold(to?.id ?? NO_MILESTONE, false)
+    return saved
+  }
+
+  const calendar = (
+    <MonthCalendar
+      tasks={matching}
+      milestones={project.milestones}
+      targetDate={project.targetDate}
+      today={today}
+      archived={archived}
+      compact={phone}
+      onOpen={openTask}
+      onMilestone={archived ? undefined : (milestone) => setMilestoneForm({ milestone })}
+    />
+  )
 
   const toolbar = (
     <Box
@@ -236,7 +264,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           sx={{
             ml: 'auto',
             bgcolor: COLORS.primary,
-            color: COLORS.white,
+            color: COLORS.onPrimary,
             '&:hover': { bgcolor: COLORS.primaryHover },
           }}
         >
@@ -338,18 +366,23 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
               <Box sx={{ ...divided, p: { xs: 0.75, sm: 1.5 } }}>
                 <Tabs
                   value={tab}
-                  onChange={(_event, next: 'tasks' | 'chart') => setParam('view', next === 'chart' ? next : null)}
+                  onChange={(_event, next: View) => setParam('view', next === 'tasks' ? null : next)}
                   variant="fullWidth"
+                  // All three fit on the narrowest phones.
+                  sx={{ '& .MuiTab-root': { minWidth: 0, px: 1 } }}
                 >
                   <Tab value="tasks" label="Tasks" />
                   <Tab value="chart" label="Chart" />
+                  <Tab value="month" label="Month" />
                 </Tabs>
               </Box>
             )}
 
             {toolbar}
 
-            {nothingToShow ? (
+            {showMonth ? (
+              <Box sx={divided}>{calendar}</Box>
+            ) : nothingToShow ? (
               nothingForPerson
             ) : (
               <Box sx={divided}>
@@ -364,10 +397,12 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     archived={archived}
                     zoom={zoom}
                     targetDate={project.targetDate}
+                    waiting={waiting}
                     device={desktop ? 'desktop' : phone ? 'phone' : 'tablet'}
                     onOpen={openTask}
                     onStatus={changeStatus}
                     onDates={actions.setDates}
+                    onMilestone={moveTask}
                   />
                 ) : grouped ? (
                   <MilestoneList
@@ -378,9 +413,11 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     onToggle={toggleGroup}
                     onOpen={openTask}
                     onStatus={changeStatus}
+                    waiting={waiting}
                   />
                 ) : (
                   <TaskRows
+                    waiting={waiting}
                     tasks={flat.visible}
                     today={today}
                     archived={archived}
@@ -392,7 +429,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
               </Box>
             )}
 
-            {hideable > 0 && (
+            {!showMonth && hideable > 0 && (
               <Box sx={{ ...divided, display: 'flex', justifyContent: 'center', p: 1 }}>
                 <Button
                   aria-expanded={showDone}
@@ -406,6 +443,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           </>
         )}
       </Card>
+
+      {desktop && hasContent && <Card sx={{ overflow: 'hidden' }}>{calendar}</Card>}
 
       {!hasContent && (
         <EmptyState
@@ -436,6 +475,10 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           defaultMilestone={editing.milestoneId}
           readOnly={archived}
           onClose={() => setEditing(null)}
+          onOpenTask={(taskId) => {
+            const task = project.tasks.find((item) => item.id === taskId)
+            if (task) setEditing({ task })
+          }}
         />
       )}
     </Box>

@@ -10,6 +10,7 @@ import { backupFile, tasksFile } from '../shared/files.js'
 import { LIMITS } from '../shared/limits.js'
 import { isMemberId, MEMBERS, type MemberId } from '../shared/members.js'
 import { isColorKey } from '../shared/palette.js'
+import { pickPrerequisites, type LinkedTask } from '../shared/prerequisites.js'
 import type {
   HistoryAction,
   HistoryChanges,
@@ -171,6 +172,34 @@ function checkedTask(input: TaskInput) {
   return values
 }
 
+/**
+ * The tasks a task asks to have first, checked against its project. The project's
+ * row is locked, so two people cannot make a loop between them.
+ */
+async function pickedPrerequisites(session: Session, projectId: string, taskId: string | null, wanted: string[]) {
+  const tasks = await session.query<LinkedTask>(
+    `SELECT t.id, t.title, (t.deleted_at IS NOT NULL) AS deleted,
+       ARRAY(SELECT prerequisite_id::text FROM task_prerequisites p WHERE p.task_id = t.id) AS needs
+     FROM tasks t WHERE t.project_id = $1 ORDER BY t.start_date, t.deadline, t.created_at, t.id`,
+    [projectId],
+  )
+  const picked = pickPrerequisites(tasks, taskId, wanted)
+  if ('error' in picked) throw new ApiError('validation_failed', { prerequisiteIds: picked.error })
+  return picked
+}
+
+async function storePrerequisites(session: Session, taskId: string, stored: string[]) {
+  await session.query(
+    'DELETE FROM task_prerequisites WHERE task_id = $1 AND NOT (prerequisite_id::text = ANY($2::text[]))',
+    [taskId, stored],
+  )
+  await session.query(
+    `INSERT INTO task_prerequisites (task_id, prerequisite_id)
+     SELECT $1, needed::uuid FROM unnest($2::text[]) AS needed ON CONFLICT DO NOTHING`,
+    [taskId, stored],
+  )
+}
+
 /* ---------- Lists ---------- */
 
 const milestonesOf = async (session: Session, projectId: string) =>
@@ -262,8 +291,10 @@ export function createServerApi({ db, getActorId }: ServerOptions): ApiClient {
       const projects = await db.query<rows.ProjectRow>(
         `SELECT ${rows.PROJECT_COLUMNS} FROM projects WHERE ${wanted} ORDER BY created_at DESC`,
       )
-      const tasks = await db.query<{ projectId: string; assigneeId: MemberId; deadline: string; status: rows.TaskRow['status'] }>(
-        `SELECT project_id AS "projectId", assignee_id AS "assigneeId", deadline::text AS deadline, status
+      type Summary = Pick<rows.TaskRow, 'projectId' | 'assigneeIds' | 'deadline' | 'status'>
+      const tasks = await db.query<Summary>(
+        `SELECT project_id AS "projectId", COALESCE(assignee_ids, ARRAY[assignee_id]) AS "assigneeIds",
+           deadline::text AS deadline, status
          FROM tasks
          WHERE deleted_at IS NULL AND project_id IN (SELECT id FROM projects WHERE ${wanted})
          ORDER BY start_date, deadline, created_at`,
@@ -272,7 +303,7 @@ export function createServerApi({ db, getActorId }: ServerOptions): ApiClient {
         ...rows.toProject(project),
         tasks: tasks
           .filter((task) => task.projectId === project.id)
-          .map(({ assigneeId, deadline, status }) => ({ assigneeId, deadline, status })),
+          .map(({ assigneeIds, deadline, status }) => ({ assigneeIds, deadline, status })),
       }))
     },
 
@@ -430,25 +461,28 @@ export function createServerApi({ db, getActorId }: ServerOptions): ApiClient {
         const project = await editableProject(session, projectId)
         const values = checkedTask(input)
         const milestone = await pickedMilestone(session, project.id, input.milestoneId ?? null)
+        const needed = await pickedPrerequisites(session, project.id, null, input.prerequisiteIds ?? [])
         const { id } = found(
           await one<{ id: string }>(
             session,
             `INSERT INTO tasks (project_id, milestone_id, title, assignee_id, start_date, deadline,
-               status, notes, link)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+               status, notes, link, assignee_ids)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::text[]) RETURNING id`,
             [
               project.id,
               milestone?.id ?? null,
               values.title,
-              values.assigneeId,
+              values.assigneeIds[0],
               values.startDate,
               values.deadline,
               values.status,
               values.notes,
               values.link,
+              values.assigneeIds,
             ],
           ),
         )
+        await storePrerequisites(session, id, needed.stored)
         await record(session, actor, { action: 'task.created', project, task: { id, title: values.title } })
         return rows.toTask(found(await taskRow(session, id)))
       }),
@@ -466,23 +500,29 @@ export function createServerApi({ db, getActorId }: ServerOptions): ApiClient {
           changes.milestone = { from: task.milestoneName, to: after?.name ?? null }
           linked = after?.id ?? null
         }
+        if (patch.prerequisiteIds !== undefined) {
+          const needed = await pickedPrerequisites(session, project.id, task.id, patch.prerequisiteIds)
+          await storePrerequisites(session, task.id, needed.stored)
+          if (needed.change) changes.prerequisites = needed.change
+        }
 
         const moved = next.status !== task.status
         if (moved || Object.keys(changes).length > 0) {
           await session.query(
             `UPDATE tasks SET milestone_id = $2, title = $3, assignee_id = $4, start_date = $5,
-               deadline = $6, status = $7, notes = $8, link = $9
+               deadline = $6, status = $7, notes = $8, link = $9, assignee_ids = $10::text[]
              WHERE id = $1`,
             [
               task.id,
               linked,
               next.title,
-              next.assigneeId,
+              next.assigneeIds[0],
               next.startDate,
               next.deadline,
               next.status,
               next.notes,
               next.link,
+              next.assigneeIds,
             ],
           )
         }
@@ -739,6 +779,11 @@ export function createServerApi({ db, getActorId }: ServerOptions): ApiClient {
         const projects = await all<rows.ProjectRow>(rows.PROJECT_COLUMNS, 'projects', 'created_at')
         const milestones = await all<rows.MilestoneRow>(rows.MILESTONE_COLUMNS, 'milestones', 'created_at')
         const tasks = await all<rows.TaskRow>(rows.TASK_COLUMNS, rows.TASK_TABLES, 't.created_at')
+        const prerequisites = await all<{ taskId: string; prerequisiteId: string }>(
+          'task_id AS "taskId", prerequisite_id AS "prerequisiteId"',
+          'task_prerequisites',
+          'task_id, prerequisite_id',
+        )
         const updates = await all<rows.UpdateRow>(rows.UPDATE_COLUMNS, 'task_updates', 'created_at')
         const announcements = await all<rows.AnnouncementRow>(rows.ANNOUNCEMENT_COLUMNS, 'announcements', 'created_at')
         const history = await all<rows.HistoryRow>(rows.HISTORY_COLUMNS, 'history', 'history.id')
@@ -750,9 +795,12 @@ export function createServerApi({ db, getActorId }: ServerOptions): ApiClient {
             milestones: milestones.map((row) => ({ ...rows.toMilestone(row), ...rows.trashed(row) })),
             // The stored link, even to a milestone that is in the trash.
             tasks: tasks.map((row) => {
-              const { updateCount: _counted, ...task } = rows.toTask(row)
-              return { ...task, milestoneId: row.linkedMilestoneId, ...rows.trashed(row) }
+              const { updateCount: _counted, prerequisiteIds: _listed, ...task } = rows.toTask(row)
+              // `assigneeId` fills the older column when the file is restored.
+              const [assigneeId] = task.assigneeIds
+              return { ...task, assigneeId, milestoneId: row.linkedMilestoneId, ...rows.trashed(row) }
             }),
+            prerequisites,
             updates: updates.map(rows.toUpdate),
             announcements: announcements.map((row) => ({ ...rows.toAnnouncement(row), ...rows.trashed(row) })),
             history: history.map(rows.toHistory),

@@ -95,6 +95,21 @@ export function groupByMilestone({ milestones, tasks, filter, showDone, folds, t
   return { groups, hideable: nothingOpen ? 0 : hideable }
 }
 
+/** The key of the group a task is listed in. */
+export const groupKey = (task: Pick<Task, 'milestoneId'>) => task.milestoneId ?? NO_MILESTONE
+
+/**
+ * The groups while a task is being dragged: "No milestone" is offered at the end
+ * even when it has nothing to show, so a task can be taken out of its milestone.
+ */
+export function withDropTargets(groups: MilestoneGroup[]): MilestoneGroup[] {
+  if (groups.some((group) => group.key === NO_MILESTONE)) return groups
+  return [
+    ...groups,
+    { key: NO_MILESTONE, milestone: null, total: 0, done: 0, state: 'open', folded: false, tasks: [], start: null },
+  ]
+}
+
 /** The earliest milestone still to be finished. */
 export function nextMilestone(milestones: Milestone[], tasks: Task[], today: string) {
   return sortMilestones(milestones).find((milestone) => {

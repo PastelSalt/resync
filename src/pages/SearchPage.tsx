@@ -20,6 +20,7 @@ import { useActions } from '../components/useActions.ts'
 import { todayString } from '../lib/dates.ts'
 import { searchTasks, type DueFilter, type PersonFilter, type ProgressFilter } from '../lib/overview.ts'
 import { useMemberLookup, useTasks } from '../lib/queries.ts'
+import { waitingOn } from '../lib/status.ts'
 
 /** How many results show at first, and how many each "Show more" adds. */
 const PAGE = 30
@@ -141,6 +142,7 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
           <Card sx={{ overflow: 'hidden' }}>
             <TaskRows
               tasks={results.slice(0, count)}
+              waiting={waitingOn(tasks.data)}
               today={today}
               showPerson
               showProject
@@ -158,6 +160,12 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
 
       {editing && (
         <TaskDialog
+          // Opening another task from this one starts its form afresh.
+          key={editing.task.id}
+          onOpenTask={(id) => {
+            const task = tasks.data?.find((item) => item.id === id)
+            if (task) setEditing({ task })
+          }}
           projectId={editing.task.projectId}
           projectName={editing.task.projectName}
           showProjectLink

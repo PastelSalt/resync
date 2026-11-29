@@ -1,5 +1,6 @@
 // The tutorial. Desktop shows the topics beside their steps; smaller screens open one at a time.
 import AccountIcon from '@mui/icons-material/AccountCircleRounded'
+import MonthIcon from '@mui/icons-material/CalendarMonthRounded'
 import CampaignIcon from '@mui/icons-material/CampaignRounded'
 import ChartIcon from '@mui/icons-material/ViewTimelineRounded'
 import CheckIcon from '@mui/icons-material/TaskAltRounded'
@@ -8,6 +9,7 @@ import FlagIcon from '@mui/icons-material/FlagRounded'
 import FolderIcon from '@mui/icons-material/FolderRounded'
 import HistoryIcon from '@mui/icons-material/HistoryRounded'
 import HomeIcon from '@mui/icons-material/HomeRounded'
+import ThemeIcon from '@mui/icons-material/PaletteRounded'
 import PeopleIcon from '@mui/icons-material/PeopleAltRounded'
 import SafeIcon from '@mui/icons-material/VerifiedUserRounded'
 import Accordion from '@mui/material/Accordion'
@@ -80,7 +82,9 @@ const PARTS: Part[] = [
     icon: <CheckIcon />,
     steps: [
       'Choose Add task. A title, who is responsible and a deadline are enough.',
-      'More details holds the start date, notes and a link.',
+      'Pick as many people as you like under Responsible. The start date sits beside the deadline.',
+      'Prerequisites are tasks to finish first. Choose one to open it. A small hourglass shows a task is still waiting.',
+      'More details holds notes and a link.',
       'On a project, pick a task’s progress from its dropdown: Not started, In progress, Blocked, For review or Done.',
       'You can also open a task and change it there.',
       'If a task is blocked, post a short update saying why. Updates cannot be edited.',
@@ -94,6 +98,7 @@ const PARTS: Part[] = [
       'Choose Add milestone in a project (inside the ⋮ menu on a phone). On a phone, the ⓘ button shows a project’s dates.',
       'Use the milestone’s ⋮ menu to add a task under it, or pick the Milestone in a task.',
       'Its progress counts itself. Finished milestones fold away.',
+      'On a computer, point at a task and drag its handle (six dots) onto another milestone, or onto No milestone.',
       'Deleting a milestone keeps its tasks.',
     ],
   },
@@ -101,11 +106,32 @@ const PARTS: Part[] = [
     title: 'Gantt chart',
     icon: <ChartIcon />,
     steps: [
-      'Each bar runs from a task’s start to its deadline, in its owner’s color.',
+      'Each bar runs from a task’s start to its deadline, in its person’s color. Several people share it in bands.',
       'A red outline means overdue. Amber means due within two days.',
       'Today jumps to the green line. Day and Week change the zoom.',
       'On desktop, drag a bar to move it, or drag one end to change one date. You are asked before it saves.',
       'Done tasks, phones and tablets do not drag. Change dates inside the task instead.',
+    ],
+  },
+  {
+    title: 'Month',
+    icon: <MonthIcon />,
+    steps: [
+      'The month sits under the chart. On a phone or tablet, open the Month tab.',
+      'Each task shows on its deadline, with milestones and the target date. Done tasks are faded.',
+      'Choose a task or a milestone to open it. On a phone, tap a day to list what is due.',
+      'The arrows change the month, and Today brings you back.',
+    ],
+  },
+  {
+    title: 'Appearance',
+    icon: <ThemeIcon />,
+    to: '/more',
+    steps: [
+      'Choose Light, Dark, Dark green or Custom under Appearance in More.',
+      'Custom takes any color, from the picker or as a hex code, on a light or dark background.',
+      'The choice stays on this device and changes only what you see.',
+      'Your color is separate: everyone sees it on your tasks.',
     ],
   },
   {
@@ -179,7 +205,7 @@ function Details({ part }: { part: Part }) {
       <Steps steps={part.steps} />
       {part.to && (
         <Button component={Link} to={part.to}>
-          Open {part.title}
+          Open {part.to === '/more' ? 'More' : part.title}
         </Button>
       )}
     </Box>

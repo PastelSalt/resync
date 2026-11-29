@@ -35,7 +35,7 @@ Two previews came before this look. The first was too faint (the selected **Proj
 
 ## Look
 
-Light theme only. **Everything is outlined**, in soft colors: clear at a glance without shouting.
+The light theme, which is the default (others are in [PLAN-S-01.md](PLAN-S-01.md)). **Everything is outlined**, in soft colors: clear at a glance without shouting.
 
 ### Colors
 

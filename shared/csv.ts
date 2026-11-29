@@ -15,17 +15,19 @@ export function toCsv(rows: string[][]): string {
 
 export function tasksCsv(tasks: Task[], milestones: Milestone[] = []): string {
   const names = new Map(milestones.map((milestone) => [milestone.id, milestone.name]))
+  const titles = new Map(tasks.map((task) => [task.id, task.title]))
   return toCsv([
-    ['Title', 'Responsible', 'Start date', 'Deadline', 'Progress', 'Notes', 'Link', 'Milestone'],
+    ['Title', 'Responsible', 'Start date', 'Deadline', 'Progress', 'Notes', 'Link', 'Milestone', 'Prerequisites'],
     ...tasks.map((task) => [
       task.title,
-      memberSeed(task.assigneeId).name,
+      task.assigneeIds.map((id) => memberSeed(id).name).join('; '),
       task.startDate,
       task.deadline,
       progressLabel(task.status),
       task.notes,
       task.link,
       names.get(task.milestoneId ?? '') ?? '',
+      task.prerequisiteIds.flatMap((id) => titles.get(id) ?? []).join('; '),
     ]),
   ])
 }

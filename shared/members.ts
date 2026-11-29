@@ -22,6 +22,15 @@ export function isMemberId(value: unknown): value is MemberId {
   return MEMBERS.some((member) => member.id === value)
 }
 
+/**
+ * The ids once each, in the team's order. Anything unknown stays, at the front,
+ * for the checks to refuse.
+ */
+export function inTeamOrder<Id extends string>(ids: readonly Id[]): Id[] {
+  const place = (id: string) => MEMBERS.findIndex((member) => member.id === id)
+  return [...new Set(ids)].sort((a, b) => place(a) - place(b))
+}
+
 export function memberSeed(id: MemberId): MemberSeed {
   return MEMBERS.find((member) => member.id === id) ?? MEMBERS[0]
 }

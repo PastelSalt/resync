@@ -52,14 +52,21 @@ export interface MilestoneRow extends Deletable {
 
 /**
  * A task with the milestone it is shown under (`m`, which leaves out one in the
- * trash) and the number of its updates. `linkedMilestoneId` is what is stored.
+ * trash), the number of its updates and the tasks it needs that are not in the
+ * trash. `linkedMilestoneId` is what is stored.
  */
 export const TASK_COLUMNS = `
   t.id, t.project_id AS "projectId", t.milestone_id AS "linkedMilestoneId",
-  m.id AS "milestoneId", m.name AS "milestoneName", t.title, t.assignee_id AS "assigneeId",
+  m.id AS "milestoneId", m.name AS "milestoneName", t.title,
+  COALESCE(t.assignee_ids, ARRAY[t.assignee_id]) AS "assigneeIds",
   t.start_date::text AS "startDate", t.deadline::text AS "deadline", t.status, t.notes, t.link,
   t.created_at AS "createdAt", t.deleted_at AS "deletedAt", t.deleted_by AS "deletedBy",
-  (SELECT count(*)::int FROM task_updates u WHERE u.task_id = t.id) AS "updateCount"`
+  (SELECT count(*)::int FROM task_updates u WHERE u.task_id = t.id) AS "updateCount",
+  ARRAY(
+    SELECT n.id::text FROM task_prerequisites p JOIN tasks n ON n.id = p.prerequisite_id
+    WHERE p.task_id = t.id AND n.deleted_at IS NULL
+    ORDER BY n.start_date, n.deadline, n.created_at, n.id
+  ) AS "prerequisiteIds"`
 export const TASK_TABLES = 'tasks t LEFT JOIN milestones m ON m.id = t.milestone_id AND m.deleted_at IS NULL'
 export interface TaskRow extends Deletable {
   id: string
@@ -68,7 +75,8 @@ export interface TaskRow extends Deletable {
   milestoneId: string | null
   milestoneName: string | null
   title: string
-  assigneeId: MemberId
+  assigneeIds: MemberId[]
+  prerequisiteIds: string[]
   startDate: string
   deadline: string
   status: Progress
@@ -139,7 +147,8 @@ export const toTask = (row: TaskRow): Task => ({
   projectId: row.projectId,
   milestoneId: row.milestoneId,
   title: row.title,
-  assigneeId: row.assigneeId,
+  assigneeIds: row.assigneeIds,
+  prerequisiteIds: row.prerequisiteIds,
   startDate: row.startDate,
   deadline: row.deadline,
   status: row.status,

@@ -9,4 +9,5 @@ export const LIMITS = {
   announcementTitle: 120,
   announcementBody: 1000,
   historyPage: 50,
+  prerequisites: 50,
 } as const

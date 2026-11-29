@@ -70,6 +70,17 @@ export function splitDone<T extends Pick<Task, 'status'>>(tasks: T[], showDone: 
   return { open, done, visible }
 }
 
+/** For each task that needs unfinished tasks first, their titles. */
+export function waitingOn(tasks: Pick<Task, 'id' | 'title' | 'status' | 'prerequisiteIds'>[]) {
+  const unfinished = new Map(tasks.filter((task) => task.status !== 'done').map((task) => [task.id, task.title]))
+  return new Map(
+    tasks.flatMap((task) => {
+      const titles = task.prerequisiteIds.flatMap((id) => unfinished.get(id) ?? [])
+      return titles.length > 0 && task.status !== 'done' ? [[task.id, titles] as const] : []
+    }),
+  )
+}
+
 /** A short due date for a narrow column: "Tomorrow" or "Dec 3". */
 export function shortDue(task: Pick<Task, 'deadline' | 'status'>, today: string, archived = false): string {
   if (dueState(task, today, archived) !== 'soon') return formatDay(task.deadline, today)
@@ -99,7 +110,7 @@ export function targetText(daysLeft: number): string {
 
 export function summarize(tasks: SummaryTask[], today: string, archived = false) {
   const states = tasks.map((task) => dueState(task, today, archived))
-  const members: MemberId[] = [...new Set(tasks.map((task) => task.assigneeId))]
+  const members: MemberId[] = [...new Set(tasks.flatMap((task) => task.assigneeIds))]
   return {
     total: tasks.length,
     done: states.filter((state) => state === 'done').length,

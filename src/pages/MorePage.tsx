@@ -15,6 +15,7 @@ import type { MemberId } from '../../shared/members.js'
 import { ColorPicker } from '../components/ColorPicker.tsx'
 import { MemberAvatar } from '../components/Member.tsx'
 import { Banner, Page } from '../components/page.tsx'
+import { ThemePicker } from '../components/ThemePicker.tsx'
 import { useActions } from '../components/useActions.ts'
 import { useConfirm } from '../components/useConfirm.ts'
 import { useMessages } from '../components/useMessages.ts'
@@ -118,6 +119,10 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
 
       <Section wide title="Your color" text="Everyone sees this color on your tasks.">
         <ColorPicker memberId={memberId} />
+      </Section>
+
+      <Section wide title="Appearance" text="How Resync looks on this device.">
+        <ThemePicker />
       </Section>
 
       <Section title="Trash" text="Restore deleted items, or delete them forever.">

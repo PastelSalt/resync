@@ -1,6 +1,6 @@
 # PLAN-S-01 — Team Suggestions
 
-**Status:** Planned on 2026-11-29. Nothing is built. Carries out [SUGGESTIONS.md](SUGGESTIONS.md). Earlier plans: [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-B-01.md](PLAN-B-01.md) (backend and API contract).
+**Status:** All four releases were built on 2026-11-29 and checked on sample data. **Nothing is published:** the live database and site are unchanged. Carries out [SUGGESTIONS.md](SUGGESTIONS.md). Earlier plans: [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-B-01.md](PLAN-B-01.md) (backend and API contract).
 
 ## Goal
 
@@ -8,7 +8,7 @@ Add what the team asked for after trying the live site, without losing data or b
 
 ## Releases
 
-Each release can be published on its own. The numbers in **Items** are those in SUGGESTIONS.md.
+The numbers in **Items** are those in SUGGESTIONS.md. The releases were built one after another without separate commits, so they are published together, following **Publishing Release B**.
 
 | Release | Items | Database change | Size |
 |---|---|---|---|
@@ -162,6 +162,8 @@ Change the contract in [PLAN-B-01.md](PLAN-B-01.md#api-contract) first.
 
 ### Publishing Release B
 
+Because everything is built together, publishing once brings all four releases.
+
 Each step that touches the live database or the live site needs your OK.
 
 1. Download a backup from **More** and take a Neon snapshot.
@@ -188,7 +190,7 @@ Each step that touches the live database or the live site needs your OK.
 | Phones | Dots in the day boxes; tapping a day lists its items under the grid |
 | Filter | Follows the person filter. Done tasks always show, faded |
 
-No server change. New `lib/calendar.ts` (weeks of a month, items by date, tested) and `components/MonthCalendar.tsx`, loaded when first shown.
+No server change. New `lib/calendar.ts` (weeks of a month, items by date, tested) and `components/MonthCalendar.tsx`, loaded with the project page.
 
 **Done when** every task of a project can be found on its deadline day, the grid fits at 320 px, and it works with the keyboard.
 
@@ -238,23 +240,30 @@ Lines between dependent tasks on the chart, blocking work on prerequisites, prer
 
 ## Steps
 
+All were answered with the recommendations under **Your call**.
+
 ### A
-- [ ] Move **Start date** into the main form.
-- [ ] Drag tasks between milestones.
+- [x] Move **Start date** into the main form.
+- [x] Drag tasks between milestones.
 
 ### B
-- [ ] Contract, shared types and checks.
-- [ ] Migration, server, backup format and restore.
-- [ ] Sample data and shared tests.
-- [ ] Several people: form, chart, lists, pages.
-- [ ] Prerequisites: form, chips, marks.
+- [x] Contract, shared types and checks.
+- [x] Migration, server, backup format and restore. Checked that the published server keeps working on the migrated database.
+- [x] Sample data and shared tests.
+- [x] Several people: form, chart, lists, pages.
+- [x] Prerequisites: form, chips, marks.
 - [ ] Publish in the order above.
 
 ### C
-- [ ] Calendar logic and tests.
-- [ ] Month card, phone tab.
+- [x] Calendar logic and tests.
+- [x] Month card, phone tab.
 
 ### D
-- [ ] Color tokens, with Light unchanged.
-- [ ] Dark and Dark green.
-- [ ] Custom color, contrast test, Appearance section.
+- [x] Color tokens, with Light unchanged.
+- [x] Dark and Dark green.
+- [x] Custom color, contrast test, Appearance section.
+
+### Not yet checked
+- Real phones and a screen reader.
+- Dragging with a trackpad, and scrolling during a drag in a long project.
+- The migration on Neon.

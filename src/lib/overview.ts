@@ -8,20 +8,29 @@ import { dueState, sortByDeadline } from './status.ts'
 /** Who the project page or search is showing: everyone, this device's person, or one member. */
 export type PersonFilter = 'all' | 'me' | MemberId
 
-export function matchesPerson(assigneeId: MemberId, filter: PersonFilter, me: MemberId): boolean {
-  return filter === 'all' || assigneeId === (filter === 'me' ? me : filter)
+export function matchesPerson(assigneeIds: readonly MemberId[], filter: PersonFilter, me: MemberId): boolean {
+  return filter === 'all' || assigneeIds.includes(filter === 'me' ? me : filter)
 }
 
+/** How many of these tasks are unfinished, overdue and blocked. */
+export function teamTotals(tasks: AssignedTask[], today: string) {
+  const open = tasks.filter((task) => task.status !== 'done')
+  return {
+    open: open.length,
+    overdue: open.filter((task) => dueState(task, today) === 'overdue').length,
+    blocked: open.filter((task) => task.status === 'blocked').length,
+  }
+}
+
+/** The same for each member. A task with several people counts for each of them. */
 export function teamSummary(tasks: AssignedTask[], today: string) {
-  return MEMBERS.map(({ id }) => {
-    const open = tasks.filter((task) => task.assigneeId === id && task.status !== 'done')
-    return {
-      id,
-      open: open.length,
-      overdue: open.filter((task) => dueState(task, today) === 'overdue').length,
-      blocked: open.filter((task) => task.status === 'blocked').length,
-    }
-  })
+  return MEMBERS.map(({ id }) => ({
+    id,
+    ...teamTotals(
+      tasks.filter((task) => task.assigneeIds.includes(id)),
+      today,
+    ),
+  }))
 }
 
 /** Seven days starting today, with how many of the tasks are due on each. */
@@ -53,7 +62,7 @@ export function searchTasks(
   const words = search.query.toLowerCase().split(/\s+/).filter(Boolean)
   return sortByDeadline(
     tasks.filter((task) => {
-      if (!matchesPerson(task.assigneeId, search.person, me)) return false
+      if (!matchesPerson(task.assigneeIds, search.person, me)) return false
       if (search.due && search.due !== 'any' && dueState(task, today) !== search.due) return false
       if (search.progress === 'unfinished' && task.status === 'done') return false
       if (search.progress !== 'unfinished' && search.progress !== 'all' && task.status !== search.progress) {

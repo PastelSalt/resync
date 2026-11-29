@@ -52,6 +52,15 @@ export const useMilestones = (projectId: string) =>
 export const useUpdates = (taskId: string) =>
   useQuery({ queryKey: ['updates', taskId], queryFn: () => api.listUpdates(taskId) })
 
+/** A project's tasks, for the form's list of prerequisites. */
+export const useProjectTasks = (projectId: string) =>
+  useQuery({
+    queryKey: ['project', projectId],
+    queryFn: () => api.getProject(projectId),
+    enabled: projectId !== '',
+    select: (project) => project.tasks,
+  })
+
 export const useAnnouncements = (view: AnnouncementView) =>
   useQuery({ queryKey: ['announcements', view], queryFn: () => api.listAnnouncements(view) })
 

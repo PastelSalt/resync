@@ -10,7 +10,7 @@ import { Banner, Page } from '../components/page.tsx'
 import { PROGRESS_STYLE } from '../components/progressStyle.ts'
 import { ErrorState, Loading } from '../components/States.tsx'
 import { todayString } from '../lib/dates.ts'
-import { teamSummary } from '../lib/overview.ts'
+import { teamSummary, teamTotals } from '../lib/overview.ts'
 import { useMemberLookup, useTasks } from '../lib/queries.ts'
 import { dueLine, dueState } from '../lib/status.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
@@ -20,8 +20,9 @@ export function TeamPage() {
   const lookup = useMemberLookup()
   const today = todayString()
   const rows = teamSummary(query.data ?? [], today)
-  const total = (key: 'open' | 'overdue' | 'blocked') =>
-    query.data ? rows.reduce((sum, row) => sum + row[key], 0) : undefined
+  // Each task once, however many people it has.
+  const totals = teamTotals(query.data ?? [], today)
+  const total = (key: 'open' | 'overdue' | 'blocked') => (query.data ? totals[key] : undefined)
 
   return (
     <Page>
@@ -56,7 +57,7 @@ export function TeamPage() {
           {rows.map((row) => {
             const member = lookup(row.id)
             // The list arrives soonest deadline first.
-            const next = query.data.find((task) => task.assigneeId === row.id && task.status !== 'done')
+            const next = query.data.find((task) => task.assigneeIds.includes(row.id) && task.status !== 'done')
             const late = next && dueState(next, today) === 'overdue'
             const numbers = [
               { value: row.open, label: 'open', color: COLORS.selectedText },
@@ -74,7 +75,7 @@ export function TeamPage() {
                   <Box sx={{ height: 56, bgcolor: member.color.hex, borderBottom: `2px solid ${member.color.edge}` }} />
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5, px: 2, pb: 2 }}>
                     <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.5, mt: -3.5 }}>
-                      <Box sx={{ p: '4px', borderRadius: '50%', bgcolor: COLORS.white }}>
+                      <Box sx={{ p: '4px', borderRadius: '50%', bgcolor: COLORS.surface }}>
                         <MemberAvatar id={row.id} size={56} />
                       </Box>
                       <Typography variant="h3" component="h2" sx={{ flex: 1, pb: 0.5, overflowWrap: 'anywhere' }}>

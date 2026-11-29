@@ -49,12 +49,14 @@ const KINDS = {
   text: (value: unknown) => typeof value === 'string',
   optionalText: (value: unknown) => typeof value === 'string' || value === null,
   flag: (value: unknown) => typeof value === 'boolean',
+  textList: (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === 'string'),
 }
 
 interface Types {
   text: string
   optionalText: string | null
   flag: boolean
+  textList: string[]
 }
 
 type Picked<Spec extends Record<string, keyof Types>> = { [Key in keyof Spec]?: Types[Spec[Key]] }

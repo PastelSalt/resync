@@ -1,29 +1,17 @@
-// Values from the "Look" section of PLAN-A-01.md.
-export const COLORS = {
-  white: '#FFFFFF',
-  patternDot: '#D5E9DD',
-  /** Outline of buttons, inputs and other controls. */
-  outline: '#5C9478',
-  /** Softer outline of cards, dialogs and bars. */
-  cardOutline: '#A8CCB8',
-  /** Row and grid lines inside a card. */
-  line: '#DCEBE2',
-  primary: '#43805F',
-  primaryHover: '#37694E',
-  selected: '#CBEAD8',
-  selectedText: '#1F5139',
-  soft: '#EEF8F2',
-  weekend: '#F5FAF7',
-  text: '#22352B',
-  textSecondary: '#4F6459',
-  greenText: '#3A7356',
-  overdue: '#A23A32',
-  overdueSoft: '#FDE8E5',
-  overdueOutline: '#D0746B',
-  soon: '#7A5300',
-  soonSoft: '#FFF1CE',
-  soonOutline: '#B98A22',
-} as const
+// What components draw with. Each color is a CSS variable, so that it follows the
+// theme; the values are in tokens.ts.
+import { LIGHT, variableName, type TokenName } from './tokens.ts'
+
+export const COLORS = Object.fromEntries(
+  (Object.keys(LIGHT) as TokenName[]).map((name) => [name, `var(${variableName(name)})`]),
+) as Record<TokenName, string>
+
+/** A color at part strength, over whatever is behind it. */
+export const faded = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`
+
+/** The fill of a finished task: the member's color sinking into the surface. */
+export const doneFill = (color: string) =>
+  `color-mix(in srgb, ${color} ${COLORS.doneMix}, ${COLORS.surface})`
 
 export const RADIUS = {
   card: '16px',
