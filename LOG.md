@@ -4,7 +4,7 @@ Newest entry first.
 
 ## 2026-11-29 — Easier-to-find features published
 
-- Commit  merged into  and deployed. No database change.
+- Commit `3b5cbea` merged into `main` and deployed. No database change.
 - On the live site at 1536×740 the chart shows 10 rows with one scroll, the month opens on December, and all 4 addresses in the announcement open. The new logs showed no errors.
 - Found afterwards: late in a month, the phone calendar does not choose a next deadline that falls in the first grey days of the grid. Fixed locally; not yet published.
 
