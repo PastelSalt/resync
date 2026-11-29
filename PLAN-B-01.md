@@ -1,6 +1,6 @@
 # PLAN-B-01 — Server (Backend)
 
-**Status:** A working first version is live at [resync-syncra.vercel.app](https://resync-syncra.vercel.app); saving was confirmed there on 2026-11-29. Still open: the preview database, a restore into Neon and the rest of step 6. The contract also covers the changes of [PLAN-S-01.md](PLAN-S-01.md) (several people, prerequisites, backup format 4), which are built but not yet published. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
+**Status:** A working first version is live at [resync-syncra.vercel.app](https://resync-syncra.vercel.app); saving was confirmed there on 2026-11-29. Still open: the preview database, a restore into Neon and the rest of step 6. The contract also covers the changes of [PLAN-S-01.md](PLAN-S-01.md) (several people, prerequisites, backup format 4), which are live since 2026-11-29. Based on [PLAN-A-00.md](PLAN-A-00.md). Frontend plan: [PLAN-A-01.md](PLAN-A-01.md).
 
 ## Goal
 

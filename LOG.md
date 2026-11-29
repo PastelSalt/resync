@@ -2,6 +2,14 @@
 
 Newest entry first.
 
+## 2026-11-29 — Team suggestions published
+
+- Before the change: a copy of the live data in `backups/` (not committed) and the Neon snapshot `before-002-people-and-prerequisites`.
+- Migration 002 applied to the `dev` branch, then to production. The running version kept answering.
+- Commit `75507c5` merged into `main` and deployed. Compared with the copy from before, no item was lost or changed; the backup is now format 4.
+- The live project page, month and task form show the new parts without errors, and the nightly backup passed when run by hand.
+- Not yet tried: saving on the live site.
+
 ## 2026-11-29 — Team suggestions built
 
 - All four releases of PLAN-S-01.md: start date beside the deadline, dragging tasks to milestones, several people responsible, prerequisites, a monthly calendar, and light, dark, dark green and custom themes.

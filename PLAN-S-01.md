@@ -1,6 +1,6 @@
 # PLAN-S-01 — Team Suggestions
 
-**Status:** All four releases were built on 2026-11-29 and checked on sample data. **Nothing is published:** the live database and site are unchanged. Carries out [SUGGESTIONS.md](SUGGESTIONS.md). Earlier plans: [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-B-01.md](PLAN-B-01.md) (backend and API contract).
+**Status:** All four releases were built and published on 2026-11-29 (commit `75507c5`). Saving through the new forms has not yet been tried on the live site. Carries out [SUGGESTIONS.md](SUGGESTIONS.md). Earlier plans: [PLAN-A-01.md](PLAN-A-01.md) (frontend), [PLAN-B-01.md](PLAN-B-01.md) (backend and API contract).
 
 ## Goal
 
@@ -252,7 +252,7 @@ All were answered with the recommendations under **Your call**.
 - [x] Sample data and shared tests.
 - [x] Several people: form, chart, lists, pages.
 - [x] Prerequisites: form, chips, marks.
-- [ ] Publish in the order above.
+- [x] Publish in the order above.
 
 ### C
 - [x] Calendar logic and tests.
@@ -264,6 +264,6 @@ All were answered with the recommendations under **Your call**.
 - [x] Custom color, contrast test, Appearance section.
 
 ### Not yet checked
+- Saving on the live site: several people, a prerequisite and a dragged task.
 - Real phones and a screen reader.
 - Dragging with a trackpad, and scrolling during a drag in a long project.
-- The migration on Neon.
