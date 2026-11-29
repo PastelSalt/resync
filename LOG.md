@@ -2,12 +2,17 @@
 
 Newest entry first.
 
+## 2026-11-29 — Easier-to-find features published
+
+- Commit  merged into  and deployed. No database change.
+- On the live site at 1536×740 the chart shows 10 rows with one scroll, the month opens on December, and all 4 addresses in the announcement open. The new logs showed no errors.
+- Found afterwards: late in a month, the phone calendar does not choose a next deadline that falls in the first grey days of the grid. Fixed locally; not yet published.
+
 ## 2026-11-29 — Made features easier to find
 
 - Built rounds 1–5 of PLAN-A-03.md. The project page now offers **Chart**, **Month** or **Both**, remembered on each device.
 - Also: openable links, a visible drag handle with a hint, a **Key**, a whole-project zoom, **Next up** in the month, a way back from prerequisites, folded-sidebar names, **Appearance** under your name, and the team’s deadlines on Home.
 - Checked on sample data at 1536×740, 1024×700, 375 and 320 px, light and dark green.
-- Not committed or published.
 
 ## 2026-11-29 — Visual and usability check
 

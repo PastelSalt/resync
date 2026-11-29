@@ -1,6 +1,6 @@
 # PLAN-A-03 — Making It Obvious
 
-**Status:** Rounds 1–5 were built on 2026-11-29 and checked on sample data; they are **not committed or published**. Round 6 needs people and is open. The findings describe the app before these changes. Follows [PLAN-A-02.md](PLAN-A-02.md) and the team’s requests in [PLAN-S-01.md](PLAN-S-01.md).
+**Status:** Rounds 1–5 were built and published on 2026-11-29 (commit `3b5cbea`). Round 6 needs people and is open. The findings describe the app before these changes. Follows [PLAN-A-02.md](PLAN-A-02.md) and the team’s requests in [PLAN-S-01.md](PLAN-S-01.md).
 
 ## Goal
 
