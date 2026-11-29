@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–8 are built, including the light redesign, and run on sample data. Step 9 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–10 are built and run on sample data. Step 11 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -54,6 +54,9 @@ Light theme only. **Everything is outlined**, in soft colors: clear at a glance 
 | Text | `#22352B` | 13:1 on white |
 | Secondary text | `#4F6459` | 6.4:1 on white |
 | Green text (links, buttons) | `#3A7356` | 5.6:1 on white |
+| Progress: In progress | `#1F5D8C` on `#E3F0FB`, outline `#4C89BC` | |
+| Progress: Blocked | `#8F4511` on `#FCEBDD`, outline `#C4743C` | |
+| Progress: For review | `#55399E` on `#EFEAFB`, outline `#8B74CF` | |
 | Overdue / destructive | `#A23A32` on `#FDE8E5`, outline `#D0746B` | 5.6:1 |
 | Due soon | `#7A5300` on `#FFF1CE`, outline `#B98A22` | 6.1:1 |
 
@@ -135,7 +138,7 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 |---|---|
 | Top and bottom bars | White with a 2 px edge; every nav item outlined, the current one pastel green |
 | Who are you? | Outlined card; each name button outlined in its member edge |
-| Projects | Content up to 1200 px wide; equal-height outlined cards; overdue and due soon chips; outlined tabs |
+| Home | Greeting, **Your to-do** in one outlined card, then equal-height project cards and outlined tabs; content up to 1200 px wide |
 | Project header | Back button, name, description and menu in one outlined card |
 | Chart | Toolbar and chart share one outlined card |
 | Task cards | Outlined; done tasks show a check badge |
@@ -148,7 +151,7 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 
 ```
 +--------------------------------------------------------------------+
-| [Only mine]  [Day|Week]  [Today]                      [+ Add task] |
+| [Everyone v] [Day|Week]  [Today]                      [+ Add task] |
 +------------------------------+-------------------------------------+
 | Task        Who     Due      | November             December       |
 |                              | 26  27 :28  29: (30)  1   2   3     |
@@ -193,21 +196,24 @@ public/               Icons and app manifest
 | Gantt | Own component using CSS grid, no chart library |
 | Breakpoints | MUI defaults: phone below 600, tablet 600–899, desktop 900 and up |
 | Install | Web app manifest and icons; no offline storage |
+| Router | React Router data router, so an open form can catch the back button |
 
 ### Saved on the device
 
 | Key | Value |
 |---|---|
 | `resync.memberId` | Chosen name; ask again if missing or unknown |
-| `resync.onlyMine` | Filter on or off |
+| `resync.person` | Person filter: everyone, you or one member |
+| `resync.seen.<member>` | Last history entry that member has seen |
 | `resync.zoom` | Day or week |
 
 ## Routes
 
 | Route | Page |
 |---|---|
-| `/` | Projects (Active / Archived) |
-| `/projects/:id` | Project |
+| `/` | Home: your to-do, then projects (Active / Archived) |
+| `/projects/:id` | Project (`?view=chart`, `?task=` opens a task) |
+| `/search` | Search (`?q=`, `?person=`, `?progress=`) |
 | `/history` | History (`?project=` and `?member=` filters) |
 | `/more` | Name, color, trash, backup, install steps |
 | `/trash` | Trash |
@@ -228,6 +234,9 @@ public/               Icons and app manifest
 | Error codes | Each has a plain-language message |
 | Missing or trashed project | Not found, with a link to the trash |
 | Offline | Banner; typed input is kept |
+| Closing a changed form | Ask **Keep editing** or **Discard** |
+| Back with a form open | Closes the form (asking first if changed) |
+| Reload or tab close with typed changes | The browser asks first |
 
 ## Gantt chart rules
 
@@ -269,7 +278,7 @@ Needs the `shared/` step of PLAN-B-01.
 
 - [x] Task list, done checkbox, due labels, notes and link icons.
 - [x] Task form with **More details** and checks matching the server.
-- [x] **Only mine** filter.
+- [x] **Only mine** filter (replaced by the person filter in step 10).
 - [x] Phone and tablet tabs; desktop side by side.
 
 ### 5. Gantt chart
@@ -299,12 +308,30 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Top bar, bottom bar and cards for each screen.
 - [x] Chart: card with toolbar, grid, weekend tint, today column, bar styles, sizes.
 - [x] Phone chart toolbar on one line at 360 px: **Mine**, **Day | Week**, and **Today** and **Add task** as icon buttons; no floating button on the Chart tab.
-- [x] Floating button stays on Projects and the Tasks tab, with room to scroll the last item above it.
+- [x] Floating button stays on the Tasks tab, with room to scroll the last item above it.
 - [x] Light icons, manifest colors, `index.html` theme color and loading background.
 - [x] Check the screens at 360, 768 and 1280 px against the review table (not every screen at every width).
 - [x] Update PLAN-A-00 *Look and feel*, PROJECTSPECS *Look*, CODEMAP.md and LOG.md.
 
-### 9. Check and ship
+### 9. Home page
+
+- [x] `GET /api/tasks?assignee=` in the API client and sample data.
+- [x] Greeting and **Your to-do**: groups, done with **Undo**, edit, open project, **Show all**.
+- [x] Projects below it, with **Add project** beside the heading so nothing covers the list.
+- [x] Rename the **Projects** navigation item to **Home**.
+
+### 10. Progress, team and fixes
+
+- [x] Progress on tasks, changed in one tap; **Say why** after Blocked.
+- [x] Task updates.
+- [x] Home: **What's new** and **Team**; History badge, **New** marks and entries that open their task.
+- [x] Search page with person and progress filters; person filter on the project page.
+- [x] **Save and add another**.
+- [x] Project target date: card, warning and chart line.
+- [x] Forms: confirm before discarding, back closes the form, deadline follows the start date.
+- [x] Task form names its project; phone tab survives reload; bar names stay visible.
+
+### 11. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 

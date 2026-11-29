@@ -1,6 +1,7 @@
 // Turns history entries into plain sentences.
 import { isMemberId, memberSeed } from '../../shared/members.js'
 import { colorOf, isColorKey } from '../../shared/palette.js'
+import { isProgress, progressLabel } from '../../shared/progress.js'
 import type { HistoryEntry } from '../../shared/types.js'
 import { formatDay } from './dates.ts'
 
@@ -17,17 +18,24 @@ const memberName = (id: string | null) => (isMemberId(id) ? memberSeed(id).short
 
 const colorName = (key: string | null) => (isColorKey(key) ? colorOf(key).label : 'none')
 
+const progressName = (key: string | null) => (isProgress(key) ? progressLabel(key) : 'none')
+
+const dateName = (value: string | null, today: string) => (value ? formatDay(value, today) : 'none')
+
 function fieldLine(field: string, from: string | null, to: string | null, today: string): string {
-  const date = (value: string | null) => (value ? formatDay(value, today) : 'none')
   switch (field) {
     case 'title':
       return `Title: ${quote(from)} → ${quote(to)}`
     case 'assigneeId':
       return `Responsible: ${memberName(from)} → ${memberName(to)}`
     case 'startDate':
-      return `Start: ${date(from)} → ${date(to)}`
+      return `Start: ${dateName(from, today)} → ${dateName(to, today)}`
     case 'deadline':
-      return `Deadline: ${date(from)} → ${date(to)}`
+      return `Deadline: ${dateName(from, today)} → ${dateName(to, today)}`
+    case 'targetDate':
+      return `Target date: ${dateName(from, today)} → ${dateName(to, today)}`
+    case 'description':
+      return 'Description changed'
     case 'notes':
       return 'Notes edited'
     case 'link':
@@ -47,13 +55,13 @@ function taskEdit(entry: HistoryEntry, today: string): HistoryText {
     }
   }
   const [field, { from, to }] = changes[0]
-  const date = (value: string | null) => (value ? formatDay(value, today) : 'none')
+  const dates = `${dateName(from, today)} → ${dateName(to, today)}`
   const text =
     {
       title: `renamed ${quote(from)} to ${quote(to)}`,
       assigneeId: `reassigned ${title}: ${memberName(from)} → ${memberName(to)}`,
-      startDate: `moved the start of ${title}: ${date(from)} → ${date(to)}`,
-      deadline: `moved the deadline of ${title}: ${date(from)} → ${date(to)}`,
+      startDate: `moved the start of ${title}: ${dates}`,
+      deadline: `moved the deadline of ${title}: ${dates}`,
       notes: `edited the notes of ${title}`,
       link: `changed the link of ${title}`,
     }[field] ?? `edited ${title}`
@@ -72,8 +80,20 @@ export function describeEntry(entry: HistoryEntry, today: string): HistoryText {
       const name = entry.changes?.name
       return plain(`renamed the project ${quote(name?.from)} to ${quote(name?.to)}`)
     }
-    case 'project.edited':
-      return plain(`edited the description of ${project}`)
+    case 'project.edited': {
+      const changes = Object.entries(entry.changes ?? {})
+      const target = entry.changes?.targetDate
+      if (target && changes.length === 1) {
+        return plain(
+          `changed the target date of ${project}: ${dateName(target.from, today)} → ${dateName(target.to, today)}`,
+        )
+      }
+      if (!target) return plain(`edited the description of ${project}`)
+      return plain(
+        `edited the project ${project}`,
+        changes.map(([field, { from, to }]) => fieldLine(field, from, to, today)),
+      )
+    }
     case 'project.archived':
       return plain(`archived the project ${project}`)
     case 'project.unarchived':
@@ -88,10 +108,17 @@ export function describeEntry(entry: HistoryEntry, today: string): HistoryText {
       return plain(`added ${task}`)
     case 'task.edited':
       return taskEdit(entry, today)
+    case 'task.status': {
+      const to = entry.changes?.status?.to ?? null
+      if (to === 'blocked') return plain(`marked ${task} as blocked`)
+      return plain(`set ${task} to ${progressName(to)}`)
+    }
     case 'task.done':
       return plain(`marked ${task} as done`)
     case 'task.reopened':
       return plain(`reopened ${task}`)
+    case 'task.update_added':
+      return plain(`posted an update on ${task}`)
     case 'task.deleted':
       return plain(`moved ${task} to the trash`)
     case 'task.restored':

@@ -1,15 +1,12 @@
-import {
-  QueryClient,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query'
+import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback } from 'react'
 import { memberSeed, type MemberId } from '../../shared/members.js'
 import { colorOf } from '../../shared/palette.js'
-import type { HistoryFilters, ProjectDetail, ProjectView, Task } from '../../shared/types.js'
+import type { HistoryFilters, ProjectView } from '../../shared/types.js'
 import { ApiError } from './api/errors.ts'
 import { api } from './api/index.ts'
+import { useSeenId, writeSetting } from './device.ts'
+import { newEntries } from './overview.ts'
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -37,8 +34,14 @@ export function useMemberLookup() {
 export const useProjects = (view: ProjectView) =>
   useQuery({ queryKey: ['projects', view], queryFn: () => api.listProjects(view) })
 
+/** Every task from active projects: used by the to-do list, team view and search. */
+export const useTasks = () => useQuery({ queryKey: ['tasks'], queryFn: () => api.listTasks() })
+
 export const useProject = (id: string) =>
   useQuery({ queryKey: ['project', id], queryFn: () => api.getProject(id) })
+
+export const useUpdates = (taskId: string) =>
+  useQuery({ queryKey: ['updates', taskId], queryFn: () => api.listUpdates(taskId) })
 
 export const useHistory = (filters: HistoryFilters) =>
   useInfiniteQuery({
@@ -48,6 +51,27 @@ export const useHistory = (filters: HistoryFilters) =>
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   })
 
+/** What others changed since this person last looked, from the newest page of history. */
+export function useWhatsNew(memberId: MemberId) {
+  const [seenId] = useSeenId(memberId)
+  const latest = useQuery({ queryKey: ['history-latest'], queryFn: () => api.getHistory({}) })
+  const entries = latest.data?.entries ?? []
+  const newestId = entries.length > 0 ? Number(entries[0].id) : null
+  const fresh = seenId === null ? [] : newEntries(entries, seenId, memberId)
+  const markSeen = useCallback(() => {
+    if (newestId !== null) writeSetting(`resync.seen.${memberId}`, String(newestId))
+  }, [memberId, newestId])
+
+  return {
+    seenId,
+    newestId,
+    fresh,
+    /** More may be waiting beyond the newest page. */
+    more: fresh.length > 0 && fresh.length === entries.length,
+    markSeen,
+  }
+}
+
 export const useTrash = () => useQuery({ queryKey: ['trash'], queryFn: () => api.getTrash() })
 
 /** A change to the data. Everything on screen reloads afterwards. */
@@ -55,35 +79,6 @@ export function useChange<Input, Output>(change: (input: Input) => Promise<Outpu
   const client = useQueryClient()
   return useMutation({
     mutationFn: change,
-    onSettled: () => {
-      void client.invalidateQueries()
-    },
-  })
-}
-
-/** Ticks a task at once and puts it back if saving fails. */
-export function useToggleDone(projectId: string, onError: (error: unknown, task: Task) => void) {
-  const client = useQueryClient()
-  const key = ['project', projectId]
-  return useMutation({
-    mutationFn: (task: Task) => api.updateTask(task.id, { isDone: !task.isDone }),
-    onMutate: async (task) => {
-      await client.cancelQueries({ queryKey: key })
-      const previous = client.getQueryData<ProjectDetail>(key)
-      if (previous) {
-        client.setQueryData<ProjectDetail>(key, {
-          ...previous,
-          tasks: previous.tasks.map((item) =>
-            item.id === task.id ? { ...item, isDone: !task.isDone } : item,
-          ),
-        })
-      }
-      return { previous }
-    },
-    onError: (error, task, context) => {
-      if (context?.previous) client.setQueryData(key, context.previous)
-      onError(error, task)
-    },
     onSettled: () => {
       void client.invalidateQueries()
     },

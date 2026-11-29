@@ -1,8 +1,10 @@
 // One scrolling grid for names and bars, so rows always line up. The date header
 // stays at the top and the name column stays at the left.
+import FlagIcon from '@mui/icons-material/FlagRounded'
 import Box from '@mui/material/Box'
 import dayjs from 'dayjs'
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
+import type { Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
 import { daysBetween, weekday } from '../../lib/dates.ts'
 import {
@@ -30,8 +32,10 @@ interface GanttChartProps {
   archived: boolean
   zoom: Zoom
   layout: GanttLayout
+  /** When the whole project is due, drawn as a flagged line. */
+  targetDate: string | null
   onOpen: (task: Task) => void
-  onToggleDone: (task: Task) => void
+  onStatus: (task: Task, status: Progress) => void
 }
 
 /** Puts today a third of the way into the visible dates. */
@@ -41,9 +45,19 @@ function todayScroll(element: HTMLElement, todayAt: number, nameWidth: number) {
 
 const MONTH_HEIGHT = 26
 
-export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, onToggleDone }: GanttChartProps) {
+export function GanttChart({
+  ref,
+  tasks,
+  today,
+  archived,
+  zoom,
+  layout,
+  targetDate,
+  onOpen,
+  onStatus,
+}: GanttChartProps) {
   const scroller = useRef<HTMLDivElement>(null)
-  const range = ganttRange(tasks, today, zoom)
+  const range = ganttRange(tasks, today, zoom, targetDate)
   const dates = rangeDates(range)
   const dayWidth = DAY_WIDTH[zoom]
   const nameWidth = NAME_WIDTH[layout]
@@ -54,6 +68,8 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
   // Where the first Monday falls, so that week lines and weekend tints line up.
   const mondayAt = ((8 - weekday(range.start)) % 7) * dayWidth
   const weekWidth = dayWidth * 7
+  // The line sits at the end of the target day.
+  const targetAt = targetDate ? (daysBetween(range.start, targetDate) + 1) * dayWidth : null
 
   useLayoutEffect(() => {
     const element = scroller.current
@@ -78,7 +94,7 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
       sx={{
         overflow: 'auto',
         isolation: 'isolate',
-        maxHeight: { xs: 'max(320px, calc(100dvh - 430px))', sm: 'max(320px, calc(100dvh - 290px))' },
+        maxHeight: { xs: 'max(320px, calc(100dvh - 430px))', sm: 'max(320px, calc(100dvh - 332px))' },
         bgcolor: 'background.paper',
         overscrollBehaviorX: 'contain',
         '&:focus-visible': { outline: `3px solid ${COLORS.text}`, outlineOffset: -3 },
@@ -97,7 +113,13 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
           }}
         >
           <NameHeader layout={layout} />
-          <Box aria-hidden sx={{ width: timelineWidth, flexShrink: 0 }}>
+          <Box aria-hidden sx={{ width: timelineWidth, flexShrink: 0, position: 'relative' }}>
+            {targetAt !== null && (
+              <FlagIcon
+                titleAccess="Target date"
+                sx={{ position: 'absolute', top: 3, left: targetAt - 10, fontSize: 20, color: COLORS.overdue }}
+              />
+            )}
             <Box sx={{ display: 'flex', height: MONTH_HEIGHT }}>
               {monthSegments(dates).map(({ month, length }) => (
                 <Box key={month} sx={{ width: length * dayWidth, flexShrink: 0 }}>
@@ -135,6 +157,10 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
                           ...(date === today
                             ? { bgcolor: COLORS.primary, color: COLORS.white, fontWeight: 600 }
                             : { color: COLORS.textSecondary }),
+                          ...(date === targetDate && {
+                            outline: `2px solid ${COLORS.overdueOutline}`,
+                            fontWeight: 600,
+                          }),
                         }}
                       >
                         {Number(date.slice(8))}
@@ -190,6 +216,18 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
                 borderLeft: `2px solid ${COLORS.primary}`,
               }}
             />
+            {targetAt !== null && (
+              <Box
+                data-testid="target-line"
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  bottom: 0,
+                  left: targetAt - 2,
+                  borderLeft: `3px dashed ${COLORS.overdueOutline}`,
+                }}
+              />
+            )}
           </Box>
 
           {tasks.map((task) => (
@@ -208,7 +246,7 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
                 today={today}
                 archived={archived}
                 onOpen={onOpen}
-                onToggleDone={onToggleDone}
+                onStatus={onStatus}
               />
               <Box sx={{ position: 'relative', width: timelineWidth, flexShrink: 0 }}>
                 <GanttBar
@@ -217,6 +255,7 @@ export function GanttChart({ ref, tasks, today, archived, zoom, layout, onOpen, 
                   archived={archived}
                   rangeStart={range.start}
                   dayWidth={dayWidth}
+                  nameWidth={nameWidth}
                   onOpen={onOpen}
                 />
               </Box>

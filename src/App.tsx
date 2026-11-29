@@ -1,46 +1,59 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import type { ReactNode } from 'react'
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import type { MemberId } from '../shared/members.js'
 import { Layout } from './components/Layout.tsx'
 import { MessageProvider } from './components/MessageProvider.tsx'
 import { useMemberId } from './lib/device.ts'
 import { queryClient } from './lib/queries.ts'
 import { HistoryPage } from './pages/HistoryPage.tsx'
+import { HomePage } from './pages/HomePage.tsx'
 import { MorePage } from './pages/MorePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { ProjectPage } from './pages/ProjectPage.tsx'
-import { ProjectsPage } from './pages/ProjectsPage.tsx'
+import { SearchPage } from './pages/SearchPage.tsx'
 import { TrashPage } from './pages/TrashPage.tsx'
 import { WhoAreYouPage } from './pages/WhoAreYouPage.tsx'
 
-function Pages() {
+/** Nothing else is shown until this device knows who is using it. */
+function Root() {
   const memberId = useMemberId()
-  // Nothing else is shown until this device knows who is using it.
-  if (!memberId) return <WhoAreYouPage />
-
-  return (
-    <Routes>
-      <Route element={<Layout memberId={memberId} />}>
-        <Route index element={<ProjectsPage />} />
-        <Route path="projects/:id" element={<ProjectPage memberId={memberId} />} />
-        <Route path="history" element={<HistoryPage />} />
-        <Route path="more" element={<MorePage memberId={memberId} />} />
-        <Route path="trash" element={<TrashPage />} />
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
-  )
+  return memberId ? <Layout memberId={memberId} /> : <WhoAreYouPage />
 }
+
+/** Gives a page the chosen name. */
+function WithMember({ page }: { page: (memberId: MemberId) => ReactNode }) {
+  const memberId = useMemberId()
+  return memberId ? page(memberId) : null
+}
+
+// A data router, so that an open form can catch the back button.
+const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <Root />,
+    children: [
+      { index: true, element: <WithMember page={(id) => <HomePage memberId={id} />} /> },
+      { path: 'projects/:id', element: <WithMember page={(id) => <ProjectPage memberId={id} />} /> },
+      { path: 'search', element: <WithMember page={(id) => <SearchPage memberId={id} />} /> },
+      // A new key re-reads what is new when the name changes.
+      { path: 'history', element: <WithMember page={(id) => <HistoryPage key={id} memberId={id} />} /> },
+      { path: 'more', element: <WithMember page={(id) => <MorePage memberId={id} />} /> },
+      { path: 'trash', element: <TrashPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])
 
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <LocalizationProvider dateAdapter={AdapterDayjs}>
         <MessageProvider>
-          <BrowserRouter>
-            <Pages />
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </MessageProvider>
       </LocalizationProvider>
     </QueryClientProvider>

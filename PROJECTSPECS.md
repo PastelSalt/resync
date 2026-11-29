@@ -18,13 +18,18 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - A **history** of every change.
 - Each person **picks their own color** for the chart.
 - **Easy to use**, and equally good on **phone and desktop**.
+- A **home page** that shows the chosen person what to do next, with deadlines.
+- Task **progress** (not started, in progress, blocked, for review, done) and short **updates**.
+- A **team view**, **search**, and what is **new** since your last visit.
+- A **target date** per project.
 
 ### Also included
 
-- Task start date, done checkbox, notes and one link.
-- "Only mine" filter.
+- Task start date, notes and one link.
+- Person filter on each project.
 - Due-soon and overdue highlights.
 - Undo and trash.
+- Typed changes are never discarded without asking.
 - Project archive.
 - JSON backup and CSV export.
 - Add to home screen (needs internet).
@@ -82,4 +87,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login, roles and passcode; other schedule views; task dependencies; drag-and-drop; notifications; comments; file attachments; loading a backup back in; offline use; dark theme.
+Login, roles and passcode; other schedule views; task dependencies; drag-and-drop; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in; offline use; dark theme.

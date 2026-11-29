@@ -1,17 +1,14 @@
+// How urgent a task is, from its deadline and progress.
 import type { MemberId } from '../../shared/members.js'
 import type { SummaryTask, Task } from '../../shared/types.js'
 import { daysBetween } from './dates.ts'
 
-export type TaskStatus = 'done' | 'overdue' | 'soon' | 'open'
+export type DueState = 'done' | 'overdue' | 'soon' | 'open'
 
 export const SOON_DAYS = 2
 
-export function taskStatus(
-  task: Pick<Task, 'deadline' | 'isDone'>,
-  today: string,
-  archived = false,
-): TaskStatus {
-  if (task.isDone) return 'done'
+export function dueState(task: Pick<Task, 'deadline' | 'status'>, today: string, archived = false): DueState {
+  if (task.status === 'done') return 'done'
   if (archived) return 'open'
   const left = daysBetween(today, task.deadline)
   if (left < 0) return 'overdue'
@@ -19,14 +16,10 @@ export function taskStatus(
 }
 
 /** Warning text for a task, or null when there is nothing to warn about. */
-export function dueText(
-  task: Pick<Task, 'deadline' | 'isDone'>,
-  today: string,
-  archived = false,
-): string | null {
-  const status = taskStatus(task, today, archived)
-  if (status === 'overdue') return 'Overdue'
-  if (status !== 'soon') return null
+export function dueText(task: Pick<Task, 'deadline' | 'status'>, today: string, archived = false): string | null {
+  const state = dueState(task, today, archived)
+  if (state === 'overdue') return 'Overdue'
+  if (state !== 'soon') return null
   const left = daysBetween(today, task.deadline)
   if (left === 0) return 'Due today'
   return left === 1 ? 'Due tomorrow' : `Due in ${left} days`
@@ -41,14 +34,57 @@ export function sortTasks<T extends Pick<Task, 'startDate' | 'deadline' | 'creat
   )
 }
 
+export function sortByDeadline<T extends Pick<Task, 'startDate' | 'deadline' | 'createdAt'>>(tasks: T[]): T[] {
+  return [...tasks].sort(
+    (a, b) =>
+      a.deadline.localeCompare(b.deadline) ||
+      a.startDate.localeCompare(b.startDate) ||
+      a.createdAt.localeCompare(b.createdAt),
+  )
+}
+
+const URGENCY = [
+  { state: 'overdue', title: 'Overdue' },
+  { state: 'soon', title: 'Due soon' },
+  { state: 'open', title: 'Coming up' },
+] as const
+
+/** Unfinished tasks split by how urgent they are. Empty groups are left out. */
+export function groupByUrgency<T extends Pick<Task, 'deadline' | 'status'>>(tasks: T[], today: string) {
+  return URGENCY.map((group) => ({
+    ...group,
+    tasks: tasks.filter((task) => dueState(task, today) === group.state),
+  })).filter((group) => group.tasks.length > 0)
+}
+
+/** What a project's target date means today. */
+export function targetInfo(targetDate: string, tasks: Pick<Task, 'deadline' | 'status'>[], today: string) {
+  const unfinished = tasks.filter((task) => task.status !== 'done')
+  return {
+    /** Days from today to the target; negative once it has passed. */
+    daysLeft: daysBetween(today, targetDate),
+    passed: targetDate < today && unfinished.length > 0,
+    /** Unfinished tasks planned to end after the target. */
+    lateTasks: unfinished.filter((task) => task.deadline > targetDate).length,
+  }
+}
+
+export function targetText(daysLeft: number): string {
+  if (daysLeft === 0) return 'Due today'
+  const days = Math.abs(daysLeft)
+  const unit = days === 1 ? 'day' : 'days'
+  return daysLeft > 0 ? `${days} ${unit} left` : `${days} ${unit} ago`
+}
+
 export function summarize(tasks: SummaryTask[], today: string, archived = false) {
-  const statuses = tasks.map((task) => taskStatus(task, today, archived))
+  const states = tasks.map((task) => dueState(task, today, archived))
   const members: MemberId[] = [...new Set(tasks.map((task) => task.assigneeId))]
   return {
     total: tasks.length,
-    done: statuses.filter((status) => status === 'done').length,
-    overdue: statuses.filter((status) => status === 'overdue').length,
-    soon: statuses.filter((status) => status === 'soon').length,
+    done: states.filter((state) => state === 'done').length,
+    overdue: states.filter((state) => state === 'overdue').length,
+    soon: states.filter((state) => state === 'soon').length,
+    blocked: archived ? 0 : tasks.filter((task) => task.status === 'blocked').length,
     latestDeadline: tasks.reduce<string | null>(
       (latest, task) => (!latest || task.deadline > latest ? task.deadline : latest),
       null,

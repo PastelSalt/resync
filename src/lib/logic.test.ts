@@ -5,7 +5,18 @@ import { isDateString, validateTask } from '../../shared/validate.js'
 import { addDays, daysBetween, formatDay } from './dates.ts'
 import { barPosition, ganttRange, monthSegments, openingDate, rangeDates, todayOffset } from './gantt.ts'
 import { describeEntry } from './history.ts'
-import { dueText, sortTasks, summarize, taskStatus } from './status.ts'
+import { entryTarget, newEntries, searchTasks, teamSummary } from './overview.ts'
+import {
+  dueState,
+  dueText,
+  groupByUrgency,
+  sortByDeadline,
+  sortTasks,
+  summarize,
+  targetInfo,
+  targetText,
+} from './status.ts'
+import { shiftedDeadline } from './taskForm.ts'
 
 const TODAY = '2026-11-29'
 
@@ -16,10 +27,11 @@ const task = (over: Partial<Task> = {}): Task => ({
   assigneeId: 'kyle',
   startDate: '2026-11-28',
   deadline: '2026-12-02',
-  isDone: false,
+  status: 'todo',
   notes: '',
   link: '',
   createdAt: '2026-11-01T00:00:00.000Z',
+  updateCount: 0,
   ...over,
 })
 
@@ -40,20 +52,20 @@ describe('dates', () => {
   })
 })
 
-describe('task status', () => {
+describe('due state', () => {
   it('treats today to two days ahead as due soon', () => {
-    expect(taskStatus(task({ deadline: TODAY }), TODAY)).toBe('soon')
-    expect(taskStatus(task({ deadline: '2026-12-01' }), TODAY)).toBe('soon')
-    expect(taskStatus(task({ deadline: '2026-12-02' }), TODAY)).toBe('open')
+    expect(dueState(task({ deadline: TODAY }), TODAY)).toBe('soon')
+    expect(dueState(task({ deadline: '2026-12-01' }), TODAY)).toBe('soon')
+    expect(dueState(task({ deadline: '2026-12-02' }), TODAY)).toBe('open')
   })
 
   it('is overdue only after the deadline', () => {
-    expect(taskStatus(task({ deadline: '2026-11-28' }), TODAY)).toBe('overdue')
+    expect(dueState(task({ deadline: '2026-11-28' }), TODAY)).toBe('overdue')
   })
 
   it('puts done first and silences archived projects', () => {
-    expect(taskStatus(task({ deadline: '2026-11-01', isDone: true }), TODAY)).toBe('done')
-    expect(taskStatus(task({ deadline: '2026-11-01' }), TODAY, true)).toBe('open')
+    expect(dueState(task({ deadline: '2026-11-01', status: 'done' }), TODAY)).toBe('done')
+    expect(dueState(task({ deadline: '2026-11-01' }), TODAY, true)).toBe('open')
   })
 
   it('words the warning', () => {
@@ -63,11 +75,22 @@ describe('task status', () => {
     expect(dueText(task({ deadline: '2026-12-09' }), TODAY)).toBeNull()
   })
 
+  it('builds a to-do list by deadline and urgency', () => {
+    const tasks = sortByDeadline([
+      task({ id: 'later', deadline: '2026-12-20' }),
+      task({ id: 'late', deadline: '2026-11-20' }),
+      task({ id: 'today', deadline: TODAY }),
+    ])
+    expect(tasks.map((item) => item.id)).toEqual(['late', 'today', 'later'])
+    expect(groupByUrgency(tasks, TODAY).map((group) => group.title)).toEqual(['Overdue', 'Due soon', 'Coming up'])
+    expect(groupByUrgency([tasks[2]], TODAY).map((group) => group.title)).toEqual(['Coming up'])
+  })
+
   it('sorts by start then deadline and counts a project', () => {
     const tasks = [
       task({ id: 'b', startDate: '2026-12-01' }),
       task({ id: 'c', deadline: '2026-12-05', assigneeId: 'mark' }),
-      task({ id: 'a', deadline: '2026-11-28', isDone: true }),
+      task({ id: 'a', deadline: '2026-11-28', status: 'done' }),
     ]
     expect(sortTasks(tasks).map((item) => item.id)).toEqual(['a', 'c', 'b'])
     expect(summarize(tasks, TODAY)).toMatchObject({
@@ -149,6 +172,7 @@ describe('history sentences', () => {
     action: 'task.edited',
     projectId: 'p1',
     projectName: 'Website',
+    taskId: 't1',
     taskTitle: 'Database',
     changes: null,
     ...over,
@@ -177,5 +201,97 @@ describe('history sentences', () => {
     expect(describeEntry(entry({ action: 'member.color_changed', changes }), TODAY).text).toBe(
       'changed their color: Rose → Sage',
     )
+  })
+})
+
+describe('progress and target date', () => {
+  it('words progress changes, updates and target dates', () => {
+    const entry: HistoryEntry = {
+      id: '1',
+      createdAt: '2026-11-29T06:00:00.000Z',
+      actorId: 'mark',
+      action: 'task.status',
+      projectId: 'p1',
+      projectName: 'Website',
+      taskId: 't1',
+      taskTitle: 'Database',
+      changes: { status: { from: 'todo', to: 'blocked' } },
+    }
+    expect(describeEntry(entry, TODAY).text).toBe('marked “Database” as blocked')
+    expect(describeEntry({ ...entry, changes: { status: { from: 'todo', to: 'review' } } }, TODAY).text).toBe(
+      'set “Database” to For review',
+    )
+    expect(describeEntry({ ...entry, action: 'task.update_added', changes: null }, TODAY).text).toBe(
+      'posted an update on “Database”',
+    )
+    const target = { targetDate: { from: null, to: '2026-12-20' } }
+    expect(describeEntry({ ...entry, action: 'project.edited', changes: target }, TODAY).text).toBe(
+      'changed the target date of “Website”: none → Dec 20',
+    )
+  })
+
+  it('counts days to the target and tasks that end after it', () => {
+    const tasks = [task({ deadline: '2026-12-10' }), task({ deadline: '2026-12-30', status: 'done' })]
+    expect(targetInfo('2026-12-05', tasks, TODAY)).toEqual({ daysLeft: 6, passed: false, lateTasks: 1 })
+    expect(targetInfo('2026-11-27', tasks, TODAY)).toMatchObject({ daysLeft: -2, passed: true })
+    expect([targetText(0), targetText(1), targetText(-2)]).toEqual(['Due today', '1 day left', '2 days ago'])
+  })
+
+  it('keeps a target date inside the chart', () => {
+    const range = ganttRange([task()], TODAY, 'day', '2027-03-01')
+    expect(rangeDates(range)).toContain('2027-03-01')
+  })
+
+  it('moves the deadline only when the start passes it, keeping the length', () => {
+    expect(shiftedDeadline('2026-12-01', '2026-12-02', '2026-12-05')).toBeNull()
+    expect(shiftedDeadline('2026-12-01', '2026-12-10', '2026-12-05')).toBe('2026-12-14')
+    expect(shiftedDeadline('', '2026-12-10', '2026-12-05')).toBe('2026-12-10')
+    expect(shiftedDeadline('2026-12-01', '2026-12-10', '')).toBeNull()
+  })
+})
+
+describe('team, search and what is new', () => {
+  const listed = (over: Partial<Task>) => ({ ...task(over), projectName: 'Website' })
+  const tasks = [
+    listed({ id: 'a', assigneeId: 'mark', status: 'blocked', deadline: '2026-11-20' }),
+    listed({ id: 'b', assigneeId: 'mark', status: 'done' }),
+    listed({ id: 'c', assigneeId: 'kyle', title: 'Write report', notes: 'chapter two', status: 'review' }),
+  ]
+
+  it('summarizes each member', () => {
+    const mark = teamSummary(tasks, TODAY).find((row) => row.id === 'mark')
+    expect(mark).toMatchObject({ open: 1, overdue: 1, blocked: 1, review: 0 })
+    expect(teamSummary(tasks, TODAY)).toHaveLength(6)
+  })
+
+  it('searches words, person and progress', () => {
+    const ids = (search: Partial<Parameters<typeof searchTasks>[1]>) =>
+      searchTasks(tasks, { query: '', person: 'all', progress: 'unfinished', ...search }, 'kyle').map(
+        (item) => item.id,
+      )
+    expect(ids({})).toEqual(['a', 'c'])
+    expect(ids({ query: 'report CHAPTER' })).toEqual(['c'])
+    expect(ids({ person: 'me' })).toEqual(['c'])
+    expect(ids({ person: 'mark', progress: 'all' })).toEqual(['a', 'b'])
+    expect(ids({ progress: 'done' })).toEqual(['b'])
+  })
+
+  it('counts only newer changes by other people, and knows where they lead', () => {
+    const entry = (id: string, actorId: 'kyle' | 'mark', action: HistoryEntry['action'] = 'task.done') => ({
+      id,
+      actorId,
+      action,
+      createdAt: '2026-11-29T06:00:00.000Z',
+      projectId: 'p1',
+      projectName: 'Website',
+      taskId: 't1',
+      taskTitle: 'Database',
+      changes: null,
+    })
+    const entries = [entry('9', 'kyle'), entry('8', 'mark'), entry('3', 'mark')]
+    expect(newEntries(entries, 5, 'kyle').map((item) => item.id)).toEqual(['8'])
+    expect(entryTarget(entries[0])).toBe('/projects/p1?task=t1')
+    expect(entryTarget(entry('1', 'kyle', 'task.deleted'))).toBe('/trash')
+    expect(entryTarget(entry('1', 'kyle', 'project.purged'))).toBeNull()
   })
 })

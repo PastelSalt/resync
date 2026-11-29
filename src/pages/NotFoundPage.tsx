@@ -23,7 +23,7 @@ export function NotFoundPage({
       action={
         <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1 }}>
           <Button component={Link} to="/" variant="contained">
-            Go to projects
+            Go home
           </Button>
           {showTrash && (
             <Button component={Link} to="/trash" variant="outlined">

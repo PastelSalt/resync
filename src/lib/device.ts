@@ -1,15 +1,16 @@
 // Small settings remembered on this device.
 import { useSyncExternalStore } from 'react'
-import { isMemberId } from '../../shared/members.js'
+import { isMemberId, type MemberId } from '../../shared/members.js'
 import type { Zoom } from './gantt.ts'
+import type { PersonFilter } from './overview.ts'
 
 export const DEVICE_KEYS = {
   memberId: 'resync.memberId',
-  onlyMine: 'resync.onlyMine',
+  person: 'resync.person',
   zoom: 'resync.zoom',
 } as const
 
-type Key = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS]
+type Key = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS] | `resync.seen.${MemberId}`
 
 const memory = new Map<Key, string>()
 const listeners = new Set<() => void>()
@@ -51,14 +52,23 @@ export function useMemberId() {
   return isMemberId(value) ? value : null
 }
 
-export function useOnlyMine() {
-  const value = useSetting(DEVICE_KEYS.onlyMine) === 'true'
-  return [value, (next: boolean) => writeSetting(DEVICE_KEYS.onlyMine, String(next))] as const
+export function usePersonFilter() {
+  const stored = useSetting(DEVICE_KEYS.person)
+  const value: PersonFilter = stored === 'me' || isMemberId(stored) ? stored : 'all'
+  return [value, (next: PersonFilter) => writeSetting(DEVICE_KEYS.person, next)] as const
 }
 
 export function useZoom() {
   const value: Zoom = useSetting(DEVICE_KEYS.zoom) === 'week' ? 'week' : 'day'
   return [value, (next: Zoom) => writeSetting(DEVICE_KEYS.zoom, next)] as const
+}
+
+/** The last history entry this member has seen on this device, or null before the first look. */
+export function useSeenId(memberId: MemberId) {
+  const key = `resync.seen.${memberId}` as const
+  const stored = useSetting(key)
+  const value = stored === null ? null : Number(stored) || 0
+  return [value, (next: number) => writeSetting(key, String(next))] as const
 }
 
 function subscribeOnline(listener: () => void) {

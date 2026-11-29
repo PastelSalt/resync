@@ -1,5 +1,6 @@
 import { LIMITS } from './limits.js'
 import { isMemberId } from './members.js'
+import { isProgress } from './progress.js'
 
 export type FieldErrors = Record<string, string>
 
@@ -19,13 +20,21 @@ export function isWebLink(value: string): boolean {
   }
 }
 
-export function validateProject(values: { name: string; description: string }): FieldErrors {
+/** `targetDate` is optional: null or empty means no target. Anything else must be a date. */
+export function validateProject(values: {
+  name: string
+  description: string
+  targetDate?: string | null
+}): FieldErrors {
   const errors: FieldErrors = {}
   const name = values.name.trim()
   if (!name) errors.name = 'Enter a project name'
   else if (name.length > LIMITS.projectName) errors.name = `Use ${LIMITS.projectName} characters or fewer`
   if (values.description.trim().length > LIMITS.projectDescription) {
     errors.description = `Use ${LIMITS.projectDescription} characters or fewer`
+  }
+  if (values.targetDate !== undefined && values.targetDate !== null && !isDateString(values.targetDate)) {
+    errors.targetDate = 'Pick a valid date or leave it empty'
   }
   return errors
 }
@@ -35,6 +44,7 @@ export function validateTask(values: {
   assigneeId: string
   startDate: string
   deadline: string
+  status?: string
   notes: string
   link: string
 }): FieldErrors {
@@ -44,6 +54,7 @@ export function validateTask(values: {
   else if (title.length > LIMITS.taskTitle) errors.title = `Use ${LIMITS.taskTitle} characters or fewer`
 
   if (!isMemberId(values.assigneeId)) errors.assigneeId = 'Pick who is responsible'
+  if (values.status !== undefined && !isProgress(values.status)) errors.status = 'Pick the progress'
 
   if (!isDateString(values.startDate)) errors.startDate = 'Pick a start date'
   if (!isDateString(values.deadline)) errors.deadline = 'Pick a deadline'
@@ -58,4 +69,11 @@ export function validateTask(values: {
   else if (link && !isWebLink(link)) errors.link = 'Start the link with http:// or https://'
 
   return errors
+}
+
+export function validateUpdate(body: string): FieldErrors {
+  const text = body.trim()
+  if (!text) return { body: 'Write an update first' }
+  if (text.length > LIMITS.update) return { body: `Use ${LIMITS.update} characters or fewer` }
+  return {}
 }

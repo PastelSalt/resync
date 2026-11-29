@@ -35,7 +35,7 @@ scripts/   Database setup
 | Validation | `zod` (to add) |
 | Imports | Relative paths ending in `.js`, no path aliases |
 | TypeScript | `api/tsconfig.json`, because Vercel does not support project references or path aliases |
-| Function count | 10 files; keep at 12 or fewer for the Hobby plan (confirm the limit before adding routes) |
+| Function count | 12 files, which is the most the plan allows; combine routes before adding more. Keep at 12 or fewer for the Hobby plan (confirm the limit before adding routes) |
 
 The import and TypeScript rows must be confirmed by the first deployment (step 1).
 
@@ -54,6 +54,7 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `id` | uuid | Primary key, generated |
 | `name` | text | Required, 1–100 characters |
 | `description` | text | Up to 500 characters |
+| `target_date` | date | Optional |
 | `created_at` | timestamptz | Defaults to now |
 | `archived_at` | timestamptz | Empty = active |
 | `deleted_at` | timestamptz | Set = in trash |
@@ -67,7 +68,7 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `assignee_id` | text | Required, references `members` |
 | `start_date` | date | Required |
 | `deadline` | date | Required, not before `start_date` |
-| `is_done` | boolean | Defaults to false |
+| `status` | text | `todo` (default), `in_progress`, `blocked`, `review`, `done` |
 | `notes` | text | Up to 2,000 characters |
 | `link` | text | `http` or `https`, up to 2,000 characters |
 | `created_at` | timestamptz | Defaults to now |
@@ -81,11 +82,20 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `actor_id` | text | References `members` |
 | `action` | text | Required |
 | `project_id` | uuid | No foreign key |
+| `task_id` | uuid | No foreign key |
 | `project_name` | text | Name at the time |
 | `task_title` | text | Title at the time |
 | `changes` | jsonb | `{ field: { from, to } }` |
 
-Indexes: `tasks(project_id)`, `history(project_id, id)`, `history(actor_id, id)`.
+| `task_updates` | Type | Rules |
+|---|---|---|
+| `id` | uuid | Primary key, generated |
+| `task_id` | uuid | References `tasks`, delete cascades |
+| `author_id` | text | References `members` |
+| `body` | text | Required, 1–1,000 characters |
+| `created_at` | timestamptz | Defaults to now |
+
+Indexes: `tasks(project_id)`, `task_updates(task_id)`, `history(project_id, id)`, `history(actor_id, id)`.
 
 Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 
@@ -115,10 +125,12 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 | Name | Fields |
 |---|---|
 | `Member` | `id`, `name`, `color` |
-| `Project` | `id`, `name`, `description`, `createdAt`, `archivedAt` |
-| `ProjectSummary` | `Project` + `tasks`: list of `assigneeId`, `deadline`, `isDone` |
-| `Task` | `id`, `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `isDone`, `notes`, `link`, `createdAt` |
-| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskTitle`, `changes` |
+| `Project` | `id`, `name`, `description`, `targetDate`, `createdAt`, `archivedAt` |
+| `ProjectSummary` | `Project` + `tasks`: list of `assigneeId`, `deadline`, `status` |
+| `Task` | `id`, `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `status`, `notes`, `link`, `createdAt`, `updateCount` |
+| `TaskUpdate` | `id`, `taskId`, `authorId`, `body`, `createdAt` |
+| `AssignedTask` | `Task` + `projectName` |
+| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskId`, `taskTitle`, `changes` |
 | `TrashedProject` | `id`, `name`, `deletedAt`, `deletedBy`, `taskCount` |
 | `TrashedTask` | `id`, `title`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
 
@@ -131,13 +143,16 @@ The client works out overdue and due soon from the device date, so the server ne
 | `GET /api/members` | | `Member[]` |
 | `PATCH /api/members/[id]` | `color` | `Member` |
 | `GET /api/projects?view=active\|archived` | | `ProjectSummary[]` |
-| `POST /api/projects` | `name`, `description?` | `Project` (201) |
+| `POST /api/projects` | `name`, `description?`, `targetDate?` | `Project` (201) |
 | `GET /api/projects/[id]` | | `Project` + `tasks: Task[]` |
-| `PATCH /api/projects/[id]` | `name?`, `description?`, `archived?` | `Project` |
+| `PATCH /api/projects/[id]` | `name?`, `description?`, `targetDate?`, `archived?` | `Project` |
 | `DELETE /api/projects/[id]` | | 204, moved to trash |
-| `POST /api/projects/[id]/tasks` | `title`, `assigneeId`, `startDate`, `deadline`, `notes?`, `link?` | `Task` (201) |
-| `PATCH /api/tasks/[id]` | Any task field, including `isDone` | `Task` |
+| `POST /api/projects/[id]/tasks` | `title`, `assigneeId`, `startDate`, `deadline`, `status?`, `notes?`, `link?` | `Task` (201) |
+| `GET /api/tasks` | | `AssignedTask[]` from active projects, soonest deadline first |
+| `PATCH /api/tasks/[id]` | Any task field, including `status` | `Task` |
 | `DELETE /api/tasks/[id]` | | 204, moved to trash |
+| `GET /api/tasks/[id]/updates` | | `TaskUpdate[]`, newest first |
+| `POST /api/tasks/[id]/updates` | `body` | `TaskUpdate` (201) |
 | `GET /api/history?project=&member=&before=` | | `entries` (50 at most), `nextCursor` |
 | `GET /api/trash` | | `projects`, `tasks` |
 | `POST /api/trash/[type]/[id]` | | 204, restored |
@@ -151,6 +166,8 @@ The client works out overdue and due soon from the device date, so the server ne
 
 - **Archived projects** accept only unarchive, delete and export. Their tasks cannot be added, edited, deleted or restored. A task already in the trash can still be deleted forever.
 - **Trashed projects and tasks**, including every task of a trashed project, are hidden everywhere except the trash and the full backup.
+- The task list holds only tasks from active projects: not archived, not trashed. The client filters it for the to-do list, team view and search.
+- Updates can be added only to a task that is not trashed, in an active project. They are never edited.
 - A restored project returns as it was, including archived state. Tasks deleted on their own stay in the trash.
 - **Delete forever** works only on items already in the trash.
 - A person can change only their own color. This relies on the name picked in the app and is not real security.
@@ -163,16 +180,18 @@ Written in the same transaction as the change it describes.
 | Area | Actions |
 |---|---|
 | Project | `project.created`, `.renamed`, `.edited`, `.archived`, `.unarchived`, `.deleted`, `.restored`, `.purged` |
-| Task | `task.created`, `.edited`, `.done`, `.reopened`, `.deleted`, `.restored`, `.purged` |
+| Task | `task.created`, `.edited`, `.status`, `.done`, `.reopened`, `.update_added`, `.deleted`, `.restored`, `.purged` |
 | Member | `member.color_changed` |
 
-- Changing only `isDone` records done or reopened. Changing it together with other fields records both entries.
+- A change to `status` records `task.done` when it becomes done, `task.reopened` when it stops being done, and `task.status` otherwise. Other fields changed at the same time record `task.edited` as well.
+- Project `targetDate` changes record `project.edited`.
+- A posted update records `task.update_added`, without its text.
 - For notes, record that they changed, not the text.
 
 ## Export
 
-- **JSON:** members, projects, tasks and history, including archived and trashed items, with a format version number.
-- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Done, Notes, Link.
+- **JSON:** members, projects, tasks, updates and history, including archived and trashed items, with a format version number.
+- **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link.
 - CSV starts with a UTF-8 marker for Excel and escapes cells that begin with `=`, `+`, `-`, `@`, tab or return.
 - The client sends `date` so the file name matches the user's day.
 
@@ -189,7 +208,7 @@ Written in the same transaction as the change it describes.
 
 ### 2. Shared contract
 
-- [x] Types, member ids, color palette and limits in `shared/` (also input checks and CSV, built with the frontend).
+- [x] Types, member ids, color palette and limits in `shared/` (also progress values, input checks and CSV, built with the frontend).
 - [ ] TypeScript settings covering `api/`, `server/`, `shared/` and `scripts/`.
 
 ### 3. Database
@@ -206,7 +225,8 @@ Written in the same transaction as the change it describes.
 
 - [ ] Members.
 - [ ] Projects, including archive.
-- [ ] Tasks.
+- [ ] Tasks, including the list across projects.
+- [ ] Task updates.
 - [ ] History with filters and paging.
 - [ ] Trash: list, restore, delete forever.
 - [ ] Export.

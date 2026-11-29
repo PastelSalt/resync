@@ -1,16 +1,22 @@
 import Box from '@mui/material/Box'
 import type { ReactNode } from 'react'
 import type { Task } from '../../shared/types.js'
-import { dueText, taskStatus, type TaskStatus } from '../lib/status.ts'
+import { dueState, dueText, type DueState } from '../lib/status.ts'
 import { RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 import { STATUS_STYLE } from './statusStyle.ts'
 
-type Flagged = Exclude<TaskStatus, 'open'>
+type Flagged = Exclude<DueState, 'open'>
 
-/** A small square badge with the status icon. */
-export function StatusBadge({ status, label }: { status: TaskStatus; label?: string }) {
-  if (status === 'open') return null
-  const { color, background, outline, Icon, label: fallback } = STATUS_STYLE[status]
+interface BadgeProps {
+  color: string
+  background: string
+  outline: string
+  Icon: (typeof STATUS_STYLE)['done']['Icon']
+  label: string
+}
+
+/** A small square badge with an icon. */
+export function IconBadge({ color, background, outline, Icon, label }: BadgeProps) {
   return (
     <Box
       component="span"
@@ -24,7 +30,7 @@ export function StatusBadge({ status, label }: { status: TaskStatus; label?: str
         color,
       }}
     >
-      <Icon titleAccess={label ?? fallback} sx={{ fontSize: 14 }} />
+      <Icon titleAccess={label} sx={{ fontSize: 14 }} />
     </Box>
   )
 }
@@ -63,12 +69,12 @@ export function DueLabel({
   today,
   archived,
 }: {
-  task: Pick<Task, 'deadline' | 'isDone'>
+  task: Pick<Task, 'deadline' | 'status'>
   today: string
   archived: boolean
 }) {
-  const status = taskStatus(task, today, archived)
+  const state = dueState(task, today, archived)
   const text = dueText(task, today, archived)
-  if (!text || status === 'open' || status === 'done') return null
-  return <StatusChip status={status}>{text}</StatusChip>
+  if (!text || state === 'open' || state === 'done') return null
+  return <StatusChip status={state}>{text}</StatusChip>
 }

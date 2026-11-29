@@ -1,6 +1,7 @@
 // Shapes of the API contract in PLAN-B-01.md.
 import type { MemberId } from './members.js'
 import type { ColorKey } from './palette.js'
+import type { Progress } from './progress.js'
 
 export interface Member {
   id: MemberId
@@ -12,6 +13,8 @@ export interface Project {
   id: string
   name: string
   description: string
+  /** YYYY-MM-DD, when the whole project is due. */
+  targetDate: string | null
   createdAt: string
   archivedAt: string | null
 }
@@ -25,25 +28,39 @@ export interface Task {
   startDate: string
   /** YYYY-MM-DD */
   deadline: string
-  isDone: boolean
+  status: Progress
   notes: string
   link: string
   createdAt: string
+  updateCount: number
 }
 
-export type SummaryTask = Pick<Task, 'assigneeId' | 'deadline' | 'isDone'>
+/** A short dated note on a task. */
+export interface TaskUpdate {
+  id: string
+  taskId: string
+  authorId: MemberId
+  body: string
+  createdAt: string
+}
+
+export type SummaryTask = Pick<Task, 'assigneeId' | 'deadline' | 'status'>
 export type ProjectSummary = Project & { tasks: SummaryTask[] }
 export type ProjectDetail = Project & { tasks: Task[] }
+/** A task listed outside its project, so it carries the project's name. */
+export type AssignedTask = Task & { projectName: string }
 export type ProjectView = 'active' | 'archived'
 
 export interface ProjectInput {
   name: string
   description?: string
+  targetDate?: string | null
 }
 
 export interface ProjectPatch {
   name?: string
   description?: string
+  targetDate?: string | null
   archived?: boolean
 }
 
@@ -52,11 +69,12 @@ export interface TaskInput {
   assigneeId: MemberId
   startDate: string
   deadline: string
+  status?: Progress
   notes?: string
   link?: string
 }
 
-export type TaskPatch = Partial<TaskInput & { isDone: boolean }>
+export type TaskPatch = Partial<TaskInput>
 
 export type HistoryAction =
   | 'project.created'
@@ -69,8 +87,10 @@ export type HistoryAction =
   | 'project.purged'
   | 'task.created'
   | 'task.edited'
+  | 'task.status'
   | 'task.done'
   | 'task.reopened'
+  | 'task.update_added'
   | 'task.deleted'
   | 'task.restored'
   | 'task.purged'
@@ -85,6 +105,7 @@ export interface HistoryEntry {
   action: HistoryAction
   projectId: string | null
   projectName: string | null
+  taskId: string | null
   taskTitle: string | null
   changes: HistoryChanges | null
 }

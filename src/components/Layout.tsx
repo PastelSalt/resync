@@ -1,9 +1,11 @@
-import FolderIcon from '@mui/icons-material/FolderRounded'
 import HistoryIcon from '@mui/icons-material/HistoryRounded'
+import HomeIcon from '@mui/icons-material/HomeRounded'
 import MenuIcon from '@mui/icons-material/MenuRounded'
+import SearchIcon from '@mui/icons-material/SearchRounded'
 import WifiOffIcon from '@mui/icons-material/WifiOffRounded'
 import Alert from '@mui/material/Alert'
 import AppBar from '@mui/material/AppBar'
+import Badge from '@mui/material/Badge'
 import BottomNavigation from '@mui/material/BottomNavigation'
 import BottomNavigationAction from '@mui/material/BottomNavigationAction'
 import Box from '@mui/material/Box'
@@ -13,23 +15,25 @@ import Chip from '@mui/material/Chip'
 import Container from '@mui/material/Container'
 import Paper from '@mui/material/Paper'
 import Toolbar from '@mui/material/Toolbar'
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import { isSampleData } from '../lib/api/index.ts'
 import { useOnline } from '../lib/device.ts'
-import { useMemberLookup } from '../lib/queries.ts'
+import { useMemberLookup, useWhatsNew } from '../lib/queries.ts'
 import { useIsPhone } from '../lib/screen.ts'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
 import { MemberAvatar } from './Member.tsx'
 
 const NAV = [
-  { to: '/', label: 'Projects', icon: <FolderIcon /> },
+  { to: '/', label: 'Home', icon: <HomeIcon /> },
+  { to: '/search', label: 'Search', icon: <SearchIcon /> },
   { to: '/history', label: 'History', icon: <HistoryIcon /> },
   { to: '/more', label: 'More', icon: <MenuIcon /> },
 ]
 
 function section(path: string) {
+  if (path.startsWith('/search')) return '/search'
   if (path.startsWith('/history')) return '/history'
   if (path.startsWith('/more') || path.startsWith('/trash')) return '/more'
   return '/'
@@ -51,6 +55,24 @@ export function Layout({ memberId }: { memberId: MemberId }) {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
+
+  // On a first visit nothing counts as new; from then on, changes by others do.
+  const { seenId, newestId, fresh, markSeen } = useWhatsNew(memberId)
+  useEffect(() => {
+    if (seenId === null && newestId !== null) markSeen()
+  }, [seenId, newestId, markSeen])
+
+  const newCount = active === '/history' ? 0 : fresh.length
+  const badge = (to: string, content: ReactNode) =>
+    to === '/history' && newCount > 0 ? (
+      <Badge badgeContent={newCount} max={9} color="primary">
+        {content}
+      </Badge>
+    ) : (
+      content
+    )
+  const navLabel = (to: string, label: string) =>
+    to === '/history' && newCount > 0 ? `${label}, ${newCount} new` : undefined
 
   return (
     <Box sx={{ minHeight: '100dvh', pb: { xs: 'calc(68px + env(safe-area-inset-bottom))', sm: 0 } }}>
@@ -80,9 +102,10 @@ export function Layout({ memberId }: { memberId: MemberId }) {
                   component={Link}
                   to={item.to}
                   aria-current={active === item.to ? 'page' : undefined}
+                  aria-label={navLabel(item.to, item.label)}
                   sx={active === item.to ? currentPage : undefined}
                 >
-                  {item.label}
+                  {badge(item.to, <Box component="span" sx={{ px: 0.5 }}>{item.label}</Box>)}
                 </Button>
               ))}
             </Box>
@@ -144,7 +167,8 @@ export function Layout({ memberId }: { memberId: MemberId }) {
                 key={item.to}
                 value={item.to}
                 label={item.label}
-                icon={item.icon}
+                aria-label={navLabel(item.to, item.label)}
+                icon={badge(item.to, item.icon)}
                 component={Link}
                 to={item.to}
               />

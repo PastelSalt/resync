@@ -4,20 +4,15 @@ import { tasksCsv } from '../../../shared/csv.js'
 import { LIMITS } from '../../../shared/limits.js'
 import { isMemberId, type MemberId } from '../../../shared/members.js'
 import { isColorKey } from '../../../shared/palette.js'
-import type {
-  HistoryAction,
-  HistoryChanges,
-  Project,
-  Task,
-  TaskInput,
-} from '../../../shared/types.js'
-import { validateProject, validateTask, type FieldErrors } from '../../../shared/validate.js'
-import { sortTasks } from '../status.ts'
+import type { HistoryAction, HistoryChanges, Project, Task, TaskInput } from '../../../shared/types.js'
+import { validateProject, validateTask, validateUpdate, type FieldErrors } from '../../../shared/validate.js'
+import { sortByDeadline, sortTasks } from '../status.ts'
 import { ApiError } from './errors.ts'
 import { sampleDatabase, type Database, type StoredProject, type StoredTask } from './sample.ts'
 import type { ApiClient } from './types.ts'
 
-const STORAGE_KEY = 'resync.sample.v1'
+// The number changes whenever the shape does, so old sample data is replaced.
+const STORAGE_KEY = 'resync.sample.v2'
 
 export interface MockOptions {
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -31,17 +26,11 @@ function newId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-const toProject = ({ id, name, description, createdAt, archivedAt }: StoredProject): Project => ({
-  id,
-  name,
-  description,
-  createdAt,
-  archivedAt,
-})
+const toProject = ({ deletedAt: _deletedAt, deletedBy: _deletedBy, ...project }: StoredProject): Project => project
 
-const toTask = (stored: StoredTask): Task => {
+const toTask = (data: Database, stored: StoredTask): Task => {
   const { deletedAt: _deletedAt, deletedBy: _deletedBy, ...task } = stored
-  return task
+  return { ...task, updateCount: data.updates.filter((update) => update.taskId === task.id).length }
 }
 
 function check(errors: FieldErrors) {
@@ -56,7 +45,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       const raw = storage.getItem(STORAGE_KEY)
       if (raw) {
         const data = JSON.parse(raw) as Database
-        if (data.version === 1) return data
+        if (data.version === 2) return data
       }
     } catch {
       // Unreadable storage: fall through to the copy in memory.
@@ -99,7 +88,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
     actor: MemberId,
     action: HistoryAction,
     project: StoredProject | null,
-    taskTitle: string | null = null,
+    task: StoredTask | null = null,
     changes: HistoryChanges | null = null,
   ) {
     data.history.push({
@@ -109,7 +98,8 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       action,
       projectId: project?.id ?? null,
       projectName: project?.name ?? null,
-      taskTitle,
+      taskId: task?.id ?? null,
+      taskTitle: task?.title ?? null,
       changes,
     })
   }
@@ -132,8 +122,11 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
     return task
   }
 
-  const tasksOf = (data: Database, projectId: string) =>
+  const storedTasksOf = (data: Database, projectId: string) =>
     sortTasks(data.tasks.filter((task) => task.projectId === projectId && !task.deletedAt))
+
+  const tasksOf = (data: Database, projectId: string) =>
+    storedTasksOf(data, projectId).map((task) => toTask(data, task))
 
   function cleanTask(input: TaskInput) {
     const values = {
@@ -141,11 +134,19 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       assigneeId: input.assigneeId,
       startDate: input.startDate,
       deadline: input.deadline,
+      status: input.status ?? ('todo' as const),
       notes: input.notes?.trim() ?? '',
       link: input.link?.trim() ?? '',
     }
     check(validateTask(values))
     return values
+  }
+
+  /** Removes tasks together with their updates. */
+  function dropTasks(data: Database, keep: (task: StoredTask) => boolean) {
+    data.tasks = data.tasks.filter(keep)
+    const ids = new Set(data.tasks.map((task) => task.id))
+    data.updates = data.updates.filter((update) => ids.has(update.taskId))
   }
 
   const api: ApiClient = {
@@ -176,17 +177,21 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
           .map((project) => ({
             ...toProject(project),
-            tasks: tasksOf(data, project.id).map(({ assigneeId, deadline, isDone }) => ({
+            tasks: storedTasksOf(data, project.id).map(({ assigneeId, deadline, status }) => ({
               assigneeId,
               deadline,
-              isDone,
+              status,
             })),
           })),
       ),
 
     createProject: (input) =>
       write((data, actor) => {
-        const values = { name: input.name.trim(), description: input.description?.trim() ?? '' }
+        const values = {
+          name: input.name.trim(),
+          description: input.description?.trim() ?? '',
+          targetDate: input.targetDate ?? null,
+        }
         check(validateProject(values))
         const project: StoredProject = {
           id: newId(),
@@ -204,7 +209,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
     getProject: (id) =>
       read((data) => {
         const project = liveProject(data, id)
-        return { ...toProject(project), tasks: tasksOf(data, id).map(toTask) }
+        return { ...toProject(project), tasks: tasksOf(data, id) }
       }),
 
     updateProject: (id, patch) =>
@@ -212,21 +217,27 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         const project = liveProject(data, id)
         const name = patch.name?.trim() ?? project.name
         const description = patch.description?.trim() ?? project.description
+        const targetDate = patch.targetDate === undefined ? project.targetDate : patch.targetDate
         const renamed = name !== project.name
-        const described = description !== project.description
 
-        if ((renamed || described) && project.archivedAt) throw new ApiError('project_archived')
-        check(validateProject({ name, description }))
+        const edits: HistoryChanges = {}
+        if (description !== project.description) {
+          edits.description = { from: project.description, to: description }
+        }
+        if (targetDate !== project.targetDate) edits.targetDate = { from: project.targetDate, to: targetDate }
+        const edited = Object.keys(edits).length > 0
+
+        if ((renamed || edited) && project.archivedAt) throw new ApiError('project_archived')
+        check(validateProject({ name, description, targetDate }))
 
         if (renamed) {
           const from = project.name
           project.name = name
           record(data, actor, 'project.renamed', project, null, { name: { from, to: name } })
         }
-        if (described) {
-          const from = project.description
-          project.description = description
-          record(data, actor, 'project.edited', project, null, { description: { from, to: description } })
+        if (edited) {
+          Object.assign(project, { description, targetDate })
+          record(data, actor, 'project.edited', project, null, edits)
         }
         if (patch.archived !== undefined && patch.archived !== Boolean(project.archivedAt)) {
           project.archivedAt = patch.archived ? now().toISOString() : null
@@ -243,6 +254,20 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         record(data, actor, 'project.deleted', project)
       }),
 
+    listTasks: () =>
+      read((data) => {
+        const names = new Map(
+          data.projects
+            .filter((project) => !project.deletedAt && !project.archivedAt)
+            .map((project) => [project.id, project.name]),
+        )
+        const listed = data.tasks.filter((task) => !task.deletedAt && names.has(task.projectId))
+        return sortByDeadline(listed).map((task) => ({
+          ...toTask(data, task),
+          projectName: names.get(task.projectId)!,
+        }))
+      }),
+
     createTask: (projectId, input) =>
       write((data, actor) => {
         const project = editableProject(data, projectId)
@@ -250,22 +275,21 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           id: newId(),
           projectId,
           ...cleanTask(input),
-          isDone: false,
           createdAt: now().toISOString(),
           deletedAt: null,
           deletedBy: null,
         }
         data.tasks.push(task)
-        record(data, actor, 'task.created', project, task.title)
-        return toTask(task)
+        record(data, actor, 'task.created', project, task)
+        return toTask(data, task)
       }),
 
     updateTask: (id, patch) =>
       write((data, actor) => {
         const task = liveTask(data, id)
         const project = editableProject(data, task.projectId)
-        const { isDone, ...fields } = patch
-        const next = cleanTask({ ...task, ...fields })
+        const next = cleanTask({ ...task, ...patch })
+        const previous = task.status
 
         const changes: HistoryChanges = {}
         for (const key of ['title', 'assigneeId', 'startDate', 'deadline', 'notes', 'link'] as const) {
@@ -275,13 +299,14 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         }
         Object.assign(task, next)
         if (Object.keys(changes).length > 0) {
-          record(data, actor, 'task.edited', project, task.title, changes)
+          record(data, actor, 'task.edited', project, task, changes)
         }
-        if (isDone !== undefined && isDone !== task.isDone) {
-          task.isDone = isDone
-          record(data, actor, isDone ? 'task.done' : 'task.reopened', project, task.title)
+        if (task.status !== previous) {
+          const action =
+            task.status === 'done' ? 'task.done' : previous === 'done' ? 'task.reopened' : 'task.status'
+          record(data, actor, action, project, task, { status: { from: previous, to: task.status } })
         }
-        return toTask(task)
+        return toTask(data, task)
       }),
 
     deleteTask: (id) =>
@@ -290,7 +315,31 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         const project = editableProject(data, task.projectId)
         task.deletedAt = now().toISOString()
         task.deletedBy = actor
-        record(data, actor, 'task.deleted', project, task.title)
+        record(data, actor, 'task.deleted', project, task)
+      }),
+
+    listUpdates: (taskId) =>
+      read((data) => {
+        liveProject(data, liveTask(data, taskId).projectId)
+        // Stored oldest first, shown newest first.
+        return data.updates.filter((update) => update.taskId === taskId).reverse()
+      }),
+
+    addUpdate: (taskId, body) =>
+      write((data, actor) => {
+        const task = liveTask(data, taskId)
+        const project = editableProject(data, task.projectId)
+        check(validateUpdate(body))
+        const update = {
+          id: newId(),
+          taskId,
+          authorId: actor,
+          body: body.trim(),
+          createdAt: now().toISOString(),
+        }
+        data.updates.push(update)
+        record(data, actor, 'task.update_added', project, task)
+        return update
       }),
 
     getHistory: (filters, before) =>
@@ -319,7 +368,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
             name: project.name,
             deletedAt: project.deletedAt!,
             deletedBy: project.deletedBy!,
-            taskCount: tasksOf(data, project.id).length,
+            taskCount: storedTasksOf(data, project.id).length,
           }))
           .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)),
         tasks: data.tasks
@@ -356,7 +405,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         if (project.archivedAt) throw new ApiError('project_archived')
         task.deletedAt = null
         task.deletedBy = null
-        record(data, actor, 'task.restored', project, task.title)
+        record(data, actor, 'task.restored', project, task)
       }),
 
     purge: (type, id) =>
@@ -366,14 +415,14 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
           if (!project) throw new ApiError('not_found')
           record(data, actor, 'project.purged', project)
           data.projects = data.projects.filter((item) => item.id !== id)
-          data.tasks = data.tasks.filter((item) => item.projectId !== id)
+          dropTasks(data, (item) => item.projectId !== id)
           return
         }
         const task = data.tasks.find((item) => item.id === id && item.deletedAt)
         if (!task) throw new ApiError('not_found')
         const project = data.projects.find((item) => item.id === task.projectId) ?? null
-        record(data, actor, 'task.purged', project, task.title)
-        data.tasks = data.tasks.filter((item) => item.id !== id)
+        record(data, actor, 'task.purged', project, task)
+        dropTasks(data, (item) => item.id !== id)
       }),
 
     exportBackup: (date) =>
@@ -382,10 +431,11 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         mime: 'application/json',
         content: JSON.stringify(
           {
-            formatVersion: 1,
+            formatVersion: 2,
             members: data.members,
             projects: data.projects,
             tasks: data.tasks,
+            updates: data.updates,
             history: data.history,
           },
           null,
@@ -400,7 +450,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         return {
           filename: `resync-${slug || 'project'}-${date}.csv`,
           mime: 'text/csv;charset=utf-8',
-          content: tasksCsv(tasksOf(data, projectId).map(toTask)),
+          content: tasksCsv(tasksOf(data, projectId)),
         }
       }),
   }

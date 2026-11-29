@@ -2,6 +2,25 @@
 
 Newest entry first.
 
+## 2026-11-29 — Progress, team view and fixes
+
+From using the app as a member and a leader:
+
+- Added task progress with **Say why**, task updates, a team view, search, what is new since the last visit, **Save and add another** and project target dates.
+- Fixed: typed changes lost on back or Escape, deadline not following the start date, task form without its project, phone tab reset on reload, bar names hidden off screen.
+- Found and fixed while testing: going back after opening a task from History skipped a page.
+- Updated all three plans; the API contract now has 12 routes, the plan's limit.
+- Sample data changed shape, so it starts fresh.
+- Build, lint and 41 tests pass. Tried at 360 and 1280 px.
+- Reminders were left out: they need backend work.
+
+## 2026-11-29 — Home page with your to-do
+
+- The first page is now **Home**: a greeting, **Your to-do** for the chosen name, then the projects.
+- The to-do list shows unfinished tasks by deadline, grouped by urgency, with done and Undo.
+- Added `GET /api/tasks?assignee=` to the contract and the sample data, plus two sample tasks.
+- Build, lint and 31 tests pass. Tried at 360 and 1280 px.
+
 ## 2026-11-29 — Light redesign built
 
 - Softened the outlines and colors in PLAN-A-01.md after the second preview was too strong.

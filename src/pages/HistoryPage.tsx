@@ -4,47 +4,17 @@ import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
-import Typography from '@mui/material/Typography'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { isMemberId, MEMBERS } from '../../shared/members.js'
+import { isMemberId, MEMBERS, type MemberId } from '../../shared/members.js'
 import type { HistoryEntry } from '../../shared/types.js'
-import { MemberAvatar } from '../components/Member.tsx'
+import { HistoryRow } from '../components/HistoryRow.tsx'
 import { PageTitle, SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
-import { dayHeading, formatTime, todayString } from '../lib/dates.ts'
-import { describeEntry } from '../lib/history.ts'
-import { useHistory, useMemberLookup, useProjects } from '../lib/queries.ts'
+import { dayHeading, todayString } from '../lib/dates.ts'
+import { useHistory, useMemberLookup, useProjects, useWhatsNew } from '../lib/queries.ts'
 
-function Entry({ entry, today }: { entry: HistoryEntry; today: string }) {
-  const member = useMemberLookup()(entry.actorId)
-  const { text, details } = describeEntry(entry, today)
-  const isTask = entry.action.startsWith('task.')
-
-  return (
-    <Box component="li" sx={{ display: 'flex', gap: 1.5, px: 2, py: 1.5, '& + &': { borderTop: 1, borderColor: 'divider' } }}>
-      <MemberAvatar id={entry.actorId} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ overflowWrap: 'anywhere' }}>
-          <Box component="strong" sx={{ fontWeight: 600 }}>
-            {member.shortName}
-          </Box>{' '}
-          {text}
-        </Typography>
-        {details.map((line) => (
-          <Typography key={line} variant="body2" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
-            {line}
-          </Typography>
-        ))}
-        <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 0.25 }}>
-          {formatTime(entry.createdAt)}
-          {isTask && entry.projectName && ` · ${entry.projectName}`}
-        </Typography>
-      </Box>
-    </Box>
-  )
-}
-
-export function HistoryPage() {
+export function HistoryPage({ memberId }: { memberId: MemberId }) {
   const [params, setParams] = useSearchParams()
   const project = params.get('project') ?? ''
   const memberParam = params.get('member')
@@ -54,6 +24,13 @@ export function HistoryPage() {
   const archived = useProjects('archived')
   const lookup = useMemberLookup()
   const today = todayString()
+
+  // What was already seen when this visit began, so new entries stay marked during it.
+  const { seenId, newestId, markSeen } = useWhatsNew(memberId)
+  const [seenAtOpen] = useState(seenId)
+  useEffect(() => {
+    markSeen()
+  }, [newestId, markSeen])
 
   const projects = [...(active.data ?? []), ...(archived.data ?? [])]
   // A deleted project can still be filtered on even though it is not in the lists.
@@ -136,9 +113,14 @@ export function HistoryPage() {
           {[...days].map(([heading, items]) => (
             <Box component="section" key={heading} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1 }}>
               <SectionLabel>{heading}</SectionLabel>
-              <Card component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+              <Card component="ul" sx={{ m: 0, p: 0, listStyle: 'none', overflow: 'hidden' }}>
                 {items.map((entry) => (
-                  <Entry key={entry.id} entry={entry} today={today} />
+                  <HistoryRow
+                    key={entry.id}
+                    entry={entry}
+                    today={today}
+                    isNew={seenAtOpen !== null && entry.actorId !== memberId && Number(entry.id) > seenAtOpen}
+                  />
                 ))}
               </Card>
             </Box>

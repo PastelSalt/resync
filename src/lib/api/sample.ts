@@ -1,6 +1,7 @@
 // Made-up projects and tasks so the screens can be tried before the backend exists.
 import { MEMBERS, type MemberId } from '../../../shared/members.js'
-import type { HistoryAction, HistoryEntry, Member, Project, Task } from '../../../shared/types.js'
+import type { Progress } from '../../../shared/progress.js'
+import type { HistoryAction, HistoryEntry, Member, Project, Task, TaskUpdate } from '../../../shared/types.js'
 import { addDays, todayString } from '../dates.ts'
 
 interface Deletable {
@@ -9,42 +10,90 @@ interface Deletable {
 }
 
 export type StoredProject = Project & Deletable
-export type StoredTask = Task & Deletable
+export type StoredTask = Omit<Task, 'updateCount'> & Deletable
 
 export interface Database {
-  version: 1
+  version: 2
   members: Member[]
   projects: StoredProject[]
   tasks: StoredTask[]
+  updates: TaskUpdate[]
   history: HistoryEntry[]
   nextHistoryId: number
 }
 
-type Row = [title: string, who: MemberId, start: number, end: number, done?: boolean, notes?: string, link?: string]
+interface Row {
+  title: string
+  who: MemberId
+  /** Days from today. */
+  start: number
+  end: number
+  status?: Progress
+  notes?: string
+  link?: string
+  update?: string
+}
 
-const PROJECTS: { id: string; name: string; description: string; archived?: boolean; tasks: Row[] }[] = [
+interface Seed {
+  id: string
+  name: string
+  description: string
+  /** Days from today, when the project has a target date. */
+  target?: number
+  archived?: boolean
+  tasks: Row[]
+}
+
+// New rows go at the end of a project so that task ids stay the same.
+const PROJECTS: Seed[] = [
   {
     id: 'sample-capstone',
     name: 'Capstone system',
     description: 'Sample project to try the app with.',
+    target: 16,
     tasks: [
-      ['Gather requirements', 'kyle', -12, -8, true],
-      ['Draw wireframes', 'mark', -9, -4, true, 'Phone screens first.', 'https://example.com/wireframes'],
-      ['Design the database', 'yhvhan', -5, -1],
-      ['Build the home page', 'carlos', -3, 1],
-      ['Connect the API', 'harry', 0, 6, false, 'Waiting on the database design.'],
-      ['Write documentation', 'bruce', 2, 11],
-      ['Test with real users', 'kyle', 8, 14],
+      { title: 'Gather requirements', who: 'kyle', start: -12, end: -8, status: 'done' },
+      {
+        title: 'Draw wireframes',
+        who: 'mark',
+        start: -9,
+        end: -4,
+        status: 'done',
+        notes: 'Phone screens first.',
+        link: 'https://example.com/wireframes',
+      },
+      { title: 'Design the database', who: 'yhvhan', start: -5, end: -1, status: 'in_progress' },
+      { title: 'Build the home page', who: 'carlos', start: -3, end: 1, status: 'in_progress' },
+      {
+        title: 'Connect the API',
+        who: 'harry',
+        start: 0,
+        end: 6,
+        status: 'blocked',
+        update: 'Waiting on the database design.',
+      },
+      { title: 'Write documentation', who: 'bruce', start: 2, end: 11 },
+      { title: 'Test with real users', who: 'kyle', start: 8, end: 14 },
+      { title: 'Review the project plan', who: 'kyle', start: -6, end: -1 },
     ],
   },
   {
     id: 'sample-website',
     name: 'Group website',
     description: '',
+    target: 7,
     tasks: [
-      ['Pick the color palette', 'bruce', -4, 0],
-      ['Write page content', 'mark', -1, 4],
-      ['Publish the site', 'yhvhan', 5, 9],
+      { title: 'Pick the color palette', who: 'bruce', start: -4, end: 0, status: 'review' },
+      {
+        title: 'Write page content',
+        who: 'mark',
+        start: -1,
+        end: 4,
+        status: 'in_progress',
+        update: 'The first two pages are drafted.',
+      },
+      { title: 'Publish the site', who: 'yhvhan', start: 5, end: 9 },
+      { title: 'Set up the repository', who: 'kyle', start: -2, end: 1, status: 'in_progress' },
     ],
   },
   {
@@ -53,27 +102,28 @@ const PROJECTS: { id: string; name: string; description: string; archived?: bool
     description: 'A finished project, kept in the archive.',
     archived: true,
     tasks: [
-      ['Prepare slides', 'harry', -40, -34, true],
-      ['Book the room', 'carlos', -38, -36, true],
+      { title: 'Prepare slides', who: 'harry', start: -40, end: -34, status: 'done' },
+      { title: 'Book the room', who: 'carlos', start: -38, end: -36, status: 'done' },
     ],
   },
 ]
 
 export function sampleDatabase(now: Date = new Date()): Database {
   const today = todayString(now)
-  const history: HistoryEntry[] = []
   const ago = (days: number, minutes = 0) =>
     new Date(now.getTime() - days * 86_400_000 - minutes * 60_000).toISOString()
 
   const projects: StoredProject[] = []
   const tasks: StoredTask[] = []
+  const updates: TaskUpdate[] = []
   const events: Omit<HistoryEntry, 'id'>[] = []
   const log = (
     createdAt: string,
     actorId: MemberId,
     action: HistoryAction,
     project: { id: string; name: string },
-    taskTitle: string | null = null,
+    task: { id: string; title: string } | null = null,
+    changes: HistoryEntry['changes'] = null,
   ) =>
     events.push({
       createdAt,
@@ -81,8 +131,9 @@ export function sampleDatabase(now: Date = new Date()): Database {
       action,
       projectId: project.id,
       projectName: project.name,
-      taskTitle,
-      changes: null,
+      taskId: task?.id ?? null,
+      taskTitle: task?.title ?? null,
+      changes,
     })
 
   PROJECTS.forEach((seed, projectIndex) => {
@@ -91,6 +142,7 @@ export function sampleDatabase(now: Date = new Date()): Database {
       id: seed.id,
       name: seed.name,
       description: seed.description,
+      targetDate: seed.target === undefined ? null : addDays(today, seed.target),
       createdAt: ago(age),
       archivedAt: seed.archived ? ago(30) : null,
       deletedAt: null,
@@ -98,36 +150,48 @@ export function sampleDatabase(now: Date = new Date()): Database {
     })
     log(ago(age), 'kyle', 'project.created', seed)
 
-    seed.tasks.forEach(([title, assigneeId, start, end, done = false, notes = '', link = ''], index) => {
+    seed.tasks.forEach((row, index) => {
+      const { title, who, start, end, status = 'todo', notes = '', link = '' } = row
+      const task = { id: `${seed.id}-${index + 1}`, title }
       tasks.push({
-        id: `${seed.id}-${index + 1}`,
+        ...task,
         projectId: seed.id,
-        title,
-        assigneeId,
+        assigneeId: who,
         startDate: addDays(today, start),
         deadline: addDays(today, end),
-        isDone: done,
+        status,
         notes,
         link,
         createdAt: ago(age, -index - 1),
         deletedAt: null,
         deletedBy: null,
       })
-      log(ago(age, -index - 1), assigneeId, 'task.created', seed, title)
-      if (done) log(ago(Math.max(-end, 0), index * 7), assigneeId, 'task.done', seed, title)
+      log(ago(age, -index - 1), who, 'task.created', seed, task)
+
+      if (status === 'done') {
+        log(ago(Math.max(-end, 0), index * 7), who, 'task.done', seed, task)
+      } else if (status !== 'todo') {
+        log(ago(0, 180 - index * 6), who, 'task.status', seed, task, { status: { from: 'todo', to: status } })
+      }
+      if (row.update) {
+        const createdAt = ago(0, 90 - index * 6)
+        updates.push({ id: `${task.id}-update`, taskId: task.id, authorId: who, body: row.update, createdAt })
+        log(createdAt, who, 'task.update_added', seed, task)
+      }
     })
     if (seed.archived) log(ago(30), 'harry', 'project.archived', seed)
   })
 
-  events
+  const history = events
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .forEach((event, index) => history.push({ id: String(index + 1), ...event }))
+    .map((event, index) => ({ id: String(index + 1), ...event }))
 
   return {
-    version: 1,
+    version: 2,
     members: MEMBERS.map(({ id, name, defaultColor }) => ({ id, name, color: defaultColor })),
     projects,
     tasks,
+    updates,
     history,
     nextHistoryId: history.length + 1,
   }

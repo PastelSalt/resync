@@ -1,26 +1,32 @@
 import { useQueryClient } from '@tanstack/react-query'
-import type { Project, TrashType } from '../../shared/types.js'
+import { progressLabel, type Progress } from '../../shared/progress.js'
+import type { AssignedTask, Project, ProjectDetail, Task, TrashType } from '../../shared/types.js'
 import { errorMessage } from '../lib/api/errors.ts'
 import { api } from '../lib/api/index.ts'
 import { todayString } from '../lib/dates.ts'
 import { downloadFile } from '../lib/download.ts'
 import { useMessages } from './useMessages.ts'
 
+interface Done {
+  text: string
+  undo?: () => Promise<unknown>
+  /** Replaces the Undo button with something else. */
+  action?: { label: string; onClick: () => void }
+}
+
 /** Runs one-tap changes: shows the result, and offers Retry when one fails. */
 export function useActions() {
   const client = useQueryClient()
   const showMessage = useMessages()
 
-  async function run(change: () => Promise<unknown>, done?: { text: string; undo?: () => Promise<unknown> }) {
+  async function run(change: () => Promise<unknown>, done?: Done) {
     try {
       await change()
       if (done) {
-        const { text, undo } = done
-        showMessage({
-          text,
-          actionLabel: undo ? 'Undo' : undefined,
-          onAction: undo ? () => void run(undo, { text: 'Undone' }) : undefined,
-        })
+        const { text, undo, action } = done
+        const button =
+          action ?? (undo ? { label: 'Undo', onClick: () => void run(undo, { text: 'Undone' }) } : undefined)
+        showMessage({ text, actionLabel: button?.label, onAction: button?.onClick })
       }
       return true
     } catch (error) {
@@ -40,6 +46,24 @@ export function useActions() {
 
   return {
     run,
+    /** Changes a task's progress at once and puts it back if saving fails. */
+    setStatus: (task: Task, status: Progress, onSayWhy?: () => void) => {
+      const apply = <T extends Task>(item: T): T => (item.id === task.id ? { ...item, status } : item)
+      client.setQueryData<ProjectDetail>(['project', task.projectId], (project) =>
+        project ? { ...project, tasks: project.tasks.map(apply) } : project,
+      )
+      client.setQueryData<AssignedTask[]>(['tasks'], (list) => list?.map(apply))
+
+      const sayWhy = status === 'blocked' && onSayWhy ? { label: 'Say why', onClick: onSayWhy } : undefined
+      return run(() => api.updateTask(task.id, { status }), {
+        text:
+          status === 'done'
+            ? `Marked “${task.title}” as done`
+            : `“${task.title}” is now ${progressLabel(status)}`,
+        undo: () => api.updateTask(task.id, { status: task.status }),
+        action: sayWhy,
+      })
+    },
     setArchived: (project: Project, archived: boolean) =>
       run(() => api.updateProject(project.id, { archived }), {
         text: archived ? `Archived “${project.name}”` : `Unarchived “${project.name}”`,

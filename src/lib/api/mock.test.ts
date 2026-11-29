@@ -46,19 +46,68 @@ describe('sample data API', () => {
     await expect(newProject()).rejects.toEqual(code('actor_required'))
   })
 
-  it('records done separately from other edits, and nothing for no change', async () => {
+  it('records progress separately from other edits, and nothing for no change', async () => {
     const project = await newProject()
     const task = await context.api.createTask(project.id, input)
-    await context.api.updateTask(task.id, { isDone: true, notes: 'secret text' })
+    await context.api.updateTask(task.id, { status: 'blocked' })
+    await context.api.updateTask(task.id, { status: 'done', notes: 'secret text' })
+    await context.api.updateTask(task.id, { status: 'in_progress' })
     await context.api.updateTask(task.id, { title: task.title })
     const history = (await context.api.getHistory({ project: project.id })).entries
     expect(history.map((entry) => entry.action)).toEqual([
+      'task.reopened',
       'task.done',
       'task.edited',
+      'task.status',
       'task.created',
       'project.created',
     ])
+    expect(history[0].taskId).toBe(task.id)
     expect(JSON.stringify(history)).not.toContain('secret text')
+  })
+
+  it('posts updates newest first and records them without their text', async () => {
+    const project = await newProject()
+    const task = await context.api.createTask(project.id, input)
+    await expect(context.api.addUpdate(task.id, '   ')).rejects.toEqual(code('validation_failed'))
+    await context.api.addUpdate(task.id, 'first')
+    await context.api.addUpdate(task.id, 'second private words')
+    expect((await context.api.listUpdates(task.id)).map((update) => update.body)).toEqual([
+      'second private words',
+      'first',
+    ])
+    expect((await context.api.getProject(project.id)).tasks[0].updateCount).toBe(2)
+    const history = (await context.api.getHistory({ project: project.id })).entries
+    expect(history[0].action).toBe('task.update_added')
+    expect(JSON.stringify(history)).not.toContain('private words')
+
+    await context.api.updateProject(project.id, { archived: true })
+    await expect(context.api.addUpdate(task.id, 'late')).rejects.toEqual(code('project_archived'))
+  })
+
+  it('removes updates when a task is deleted forever', async () => {
+    const project = await newProject()
+    const task = await context.api.createTask(project.id, input)
+    await context.api.addUpdate(task.id, 'note')
+    await context.api.deleteTask(task.id)
+    await expect(context.api.listUpdates(task.id)).rejects.toEqual(code('not_found'))
+    await context.api.purge('task', task.id)
+    const backup = JSON.parse((await context.api.exportBackup('2026-12-01')).content)
+    expect(backup.updates.some((update: { taskId: string }) => update.taskId === task.id)).toBe(false)
+  })
+
+  it('keeps a project target date and records changes to it', async () => {
+    const project = await context.api.createProject({ name: 'Launch', targetDate: '2026-12-20' })
+    expect(project.targetDate).toBe('2026-12-20')
+    await expect(context.api.updateProject(project.id, { targetDate: '' })).rejects.toEqual(
+      code('validation_failed'),
+    )
+    expect((await context.api.updateProject(project.id, { targetDate: null })).targetDate).toBeNull()
+    const [latest] = (await context.api.getHistory({ project: project.id })).entries
+    expect(latest).toMatchObject({
+      action: 'project.edited',
+      changes: { targetDate: { from: '2026-12-20', to: null } },
+    })
   })
 
   it('saves nothing when a change is invalid', async () => {
@@ -112,7 +161,7 @@ describe('sample data API', () => {
     await context.api.updateProject(project.id, { archived: true })
     for (const change of [
       () => context.api.createTask(project.id, input),
-      () => context.api.updateTask(task.id, { isDone: true }),
+      () => context.api.updateTask(task.id, { status: 'done' }),
       () => context.api.deleteTask(task.id),
       () => context.api.updateProject(project.id, { name: 'Other' }),
     ]) {
@@ -127,6 +176,31 @@ describe('sample data API', () => {
     await expect(context.api.setMemberColor('mark', 'sage')).rejects.toEqual(code('forbidden'))
     await expect(context.api.setMemberColor('kyle', 'sky')).rejects.toEqual(code('color_taken'))
     expect(await context.api.setMemberColor('kyle', 'sage')).toMatchObject({ color: 'sage' })
+  })
+
+  it('lists tasks from active projects only, soonest deadline first', async () => {
+    const project = await newProject()
+    const add = (title: string, deadline: string) =>
+      context.api.createTask(project.id, { ...input, title, deadline })
+    const mine = async () =>
+      (await context.api.listTasks()).filter((task) => task.projectId === project.id && task.assigneeId === 'mark')
+
+    await add('Later', '2026-12-09')
+    await add('Sooner', '2026-12-02')
+    const finished = await add('Finished', '2026-12-03')
+    const removed = await add('Removed', '2026-12-04')
+    await context.api.createTask(project.id, { ...input, assigneeId: 'kyle' })
+    await context.api.updateTask(finished.id, { status: 'done' })
+    await context.api.deleteTask(removed.id)
+
+    expect((await mine()).map((task) => task.title)).toEqual(['Sooner', 'Finished', 'Later'])
+    expect((await mine())[0].projectName).toBe('Website')
+
+    await context.api.updateProject(project.id, { archived: true })
+    expect(await mine()).toEqual([])
+    await context.api.updateProject(project.id, { archived: false })
+    await context.api.deleteProject(project.id)
+    expect(await mine()).toEqual([])
   })
 
   it('pages the history 50 at a time', async () => {

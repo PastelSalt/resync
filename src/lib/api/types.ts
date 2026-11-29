@@ -3,6 +3,7 @@
 import type { MemberId } from '../../../shared/members.js'
 import type { ColorKey } from '../../../shared/palette.js'
 import type {
+  AssignedTask,
   HistoryFilters,
   HistoryPage,
   Member,
@@ -15,6 +16,7 @@ import type {
   Task,
   TaskInput,
   TaskPatch,
+  TaskUpdate,
   Trash,
   TrashType,
 } from '../../../shared/types.js'
@@ -33,9 +35,13 @@ export interface ApiClient {
   getProject(id: string): Promise<ProjectDetail>
   updateProject(id: string, patch: ProjectPatch): Promise<Project>
   deleteProject(id: string): Promise<void>
+  /** Every task from active projects, soonest deadline first. */
+  listTasks(): Promise<AssignedTask[]>
   createTask(projectId: string, input: TaskInput): Promise<Task>
   updateTask(id: string, patch: TaskPatch): Promise<Task>
   deleteTask(id: string): Promise<void>
+  listUpdates(taskId: string): Promise<TaskUpdate[]>
+  addUpdate(taskId: string, body: string): Promise<TaskUpdate>
   getHistory(filters: HistoryFilters, before?: string): Promise<HistoryPage>
   getTrash(): Promise<Trash>
   restore(type: TrashType, id: string): Promise<void>

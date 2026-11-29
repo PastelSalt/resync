@@ -19,9 +19,11 @@ export function ganttRange(
   tasks: Pick<Task, 'startDate' | 'deadline'>[],
   today: string,
   zoom: Zoom,
+  targetDate: string | null = null,
 ): GanttRange {
   const starts = tasks.map((task) => task.startDate).sort()
-  const ends = tasks.map((task) => task.deadline).sort()
+  // The project's target date is part of the range, so its line can be reached.
+  const ends = [...tasks.map((task) => task.deadline), ...(targetDate ? [targetDate] : [])].sort()
 
   let start = addDays(starts[0] ?? today, -LEAD_DAYS)
   let end = addDays(ends.at(-1) ?? today, TRAIL_DAYS)

@@ -1,4 +1,5 @@
 import { memberSeed } from './members.js'
+import { progressLabel } from './progress.js'
 import type { Task } from './types.js'
 
 function cell(value: string): string {
@@ -14,13 +15,13 @@ export function toCsv(rows: string[][]): string {
 
 export function tasksCsv(tasks: Task[]): string {
   return toCsv([
-    ['Title', 'Responsible', 'Start date', 'Deadline', 'Done', 'Notes', 'Link'],
+    ['Title', 'Responsible', 'Start date', 'Deadline', 'Progress', 'Notes', 'Link'],
     ...tasks.map((task) => [
       task.title,
       memberSeed(task.assigneeId).name,
       task.startDate,
       task.deadline,
-      task.isDone ? 'Yes' : 'No',
+      progressLabel(task.status),
       task.notes,
       task.link,
     ]),

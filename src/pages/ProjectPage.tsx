@@ -1,6 +1,7 @@
 import AddIcon from '@mui/icons-material/AddRounded'
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import TaskIcon from '@mui/icons-material/AddTaskRounded'
+import FlagIcon from '@mui/icons-material/FlagRounded'
 import PersonIcon from '@mui/icons-material/PersonRounded'
 import TodayIcon from '@mui/icons-material/TodayRounded'
 import Alert from '@mui/material/Alert'
@@ -13,25 +14,27 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import { useRef, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
+import type { Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import { AddButton } from '../components/AddButton.tsx'
 import { GanttChart, type GanttHandle } from '../components/gantt/GanttChart.tsx'
+import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
 import { TaskList } from '../components/TaskList.tsx'
-import { useMessages } from '../components/useMessages.ts'
 import { useActions } from '../components/useActions.ts'
-import { ApiError, errorMessage } from '../lib/api/errors.ts'
-import { api } from '../lib/api/index.ts'
-import { todayString } from '../lib/dates.ts'
-import { useOnlyMine, useZoom } from '../lib/device.ts'
+import { ApiError } from '../lib/api/errors.ts'
+import { formatDay, todayString } from '../lib/dates.ts'
+import { usePersonFilter, useZoom } from '../lib/device.ts'
 import type { Zoom } from '../lib/gantt.ts'
-import { useProject, useToggleDone } from '../lib/queries.ts'
+import { matchesPerson } from '../lib/overview.ts'
+import { useMemberLookup, useProject } from '../lib/queries.ts'
 import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
+import { targetInfo, targetText } from '../lib/status.ts'
 import { BORDER, COLORS } from '../theme/colors.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 
@@ -40,7 +43,7 @@ const dismissedArchiveOffers = new Set<string>()
 
 export function ProjectPage({ memberId }: { memberId: MemberId }) {
   const { id = '' } = useParams()
-  // A new key resets tabs and dialogs when moving between projects.
+  // A new key resets dialogs when moving between projects.
   return <ProjectView key={id} id={id} memberId={memberId} />
 }
 
@@ -50,23 +53,37 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const phone = useIsPhone()
   const navigate = useNavigate()
   const actions = useActions()
-  const showMessage = useMessages()
+  const lookup = useMemberLookup()
   const chart = useRef<GanttHandle>(null)
-  const [onlyMine, setOnlyMine] = useOnlyMine()
+  const [params, setParams] = useSearchParams()
+  const [person, setPerson] = usePersonFilter()
   const [zoom, setZoom] = useZoom()
-  const [tab, setTab] = useState<'tasks' | 'chart'>('tasks')
-  const [editing, setEditing] = useState<{ task?: Task } | null>(null)
+  const [editing, setEditing] = useState<{ task?: Task; focusUpdates?: boolean } | null>(null)
   const [offerDismissed, setOfferDismissed] = useState(() => dismissedArchiveOffers.has(id))
   const today = todayString()
 
-  const toggle = useToggleDone(id, (error, task) =>
-    showMessage({
-      text: errorMessage(error),
-      severity: 'error',
-      actionLabel: 'Retry',
-      onAction: () => void actions.run(() => api.updateTask(task.id, { isDone: !task.isDone })),
-    }),
-  )
+  // The open tab and a linked task live in the address, so a reload keeps them.
+  const tab = params.get('view') === 'chart' ? 'chart' : 'tasks'
+  const linkedId = params.get('task')
+
+  function setParam(key: 'view' | 'task', value: string | null) {
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        if (value) next.set(key, value)
+        else next.delete(key)
+        return next
+      },
+      { replace: true },
+    )
+  }
+
+  // Once a linked task has opened, its id leaves the address. The dialog is then
+  // ordinary, so closing it (also with the back button) never moves between pages.
+  const openedLink = linkedId !== null && editing?.task?.id === linkedId
+  useEffect(() => {
+    if (openedLink) setParam('task', null)
+  })
 
   if (query.isPending) return <Loading rows={4} height={72} />
   if (query.isError) {
@@ -84,17 +101,21 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
 
   const project = query.data
   const archived = Boolean(project.archivedAt)
-  const tasks = onlyMine ? project.tasks.filter((task) => task.assigneeId === memberId) : project.tasks
-  const allDone = project.tasks.length > 0 && project.tasks.every((task) => task.isDone)
+  const tasks = project.tasks.filter((task) => matchesPerson(task.assigneeId, person, memberId))
+  const allDone = project.tasks.length > 0 && project.tasks.every((task) => task.status === 'done')
   const showChart = desktop || tab === 'chart'
+  const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
+  const linkedTask = linkedId ? project.tasks.find((task) => task.id === linkedId) : undefined
   const addTask = () => setEditing({})
+  if (linkedTask && !editing) setEditing({ task: linkedTask })
 
   const listProps = {
     tasks,
     today,
     archived,
     onOpen: (task: Task) => setEditing({ task }),
-    onToggleDone: (task: Task) => toggle.mutate(task),
+    onStatus: (task: Task, status: Progress) =>
+      void actions.setStatus(task, status, () => setEditing({ task: { ...task, status }, focusUpdates: true })),
   }
 
   const empty =
@@ -108,10 +129,14 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
     ) : tasks.length === 0 ? (
       <EmptyState
         icon={<PersonIcon />}
-        title="You have no tasks here"
-        text="Turn off Only mine to see everyone’s tasks."
+        title={
+          person === 'me' || person === memberId
+            ? 'You have no tasks here'
+            : `${person === 'all' ? 'Nobody' : lookup(person).shortName} has no tasks here`
+        }
+        text="Show everyone to see all the tasks."
         action={
-          <Button variant="outlined" onClick={() => setOnlyMine(false)}>
+          <Button variant="outlined" onClick={() => setPerson('all')}>
             Show everyone
           </Button>
         }
@@ -128,16 +153,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         '& .MuiToggleButton-root, & .MuiButton-root': { px: { xs: 1.25, sm: 2 } },
       }}
     >
-      <ToggleButton
-        value="mine"
-        selected={onlyMine}
-        onChange={() => setOnlyMine(!onlyMine)}
-        aria-label="Only mine"
-        sx={{ gap: 0.5 }}
-      >
-        <PersonIcon fontSize="small" />
-        {phone ? 'Mine' : 'Only mine'}
-      </ToggleButton>
+      <PersonFilterButton value={person} compact={phone} onChange={setPerson} />
       {showChart && (
         <>
           <ToggleButtonGroup
@@ -200,7 +216,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           startIcon={<ArrowBackIcon />}
           sx={{ gridArea: 'back', justifySelf: 'start' }}
         >
-          Projects
+          Home
         </Button>
         <Box sx={{ gridArea: 'title', minWidth: 0 }}>
           <Typography variant="h1" sx={{ overflowWrap: 'anywhere' }}>
@@ -208,6 +224,22 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           </Typography>
           {project.description && (
             <Typography sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>{project.description}</Typography>
+          )}
+          {project.targetDate && (
+            <Typography
+              variant="body2"
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                fontWeight: 500,
+                color: target?.passed ? 'error.main' : 'text.primary',
+              }}
+            >
+              <FlagIcon aria-hidden sx={{ fontSize: 18 }} />
+              Target {formatDay(project.targetDate, today)}
+              {target && !allDone && ` · ${targetText(target.daysLeft)}`}
+            </Typography>
           )}
         </Box>
         <Box sx={{ gridArea: 'menu' }}>
@@ -225,6 +257,22 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           }
         >
           This project is archived and view-only.
+        </Alert>
+      )}
+
+      {target && (target.passed || target.lateTasks > 0) && (
+        <Alert severity={target.passed ? 'error' : 'warning'}>
+          {target.passed && 'The target date has passed. '}
+          {target.lateTasks > 0 &&
+            (target.lateTasks === 1
+              ? '1 task ends after the target date.'
+              : `${target.lateTasks} tasks end after the target date.`)}
+        </Alert>
+      )}
+
+      {linkedId && !linkedTask && !query.isFetching && (
+        <Alert severity="info" onClose={() => setParam('task', null)}>
+          That task is no longer in this project.
         </Alert>
       )}
 
@@ -254,7 +302,11 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
       )}
 
       {project.tasks.length > 0 && !desktop && (
-        <Tabs value={tab} onChange={(_event, next: 'tasks' | 'chart') => setTab(next)} variant="fullWidth">
+        <Tabs
+          value={tab}
+          onChange={(_event, next: 'tasks' | 'chart') => setParam('view', next === 'chart' ? next : null)}
+          variant="fullWidth"
+        >
           <Tab value="tasks" label="Tasks" />
           <Tab value="chart" label="Chart" />
         </Tabs>
@@ -269,6 +321,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
             ref={chart}
             {...listProps}
             zoom={zoom}
+            targetDate={project.targetDate}
             layout={desktop ? 'full' : phone ? 'phone' : 'tablet'}
           />
         </Card>
@@ -285,10 +338,13 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
 
       {editing && (
         <TaskDialog
+          key={editing.task?.id ?? 'new'}
           projectId={project.id}
+          projectName={project.name}
           task={editing.task}
           defaultAssignee={memberId}
           readOnly={archived}
+          focusUpdates={editing.focusUpdates}
           onClose={() => setEditing(null)}
         />
       )}

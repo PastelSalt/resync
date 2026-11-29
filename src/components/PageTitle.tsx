@@ -10,10 +10,10 @@ const label = {
   border: BORDER.card,
 }
 
-/** A page title on a solid label, so it stays readable over the pattern. */
-export function PageTitle({ children }: { children: ReactNode }) {
+/** A page or section title on a solid label, so it stays readable over the pattern. */
+export function PageTitle({ children, level = 1 }: { children: ReactNode; level?: 1 | 2 }) {
   return (
-    <Typography variant="h1" sx={{ ...label, borderRadius: RADIUS.control, px: 1.75, py: 0.5 }}>
+    <Typography variant={level === 1 ? 'h1' : 'h2'} sx={{ ...label, borderRadius: RADIUS.control, px: 1.75, py: 0.5 }}>
       {children}
     </Typography>
   )

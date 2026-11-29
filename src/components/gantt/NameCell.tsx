@@ -5,16 +5,20 @@ import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
+import { progressLabel, type Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
 import { formatDay } from '../../lib/dates.ts'
 import { useMemberLookup } from '../../lib/queries.ts'
-import { dueText, taskStatus } from '../../lib/status.ts'
+import { dueState, dueText } from '../../lib/status.ts'
 import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { DueLabel } from '../DueLabel.tsx'
 import { MemberChip } from '../Member.tsx'
+import { PROGRESS_STYLE } from '../progressStyle.ts'
+import { ProgressMenu } from '../ProgressMenu.tsx'
+import { UpdateCount } from '../TaskList.tsx'
 import { NAME_WIDTH, type GanttLayout } from './sizes.ts'
 
-const COLUMNS = '52px minmax(0, 1fr) 52px 84px 132px'
+const COLUMNS = '48px minmax(0, 1fr) 56px 80px 136px'
 
 const cellSx = (layout: GanttLayout, background: string) => ({
   position: 'sticky',
@@ -68,19 +72,17 @@ interface NameCellProps {
   today: string
   archived: boolean
   onOpen: (task: Task) => void
-  onToggleDone: (task: Task) => void
+  onStatus: (task: Task, status: Progress) => void
 }
 
-export function NameCell({ task, layout, today, archived, onOpen, onToggleDone }: NameCellProps) {
+export function NameCell({ task, layout, today, archived, onOpen, onStatus }: NameCellProps) {
   const member = useMemberLookup()(task.assigneeId)
-  const status = taskStatus(task, today, archived)
-  const titleSx = {
-    ...ellipsis,
-    fontWeight: 500,
-    color: task.isDone ? 'text.secondary' : 'text.primary',
-  }
+  const due = dueState(task, today, archived)
+  const done = task.status === 'done'
+  const titleSx = { ...ellipsis, fontWeight: 500, color: done ? 'text.secondary' : 'text.primary' }
 
   if (layout !== 'full') {
+    const { Icon, color } = PROGRESS_STYLE[task.status]
     return (
       <Box sx={cellSx(layout, COLORS.white)}>
         <ButtonBase
@@ -116,64 +118,80 @@ export function NameCell({ task, layout, today, archived, onOpen, onToggleDone }
               }}
             />
             {member.shortName}
+            {task.status !== 'todo' && (
+              <Icon titleAccess={progressLabel(task.status)} sx={{ color, fontSize: 16 }} />
+            )}
           </Box>
         </ButtonBase>
       </Box>
     )
   }
 
-  const due = formatDay(task.deadline, today)
-  const flagged = status === 'overdue' || status === 'soon'
+  const date = formatDay(task.deadline, today)
+  const flagged = due === 'overdue' || due === 'soon'
   return (
     <Box sx={{ ...cellSx(layout, COLORS.white), display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center' }}>
       <Checkbox
-        checked={task.isDone}
+        checked={done}
         disabled={archived}
-        onChange={() => onToggleDone(task)}
+        onChange={() => onStatus(task, done ? 'in_progress' : 'done')}
         slotProps={{ input: { 'aria-label': `Done: ${task.title}` } }}
         sx={{ width: 44, height: 44, justifySelf: 'center' }}
       />
-      <ButtonBase
-        onClick={() => onOpen(task)}
-        title={task.title}
-        sx={{
-          height: 44,
-          minWidth: 0,
-          justifyContent: 'flex-start',
-          gap: 0.5,
-          px: 0.5,
-          borderRadius: RADIUS.control,
-          '&:hover': { bgcolor: COLORS.soft },
-        }}
-      >
-        <Box component="span" sx={titleSx}>
-          {task.title}
-        </Box>
-        {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18, color: 'text.secondary' }} />}
-      </ButtonBase>
-      {task.link ? (
-        <IconButton
-          component="a"
-          href={task.link}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open link for ${task.title}`}
-          sx={{ width: 40, height: 40, minWidth: 40, minHeight: 40, justifySelf: 'center' }}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+        <ButtonBase
+          onClick={() => onOpen(task)}
+          title={task.title}
+          sx={{
+            flex: 1,
+            height: 44,
+            minWidth: 0,
+            justifyContent: 'flex-start',
+            gap: 0.5,
+            px: 0.5,
+            borderRadius: RADIUS.control,
+            color: 'text.secondary',
+            fontSize: SMALL_TEXT,
+            '&:hover': { bgcolor: COLORS.soft },
+          }}
         >
-          <LinkIcon fontSize="small" />
-        </IconButton>
-      ) : (
-        <span />
-      )}
+          <Box component="span" sx={{ ...titleSx, fontSize: '1rem' }}>
+            {task.title}
+          </Box>
+          {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
+          <UpdateCount count={task.updateCount} />
+        </ButtonBase>
+        {task.link && (
+          <IconButton
+            component="a"
+            href={task.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open link for ${task.title}`}
+            sx={{ width: 32, height: 32, minWidth: 32, minHeight: 32, mr: 0.5 }}
+          >
+            <LinkIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        )}
+      </Box>
+      <Box sx={{ justifySelf: 'center' }}>
+        <ProgressMenu
+          variant="icon"
+          value={task.status}
+          taskTitle={task.title}
+          disabled={archived}
+          onChange={(status) => onStatus(task, status)}
+        />
+      </Box>
       <Box sx={{ minWidth: 0 }}>
         <MemberChip id={task.assigneeId} />
       </Box>
       {/* Tasks that need attention show a chip; the date stays in its tooltip. */}
       <Box
-        title={flagged ? `${dueText(task, today, archived)} · ${due}` : undefined}
+        title={flagged ? `${dueText(task, today, archived)} · ${date}` : undefined}
         sx={{ fontSize: SMALL_TEXT, whiteSpace: 'nowrap', color: 'text.secondary' }}
       >
-        {flagged ? <DueLabel task={task} today={today} archived={archived} /> : due}
+        {flagged ? <DueLabel task={task} today={today} archived={archived} /> : date}
       </Box>
     </Box>
   )

@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 3.
+**Status:** Draft 4.
 
 ## Idea
 
@@ -58,19 +58,71 @@ Each person picks one color from 12 pastels. It is used for their bars, chips an
 | Screen | Route | Purpose |
 |---|---|---|
 | Who are you? | first visit | Pick your name |
-| Projects | `/` | Active and archived projects |
+| Home | `/` | What's new, your to-do, the team, projects |
 | Project | `/projects/:id` | Task list and Gantt chart |
+| Search | `/search` | Find tasks by words, person or progress |
 | History | `/history` | What changed, by whom, when |
 | More | `/more` | Switch name, pick color, trash, backup, add to home screen |
 | Trash | `/trash` | Restore or permanently delete |
 
-Navigation is a top bar on desktop and a bottom bar on phones, both with **Projects · History · More**.
+Navigation is a top bar on desktop and a bottom bar on phones, both with **Home · Search · History · More**.
 
-### Projects
+### Home
+
+The first page: what changed, what **you** need to do next, how the group is doing, then the projects.
+
+```
+Hi, Kyle
+
+New since your last visit (2)                         [Mark as read]
+  (o) Mark marked "Wireframes" as blocked
+  (o) Carlos posted an update on "Home page"
+
+Your to-do
+  Overdue
+    [ ] Review the plan        Website   Due Dec 1   [In progress v]
+  Coming up
+    [ ] Test with users        Capstone  Due Dec 13  [Not started v]
+
+Team
+  (o) Kyle     3 open   1 overdue
+  (o) Mark     1 open   1 blocked
+
+Projects                                              [+ Add project]
+  [ Active ]  Archived
+  ( project cards )
+```
+
+#### What's new
+
+- Lists changes made by others since you last opened History on this device.
+- Shows 3, with a link to all of them. **Mark as read** clears it.
+- The History item in the navigation shows how many are new.
+- Nothing is shown when there is nothing new.
+
+#### Your to-do
+
+- Lists unfinished tasks assigned to the name chosen on the device, from all active projects.
+- Soonest deadline first, grouped into **Overdue**, **Due soon** and **Coming up**.
+- Each task shows its title, project and deadline.
+- Tick it to mark it done; the message offers **Undo**.
+- Tap a task to see and edit it, or open its project.
+- Shows 5 tasks, with **Show all** for the rest.
+- When nothing is left it says you are all caught up.
+- Switching your name switches the list.
+- Each task shows its progress, which can be changed there.
+
+#### Team
+
+- One entry per member: open tasks, and how many are overdue, blocked, in progress or waiting for review.
+- Tapping a member opens their tasks in Search.
+
+#### Projects
 
 - Two tabs: **Active** and **Archived**.
-- Cards showing name, done / total tasks, latest deadline, overdue and due-soon counts, and the colors of the people involved.
-- **Add project**: name (required), description (optional).
+- Cards showing name, done / total tasks, target date or latest deadline, overdue, due-soon and blocked counts, and the colors of the people involved.
+- **Add project**: name (required), description and **target date** (optional).
+- The target date is when the whole project is due. Cards show the days left or that it has passed, and the project warns when tasks end after it.
 - Card menu: rename, archive, export, delete.
 
 ### Project
@@ -79,9 +131,9 @@ Desktop: list and chart side by side, with rows lined up.
 
 ```
 +----------------------------------------------------------------------+
-| Resync     Projects   History   More                    (o) Kyle     |
+| Resync     Home   Search   History   More               (o) Kyle     |
 +----------------------------------------------------------------------+
-| < Projects  Project name  [Only mine] [Day|Week] [Today] [+ Add task]|
+| < Home      Project name [Everyone v] [Day|Week] [Today] [+ Add task]|
 +--------------------------------+-------------------------------------+
 |     Task        Who     Due    | Dec 1   2   3   4   5   6   7   8   |
 | [ ] Wireframes  Kyle    Dec 3  | (=========)     :                   |
@@ -97,7 +149,7 @@ Phone: two tabs, **Tasks** and **Chart**.
 +------------------------+    +------------------------+
 | <  Project name        |    | <  Project name        |
 | [ Tasks ]   Chart      |    |   Tasks    [ Chart ]   |
-| [Only mine]            |    | [Mine] [Day|Wk] [T] [+]|
+| [Everyone v]           |    | [P] [Day|Wk] [T] [+]   |
 | +--------------------+ |    |           3  4  5  6   |
 | |[ ] Wireframes      | |    | Wirefr.  ===)  :       |
 | |    (Kyle)  Dec 3   | |    | Database (=====:==)    |
@@ -107,11 +159,11 @@ Phone: two tabs, **Tasks** and **Chart**.
 | |    (Yhvhan) Dec 5  | |    |                        |
 | +--------------------+ |    |                        |
 |          [+ Add task]  |    |                        |
-| Projects  History  More|    | Projects  History  More|
+|Home Search History More|    |Home Search History More|
 +------------------------+    +------------------------+
 ```
 
-**Only mine** shows just your tasks, in both the list and the chart. It is off by default, the device remembers it, and a message appears if you have no tasks in the project.
+The **person filter** shows everyone, only you, or one member, in both the list and the chart. The device remembers it, and a message appears if that person has no tasks in the project. A phone remembers the open tab when the page reloads.
 
 ### History
 
@@ -125,7 +177,8 @@ Yesterday
   (o) Harry created the project "Website"                        8:30 PM
 ```
 
-- Records: project created, renamed, edited, archived, unarchived; task created, edited, marked done, reopened; project or task deleted, restored, permanently deleted; color changed.
+- Records: project created, renamed, edited, archived, unarchived; task created, edited, progress changed, marked done, reopened, update posted; project or task deleted, restored, permanently deleted; color changed.
+- Tapping an entry opens its task or project. Entries new since your last visit are marked **New**.
 - Edits show the old and new value. For notes, it only says they were edited.
 - Filter by project and by person. Each project page links to its own history.
 - Loads 50 entries at a time, with **Load more**.
@@ -139,7 +192,7 @@ Yesterday
 | Responsible (one person) | Yes | You |
 | Start date | Yes | Today |
 | Deadline | Yes, on or after the start | Empty |
-| Done | — | Off |
+| Progress | Yes | Not started |
 | Notes | No | Empty; plain text, up to 2,000 characters |
 | Link | No | Empty; one web address (`http` or `https`) |
 
@@ -147,6 +200,27 @@ Yesterday
 - The list shows an icon when a task has notes or a link.
 - Links open in a new tab.
 - Tasks are sorted by start date, then deadline.
+- A task opened anywhere names its project.
+
+### Progress
+
+**Not started · In progress · Blocked · For review · Done**
+
+- Changed in one tap from the task list, the chart's task column, the to-do list or the task form.
+- Ticking a task sets it to Done; unticking sets it to In progress.
+- After choosing **Blocked**, the message offers **Say why**, which opens the task to post an update.
+
+### Updates
+
+- Short dated notes on a task, such as "Waiting for the logo", up to 1,000 characters.
+- Newest first, each with the writer's name. They cannot be edited or removed.
+- The list shows how many updates a task has.
+
+## Search
+
+- Finds tasks in active projects by words in the title or notes.
+- Filters by person and by progress; unfinished tasks show first by default.
+- Results show project, person, progress and deadline, soonest first.
 
 ## Gantt chart
 
@@ -155,6 +229,9 @@ The only chart view of the schedule.
 - One row per task, bar from start date to deadline, in the responsible person's color.
 - Dashed **today** line and a **Today** button that scrolls to it.
 - **Done:** faded bar with a check mark.
+- **Blocked** and **For review** show their own badge after the bar.
+- A project's target date shows as a flagged line.
+- The name on a bar stays visible when the bar starts off screen.
 - **Due soon** (not done, deadline today or within 2 days): amber outline and clock icon, with "Due today", "Due tomorrow" or "Due in 2 days" in the list.
 - **Overdue** (deadline passed, not done): red outline and warning icon, also shown in the list.
 - Archived projects show no due-soon or overdue warnings.
@@ -173,6 +250,10 @@ The only chart view of the schedule.
 - If saving fails, the typed input stays and a **Retry** button appears.
 - A short message confirms each save.
 - Deleting can always be undone from the message that follows or from the trash.
+- **Save and add another** keeps the task form open for the next task.
+- Leaving a form with typed changes (close, Escape, tapping outside, or going back) asks before discarding them.
+- Going back closes an open form instead of leaving the page.
+- Moving a start date past the deadline moves the deadline too, keeping the length.
 
 ## Undo and trash
 
@@ -238,6 +319,7 @@ projects
   id           uuid, primary key
   name         text, required
   description  text
+  target_date  date            (optional)
   created_at   timestamptz
   archived_at  timestamptz     (empty = active)
   deleted_at   timestamptz     (set = in trash)
@@ -250,7 +332,7 @@ tasks
   assignee_id  text, references members
   start_date   date, required
   deadline     date, required, >= start_date
-  is_done      boolean, default false
+  status       text, default 'todo'  (todo, in_progress, blocked, review, done)
   notes        text
   link         text
   created_at   timestamptz
@@ -263,9 +345,17 @@ history
   actor_id     text, references members
   action       text, required
   project_id   uuid            (no foreign key, so entries survive deletion)
+  task_id      uuid            (no foreign key)
   project_name text            (name at the time)
   task_title   text            (title at the time)
   changes      jsonb           (old and new values)
+
+task_updates
+  id           uuid, primary key
+  task_id      uuid, references tasks (delete cascades)
+  author_id    text, references members
+  body         text, required
+  created_at   timestamptz
 ```
 
 The six members are added once when the database is set up.
@@ -279,7 +369,9 @@ The six members are added once when the database is set up.
 | `/api/projects` | GET (active or archived), POST |
 | `/api/projects/[id]` | GET (with tasks), PATCH (edit, archive), DELETE (to trash) |
 | `/api/projects/[id]/tasks` | POST |
+| `/api/tasks` | GET (all tasks of active projects) |
 | `/api/tasks/[id]` | PATCH, DELETE (to trash) |
+| `/api/tasks/[id]/updates` | GET, POST |
 | `/api/history` | GET (filter by project, person; paged) |
 | `/api/trash` | GET |
 | `/api/trash/[type]/[id]` | POST (restore), DELETE (forever) |

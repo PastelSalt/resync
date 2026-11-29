@@ -1,6 +1,8 @@
+import AddIcon from '@mui/icons-material/AddRounded'
 import ArchiveIcon from '@mui/icons-material/ArchiveRounded'
 import FolderIcon from '@mui/icons-material/CreateNewFolderRounded'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import CardActionArea from '@mui/material/CardActionArea'
 import Tab from '@mui/material/Tab'
@@ -9,20 +11,23 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ProjectSummary, ProjectView } from '../../shared/types.js'
-import { AddButton } from '../components/AddButton.tsx'
-import { StatusChip } from '../components/DueLabel.tsx'
-import { MemberAvatar } from '../components/Member.tsx'
-import { PageTitle } from '../components/PageTitle.tsx'
-import { ProjectDialog } from '../components/ProjectDialog.tsx'
-import { ProjectMenu } from '../components/ProjectMenu.tsx'
-import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
+import { StatusChip } from './DueLabel.tsx'
+import { PROGRESS_STYLE } from './progressStyle.ts'
+import { MemberAvatar } from './Member.tsx'
+import { PageTitle } from './PageTitle.tsx'
+import { ProjectDialog } from './ProjectDialog.tsx'
+import { ProjectMenu } from './ProjectMenu.tsx'
+import { EmptyState, ErrorState, Loading } from './States.tsx'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useProjects } from '../lib/queries.ts'
-import { summarize } from '../lib/status.ts'
+import { summarize, targetInfo, targetText } from '../lib/status.ts'
 import { COLORS } from '../theme/colors.ts'
 
 function ProjectCard({ project, today }: { project: ProjectSummary; today: string }) {
   const summary = summarize(project.tasks, today, Boolean(project.archivedAt))
+  const target =
+    project.targetDate && !project.archivedAt ? targetInfo(project.targetDate, project.tasks, today) : null
+  const BlockedIcon = PROGRESS_STYLE.blocked.Icon
 
   return (
     <Card component="li" sx={{ position: 'relative', display: 'flex', '&:hover': { borderColor: COLORS.outline } }}>
@@ -32,7 +37,7 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 1.5, p: 2.5 }}
       >
         <Box sx={{ pr: 6 }}>
-          <Typography variant="h3" component="h2" sx={{ overflowWrap: 'anywhere' }}>
+          <Typography variant="h3" component="h3" sx={{ overflowWrap: 'anywhere' }}>
             {project.name}
           </Typography>
           {project.description && (
@@ -55,13 +60,44 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         <Box sx={{ flex: 1 }} />
 
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-          {summary.total === 0
-            ? 'No tasks yet'
-            : `${summary.done} of ${summary.total} done · Latest deadline ${formatDay(summary.latestDeadline!, today)}`}
+          {summary.total === 0 ? 'No tasks yet' : `${summary.done} of ${summary.total} done`}
+          {!project.targetDate &&
+            summary.latestDeadline &&
+            ` · Latest deadline ${formatDay(summary.latestDeadline, today)}`}
         </Typography>
 
-        {(summary.overdue > 0 || summary.soon > 0) && (
+        {project.targetDate && (
+          <Typography
+            variant="body2"
+            sx={{ fontWeight: 500, color: target?.passed ? 'error.main' : 'text.primary' }}
+          >
+            Target {formatDay(project.targetDate, today)}
+            {target && summary.done < summary.total && ` · ${targetText(target.daysLeft)}`}
+          </Typography>
+        )}
+
+        {(summary.overdue > 0 || summary.soon > 0 || summary.blocked > 0) && (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {summary.blocked > 0 && (
+              <Box
+                component="span"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  px: 1,
+                  borderRadius: '999px',
+                  border: `1.5px solid ${PROGRESS_STYLE.blocked.outline}`,
+                  bgcolor: PROGRESS_STYLE.blocked.background,
+                  color: PROGRESS_STYLE.blocked.color,
+                  fontSize: '0.875rem',
+                  fontWeight: 500,
+                }}
+              >
+                <BlockedIcon aria-hidden sx={{ fontSize: 16 }} />
+                {summary.blocked} blocked
+              </Box>
+            )}
             {summary.overdue > 0 && <StatusChip status="overdue">{summary.overdue} overdue</StatusChip>}
             {summary.soon > 0 && <StatusChip status="soon">{summary.soon} due soon</StatusChip>}
           </Box>
@@ -82,7 +118,7 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
   )
 }
 
-export function ProjectsPage() {
+export function ProjectsSection() {
   const [params, setParams] = useSearchParams()
   const view: ProjectView = params.get('view') === 'archived' ? 'archived' : 'active'
   const [adding, setAdding] = useState(false)
@@ -92,20 +128,18 @@ export function ProjectsPage() {
   // The empty screen carries its own button, so the one at the top is hidden then.
   const firstProject = view === 'active' && projects.data?.length === 0
 
+  // A normal button on every screen size, so it never covers the to-do list.
+  const addProject = (
+    <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)}>
+      Add project
+    </Button>
+  )
+
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(0, 1fr)',
-        gap: 2,
-        maxWidth: 1200,
-        mx: 'auto',
-        pb: { xs: 10, sm: 0 },
-      }}
-    >
+    <Box component="section" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, minHeight: 48 }}>
-        <PageTitle>Projects</PageTitle>
-        {!firstProject && <AddButton label="Add project" onClick={() => setAdding(true)} />}
+        <PageTitle level={2}>Projects</PageTitle>
+        {!firstProject && addProject}
       </Box>
 
       <Tabs
@@ -128,7 +162,7 @@ export function ProjectsPage() {
             icon={<FolderIcon />}
             title="No projects yet"
             text="Add your first project, then give it tasks and deadlines."
-            action={<AddButton label="Add project" onClick={() => setAdding(true)} />}
+            action={addProject}
           />
         ) : (
           <EmptyState
