@@ -31,7 +31,7 @@ import type { MilestoneActions } from '../MilestoneMenu.tsx'
 import { GanttBar } from './GanttBar.tsx'
 import { MilestoneRow } from './MilestoneRow.tsx'
 import { NameCell, NameHeader } from './NameCell.tsx'
-import { HEADER_HEIGHT, NAME_WIDTH, ROW_HEIGHT, type GanttLayout } from './sizes.ts'
+import { HEADER_HEIGHT, isWide, NAME_WIDTH, ROW_HEIGHT, type GanttLayout } from './sizes.ts'
 
 export interface GanttHandle {
   scrollToToday: () => void
@@ -182,7 +182,7 @@ export function GanttChart({
           dayWidth={dayWidth}
           nameWidth={nameWidth}
           scroller={scroller}
-          draggable={layout === 'full'}
+          draggable={isWide(layout)}
           onOpen={onOpen}
           onDrop={drop}
         />

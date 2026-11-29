@@ -1,18 +1,14 @@
 import ArchiveIcon from '@mui/icons-material/ArchiveRounded'
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import CampaignIcon from '@mui/icons-material/CampaignRounded'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import IconButton from '@mui/material/IconButton'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import type { AnnouncementView } from '../../shared/types.js'
 import { AnnouncementDialog } from '../components/AnnouncementDialog.tsx'
 import { AnnouncementList } from '../components/AnnouncementList.tsx'
-import { PageTitle } from '../components/PageTitle.tsx'
+import { Banner, Page } from '../components/page.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { useAnnouncements } from '../lib/queries.ts'
 
@@ -31,16 +27,13 @@ export function AnnouncementsPage() {
   )
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, minHeight: 48 }}>
-        <IconButton component={Link} to="/" aria-label="Back to home">
-          <ArrowBackIcon />
-        </IconButton>
-        <Box sx={{ flex: 1 }}>
-          <PageTitle>Announcements</PageTitle>
-        </Box>
-        {!nothingActive && announce}
-      </Box>
+    <Page>
+      <Banner
+        title="Announcements"
+        text="Messages for the whole group. Active ones also show on Home."
+        back={{ to: '/', label: 'Back to home' }}
+        actions={!nothingActive && announce}
+      />
 
       <Tabs
         value={view}
@@ -72,12 +65,10 @@ export function AnnouncementsPage() {
           />
         )
       ) : (
-        <Card sx={{ overflow: 'hidden' }}>
-          <AnnouncementList announcements={query.data} />
-        </Card>
+        <AnnouncementList announcements={query.data} cards />
       )}
 
       {adding && <AnnouncementDialog onClose={() => setAdding(false)} />}
-    </Box>
+    </Page>
   )
 }

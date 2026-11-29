@@ -2,7 +2,9 @@
 import { BORDER } from '../../theme/colors.ts'
 import { NAME_WIDTH, type GanttLayout } from './sizes.ts'
 
-export const COLUMNS = '48px minmax(0, 1fr) 112px'
+/** Checkbox, title, progress and due date. */
+export const columns = (layout: GanttLayout) =>
+  `48px minmax(0, 1fr) ${layout === 'full' ? 148 : 60}px 108px`
 
 export const cellSx = (layout: GanttLayout, background: string) => ({
   position: 'sticky',

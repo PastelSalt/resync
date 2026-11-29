@@ -1,6 +1,5 @@
-// The tutorial: one card per part of the app, opened one at a time.
+// The tutorial. Desktop shows the topics beside their steps; smaller screens open one at a time.
 import AccountIcon from '@mui/icons-material/AccountCircleRounded'
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import CampaignIcon from '@mui/icons-material/CampaignRounded'
 import ChartIcon from '@mui/icons-material/ViewTimelineRounded'
 import CheckIcon from '@mui/icons-material/TaskAltRounded'
@@ -15,11 +14,14 @@ import Accordion from '@mui/material/Accordion'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import Box from '@mui/material/Box'
-import IconButton from '@mui/material/IconButton'
-import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import ButtonBase from '@mui/material/ButtonBase'
+import Card from '@mui/material/Card'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { PageTitle } from '../components/PageTitle.tsx'
+import { Banner, Page, Panel } from '../components/page.tsx'
+import { useIsDesktop } from '../lib/screen.ts'
+import { COLORS, RADIUS } from '../theme/colors.ts'
 
 interface Part {
   title: string
@@ -55,8 +57,9 @@ const PARTS: Part[] = [
     icon: <HomeIcon />,
     to: '/',
     steps: [
-      'Announcements for the group are at the top.',
-      'Your to-do lists your unfinished tasks, soonest deadline first.',
+      'The banner counts what you still have to do, what is overdue and what is due soon.',
+      'Your to-do marks the next seven days, then lists your unfinished tasks, soonest first.',
+      'Announcements and project progress sit beside it, or above and below it on a phone.',
       'Tick a task when it is done, or tap it to see and edit it.',
       'Add task asks which project it belongs to.',
     ],
@@ -78,7 +81,8 @@ const PARTS: Part[] = [
     steps: [
       'Choose Add task. A title, who is responsible and a deadline are enough.',
       'More details holds the start date, notes and a link.',
-      'Open a task to change its progress: Not started, In progress, Blocked, For review or Done.',
+      'On a project, pick a task’s progress from its dropdown: Not started, In progress, Blocked, For review or Done.',
+      'You can also open a task and change it there.',
       'If a task is blocked, post a short update saying why. Updates cannot be edited.',
     ],
   },
@@ -137,48 +141,125 @@ const PARTS: Part[] = [
   },
 ]
 
-export function GuidePage() {
-  const [open, setOpen] = useState<string | false>(PARTS[0].title)
-
+/** Numbered steps with the numbers in circles. */
+function Steps({ steps }: { steps: string[] }) {
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 1.5, maxWidth: 760, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <IconButton component={Link} to="/more" aria-label="Back to More">
-          <ArrowBackIcon />
-        </IconButton>
-        <PageTitle>Tutorial</PageTitle>
-      </Box>
-      <Typography sx={{ color: 'text.secondary' }}>Tap a part to see how it works.</Typography>
-
-      {PARTS.map((part) => (
-        <Accordion
-          key={part.title}
-          expanded={open === part.title}
-          onChange={(_event, expanded) => setOpen(expanded ? part.title : false)}
-          slotProps={{ heading: { component: 'h2' } }}
-        >
-          <AccordionSummary expandIcon={<ExpandIcon />} sx={{ minHeight: 60 }}>
-            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 600 }}>
-              <Box component="span" aria-hidden sx={{ display: 'flex', color: 'primary.main' }}>
-                {part.icon}
-              </Box>
-              {part.title}
-            </Box>
-          </AccordionSummary>
-          <AccordionDetails sx={{ display: 'grid', gap: 1.5 }}>
-            <Box component="ol" sx={{ m: 0, pl: 2.5, display: 'grid', gap: 1 }}>
-              {part.steps.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </Box>
-            {part.to && (
-              <Box component={Link} to={part.to} sx={{ color: 'primary.main', fontWeight: 600, py: 1 }}>
-                Open {part.title}
-              </Box>
-            )}
-          </AccordionDetails>
-        </Accordion>
+    <Box component="ol" sx={{ m: 0, p: 0, listStyle: 'none', display: 'grid', gap: 1.5 }}>
+      {steps.map((step, index) => (
+        <Box component="li" key={step} sx={{ display: 'flex', gap: 1.5 }}>
+          <Box
+            component="span"
+            aria-hidden
+            sx={{
+              width: 32,
+              height: 32,
+              flexShrink: 0,
+              display: 'grid',
+              placeItems: 'center',
+              borderRadius: '50%',
+              bgcolor: COLORS.selected,
+              color: COLORS.selectedText,
+              fontWeight: 600,
+            }}
+          >
+            {index + 1}
+          </Box>
+          <Box component="span" sx={{ pt: '4px' }}>
+            {step}
+          </Box>
+        </Box>
       ))}
     </Box>
+  )
+}
+
+function Details({ part }: { part: Part }) {
+  return (
+    <Box sx={{ display: 'grid', gap: 2, justifyItems: 'start' }}>
+      <Steps steps={part.steps} />
+      {part.to && (
+        <Button component={Link} to={part.to}>
+          Open {part.title}
+        </Button>
+      )}
+    </Box>
+  )
+}
+
+export function GuidePage() {
+  const desktop = useIsDesktop()
+  const [open, setOpen] = useState<string | false>(PARTS[0].title)
+  const shown = PARTS.find((part) => part.title === open) ?? PARTS[0]
+
+  return (
+    <Page>
+      <Banner
+        title="Tutorial"
+        text="Choose a topic to see how it works."
+        back={{ to: '/more', label: 'Back to More' }}
+      />
+
+      {desktop ? (
+        <Box sx={{ display: 'grid', alignItems: 'start', gap: 3, gridTemplateColumns: '300px minmax(0, 1fr)' }}>
+          <Card component="nav" aria-label="Topics" sx={{ p: 1, display: 'grid', gap: 0.25 }}>
+            {PARTS.map((part) => {
+              const current = part === shown
+              return (
+                <ButtonBase
+                  key={part.title}
+                  aria-current={current ? 'true' : undefined}
+                  onClick={() => setOpen(part.title)}
+                  sx={{
+                    minHeight: 48,
+                    gap: 1.5,
+                    px: 1.5,
+                    justifyContent: 'flex-start',
+                    textAlign: 'left',
+                    borderRadius: RADIUS.control,
+                    fontWeight: current ? 600 : 500,
+                    border: `2px solid ${current ? COLORS.outline : 'transparent'}`,
+                    bgcolor: current ? COLORS.selected : 'transparent',
+                    '&:hover': { bgcolor: current ? COLORS.selected : COLORS.soft },
+                  }}
+                >
+                  <Box component="span" aria-hidden sx={{ display: 'flex', color: 'primary.main' }}>
+                    {part.icon}
+                  </Box>
+                  {part.title}
+                </ButtonBase>
+              )
+            })}
+          </Card>
+          <Panel title={shown.title} icon={shown.icon}>
+            <Box sx={{ p: 3 }}>
+              <Details part={shown} />
+            </Box>
+          </Panel>
+        </Box>
+      ) : (
+        <Box sx={{ display: 'grid', gap: 1.5 }}>
+          {PARTS.map((part) => (
+            <Accordion
+              key={part.title}
+              expanded={open === part.title}
+              onChange={(_event, expanded) => setOpen(expanded ? part.title : false)}
+              slotProps={{ heading: { component: 'h2' } }}
+            >
+              <AccordionSummary expandIcon={<ExpandIcon />} sx={{ minHeight: 60 }}>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontWeight: 600 }}>
+                  <Box component="span" aria-hidden sx={{ display: 'flex', color: 'primary.main' }}>
+                    {part.icon}
+                  </Box>
+                  {part.title}
+                </Box>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Details part={part} />
+              </AccordionDetails>
+            </Accordion>
+          ))}
+        </Box>
+      )}
+    </Page>
   )
 }

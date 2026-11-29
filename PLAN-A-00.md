@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 9.
+**Status:** Draft 11.
 
 ## Idea
 
@@ -104,29 +104,53 @@ A **sidebar** on the left, in the style of chat apps:
 - **More** lives in the account menu at the bottom, with **Tutorial** and **Sign out**.
 - **Your projects** lists up to 8 active projects.
 
+### Page layout
+
+Pages use the width of the screen instead of a narrow column at the top.
+
+- Each main page opens with a **banner**: a soft green panel with the title, one line of context, the main buttons and a few large numbers.
+- Below it, content sits in **panels**, side by side on desktop and stacked on phones. A panel has its own heading.
+- Each screen still does one job. The banner and side panels only summarize or filter it.
+
+| Page | Under the banner |
+|---|---|
+| Home | Left: **Your to-do** with the next 7 days. Right: announcements and project progress |
+| Projects | Cards with a progress bar, filling the row |
+| Team | One card per member, with a band in their color |
+| Announcements | Notes side by side |
+| Search | The search fields in the banner, results below |
+| History | Filters on the left, a timeline on the right |
+| More | Cards in two columns |
+| Tutorial | Topics on the left, steps on the right |
+| Trash | Items in two columns |
+
 ### Home
 
-Group announcements, then what **you** need to do next.
+Group announcements and what **you** need to do next.
 
 ```
-Hi, Kyle
-2 tasks need attention                    [Announce]    [+ Add task]
-
-+------------------------------------------------------------------+
-| (megaphone) Announcements                              See all   |
-|   Check-in this Friday                                        :  |
-|   Bring your progress and anything that is blocked.              |
-|   Harry, today                                                   |
-+------------------------------------------------------------------+
-
-Your to-do
-  [ ] Review the project plan
-      Capstone system · Overdue, Nov 28
-  [ ] Set up the repository                              In progress
-      Group website · Due tomorrow
-  [ ] Test with real users
-      Capstone system · Due Dec 13
++---------------------------------------------------------------------+
+| Hi, Kyle                                        3       1       1   |
+| Sunday, November 29. 2 tasks need attention.   to do  overdue  soon |
+| [Announce]  [+ Add task]                                            |
++---------------------------------------------------------------------+
++-----------------------------------------+ +-------------------------+
+| Your to-do                            3 | | Announcements   See all |
+|  Su  Mo  Tu  We  Th  Fr  Sa             | |  Check-in this Friday : |
+|  29  30  1   2   3   4   5              | |  Harry, yesterday       |
+|      o                                  | +-------------------------+
+|-----------------------------------------| +-------------------------+
+| [ ] Review the project plan             | | Projects                |
+|     Capstone system, Overdue, Nov 28    | |  Capstone system  2/8   |
+| [ ] Set up the repository   In progress | |  [====--------]         |
+|     Group website, Due tomorrow         | |  Group website    0/4   |
++-----------------------------------------+ +-------------------------+
 ```
+
+- The banner counts your unfinished, overdue and due-soon tasks.
+- The week strip marks the days on which your tasks are due.
+- **Projects** shows how far along each active project is.
+- On phones the order is banner, announcements, to-do, projects.
 
 - Lists unfinished tasks assigned to the name chosen on the device, from all active projects, soonest deadline first.
 - Each row shows the title, project and due date. The date turns amber when due soon and red when overdue.
@@ -248,7 +272,8 @@ Yesterday
 
 **Not started · In progress · Blocked · For review · Done**
 
-- Changed in the task form. Lists show it only once a task is started and not yet done.
+- On a project, each task has a **progress dropdown** in the chart’s task column and in its task list. Picking another value asks first.
+- Also changed in the task form. Home and Search show progress only once a task is started and not yet done.
 - Ticking a task sets it to Done; unticking sets it to In progress.
 - Choosing **Blocked** asks for an update saying why, right below.
 
@@ -350,7 +375,7 @@ The only chart view of the schedule.
 - One row per task, bar from start date to deadline, in the responsible person's color.
 - Dashed **today** line and a **Today** button that scrolls to it.
 - **Done:** faded bar with a check mark.
-- Progress such as **Blocked** shows next to the task name, not beside the bar.
+- Progress is picked in the task column, not shown beside the bar. Narrower desktops show it as an icon.
 - A project's target date shows as a flagged line.
 - The name on a bar stays visible when the bar starts off screen.
 - **Due soon** (not done, deadline today or within 2 days): amber bar outline, with a clock icon and "Today", "Tomorrow" or "In 2 days" in the task column.

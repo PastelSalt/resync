@@ -14,7 +14,7 @@ import { Link } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import { ColorPicker } from '../components/ColorPicker.tsx'
 import { MemberAvatar } from '../components/Member.tsx'
-import { PageTitle } from '../components/PageTitle.tsx'
+import { Banner, Page } from '../components/page.tsx'
 import { useActions } from '../components/useActions.ts'
 import { useConfirm } from '../components/useConfirm.ts'
 import { useMessages } from '../components/useMessages.ts'
@@ -25,9 +25,20 @@ import { downloadFile } from '../lib/download.ts'
 import { useMemberLookup } from '../lib/queries.ts'
 import { resetQuestion } from '../lib/questions.ts'
 
-function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
+interface SectionProps {
+  title: string
+  text?: string
+  /** Spans both columns. */
+  wide?: boolean
+  children: ReactNode
+}
+
+function Section({ title, text, wide, children }: SectionProps) {
   return (
-    <Card component="section" sx={{ p: { xs: 2, sm: 3 }, display: 'grid', gap: 2 }}>
+    <Card
+      component="section"
+      sx={{ p: { xs: 2, sm: 3 }, display: 'grid', alignContent: 'start', gap: 2, gridColumn: wide ? '1 / -1' : 'auto' }}
+    >
       <Box>
         <Typography variant="h3" component="h2">
           {title}
@@ -63,8 +74,16 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
-      <PageTitle>More</PageTitle>
+    <Page>
+      <Banner title="More" text="Your account, and the things used now and then." />
+
+      <Box
+        sx={{
+          display: 'grid',
+          gap: { xs: 2, md: 3 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
+        }}
+      >
 
       <Section title="Account">
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
@@ -97,7 +116,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
         </Button>
       </Section>
 
-      <Section title="Your color" text="Everyone sees this color on your tasks.">
+      <Section wide title="Your color" text="Everyone sees this color on your tasks.">
         <ColorPicker memberId={memberId} />
       </Section>
 
@@ -129,7 +148,8 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
         </Button>
       </Section>
 
-      <Section title="Add to home screen" text="Open Resync like an app. It still needs an internet connection.">
+      <Section wide title="Add to home screen" text="Open Resync like an app. It still needs an internet connection.">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
         <Box>
           <Typography sx={{ fontWeight: 600 }}>iPhone and iPad (Safari)</Typography>
           {steps(['Tap the Share button.', 'Choose Add to Home Screen.', 'Tap Add.'])}
@@ -137,6 +157,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
         <Box>
           <Typography sx={{ fontWeight: 600 }}>Android (Chrome)</Typography>
           {steps(['Open the ⋮ menu.', 'Choose Add to Home screen or Install app.', 'Confirm.'])}
+        </Box>
         </Box>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           The installed app may ask you to sign in once more.
@@ -153,6 +174,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
           </Button>
         </Section>
       )}
-    </Box>
+      </Box>
+    </Page>
   )
 }

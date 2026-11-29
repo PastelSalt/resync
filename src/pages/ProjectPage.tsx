@@ -42,7 +42,7 @@ import {
 } from '../lib/milestones.ts'
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
-import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
+import { useIsDesktop, useIsNarrowDesktop, useIsPhone } from '../lib/screen.ts'
 import { splitDone, targetInfo } from '../lib/status.ts'
 import { COLORS } from '../theme/colors.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
@@ -62,6 +62,7 @@ export function ProjectPage({ memberId }: { memberId: MemberId }) {
 function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const query = useProject(id)
   const desktop = useIsDesktop()
+  const narrow = useIsNarrowDesktop()
   const phone = useIsPhone()
   const navigate = useNavigate()
   const actions = useActions()
@@ -185,7 +186,11 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   if (linkedTask && !editing) setEditing({ task: linkedTask })
 
   const openTask = (task: Task) => setEditing({ task })
-  const changeStatus = (task: Task, status: Progress) => void actions.setStatus(task, status)
+  const changeStatus = async (task: Task, status: Progress) => {
+    const saved = await actions.setStatus(task, status)
+    // A blocked task asks why: its form opens at the updates.
+    if (saved && status === 'blocked') openTask({ ...task, status })
+  }
 
   const toolbar = (
     <Box
@@ -357,7 +362,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     archived={archived}
                     zoom={zoom}
                     targetDate={project.targetDate}
-                    layout={desktop ? 'full' : phone ? 'phone' : 'tablet'}
+                    layout={desktop ? (narrow ? 'compact' : 'full') : phone ? 'phone' : 'tablet'}
                     onOpen={openTask}
                     onStatus={changeStatus}
                     onDates={actions.setDates}
@@ -371,6 +376,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     onToggle={toggleGroup}
                     onOpen={openTask}
                     onToggleDone={(task) => changeStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
+                    onStatus={changeStatus}
                   />
                 ) : (
                   <TaskRows
@@ -378,6 +384,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     today={today}
                     archived={archived}
                     showPerson
+                    onStatus={changeStatus}
                     onOpen={openTask}
                     onToggleDone={(task) => changeStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
                   />

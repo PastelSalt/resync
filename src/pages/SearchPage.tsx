@@ -11,7 +11,8 @@ import { useSearchParams } from 'react-router'
 import { isMemberId, MEMBERS, type MemberId } from '../../shared/members.js'
 import { isProgress, PROGRESS } from '../../shared/progress.js'
 import type { AssignedTask } from '../../shared/types.js'
-import { PageTitle, SectionLabel } from '../components/PageTitle.tsx'
+import { Banner, Page } from '../components/page.tsx'
+import { SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
 import { TaskRows } from '../components/TaskRows.tsx'
@@ -44,10 +45,9 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 900, mx: 'auto' }}>
-      <PageTitle>Search</PageTitle>
-
-      <Card sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr' }, gap: 2, p: 2, pt: 2.5 }}>
+    <Page>
+      <Banner title="Search" text="Find any task in an active project.">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr' }, gap: 2 }}>
         <TextField
           type="search"
           label="Find a task"
@@ -93,7 +93,8 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
             </MenuItem>
           ))}
         </TextField>
-      </Card>
+        </Box>
+      </Banner>
 
       {tasks.isPending ? (
         <Loading rows={4} height={96} />
@@ -141,6 +142,6 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
           onClose={() => setEditing(null)}
         />
       )}
-    </Box>
+    </Page>
   )
 }

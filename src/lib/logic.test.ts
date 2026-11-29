@@ -14,7 +14,7 @@ import {
   todayOffset,
 } from './gantt.ts'
 import { describeEntry } from './history.ts'
-import { entryTarget, newEntries, searchTasks, teamSummary } from './overview.ts'
+import { entryTarget, newEntries, searchTasks, teamSummary, weekAhead } from './overview.ts'
 import {
   attentionText,
   dueLine,
@@ -337,6 +337,14 @@ describe('progress and target date', () => {
     expect(shiftedDeadline('2026-12-01', '2026-12-10', '2026-12-05')).toBe('2026-12-14')
     expect(shiftedDeadline('', '2026-12-10', '2026-12-05')).toBe('2026-12-10')
     expect(shiftedDeadline('2026-12-01', '2026-12-10', '')).toBeNull()
+  })
+})
+
+describe('week ahead', () => {
+  it('counts what is due on each of the next seven days', () => {
+    const week = weekAhead([{ deadline: TODAY }, { deadline: '2026-12-05' }, { deadline: '2026-12-06' }], TODAY)
+    expect(week.map((day) => day.count)).toEqual([1, 0, 0, 0, 0, 0, 1])
+    expect(week[6].date).toBe('2026-12-05')
   })
 })
 

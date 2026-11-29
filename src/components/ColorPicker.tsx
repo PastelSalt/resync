@@ -15,7 +15,18 @@ export function ColorPicker({ memberId }: { memberId: MemberId }) {
   const current = members.data?.find((member) => member.id === memberId)?.color
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: 1 }}>
+    <Box
+      sx={{
+        display: 'grid',
+        // Twelve colors fill whole rows: one row of twelve or two of six.
+        gridTemplateColumns: {
+          xs: 'repeat(auto-fill, minmax(88px, 1fr))',
+          sm: 'repeat(6, minmax(0, 1fr))',
+          lg: 'repeat(12, minmax(0, 1fr))',
+        },
+        gap: 1,
+      }}
+    >
       {PALETTE.map((color) => {
         const owner = members.data?.find((member) => member.color === color.key && member.id !== memberId)
         const selected = current === color.key

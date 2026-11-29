@@ -17,12 +17,19 @@ import type { Announcement } from '../../shared/types.js'
 import { dayHeading, todayString } from '../lib/dates.ts'
 import { useMemberLookup } from '../lib/queries.ts'
 import { useIsPhone } from '../lib/screen.ts'
-import { COLORS } from '../theme/colors.ts'
+import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
 import { AnnouncementDialog } from './AnnouncementDialog.tsx'
 import { MemberAvatar } from './Member.tsx'
 import { useActions } from './useActions.ts'
 
-function AnnouncementRow({ announcement, onEdit }: { announcement: Announcement; onEdit: () => void }) {
+interface RowProps {
+  announcement: Announcement
+  /** A card of its own, topped with its writer's color. */
+  card?: boolean
+  onEdit: () => void
+}
+
+function AnnouncementRow({ announcement, card, onEdit }: RowProps) {
   const author = useMemberLookup()(announcement.authorId)
   const actions = useActions()
   const phone = useIsPhone()
@@ -48,7 +55,21 @@ function AnnouncementRow({ announcement, onEdit }: { announcement: Announcement;
   return (
     <Box
       component="li"
-      sx={{ display: 'flex', gap: 1, pl: 2, pr: 1, py: 1.5, '& + &': { borderTop: `1px solid ${COLORS.line}` } }}
+      sx={{
+        display: 'flex',
+        gap: 1,
+        pl: 2,
+        pr: 1,
+        py: 1.5,
+        ...(card
+          ? {
+              border: BORDER.card,
+              borderTop: `8px solid ${author.color.hex}`,
+              borderRadius: RADIUS.card,
+              bgcolor: COLORS.white,
+            }
+          : { '& + &': { borderTop: `1px solid ${COLORS.line}` } }),
+      }}
     >
       <Box sx={{ flex: 1, minWidth: 0, display: 'grid', justifyItems: 'start', gap: 0.5, py: 0.5 }}>
         <Typography variant="h3" component="h3" sx={{ overflowWrap: 'anywhere' }}>
@@ -101,17 +122,36 @@ function AnnouncementRow({ announcement, onEdit }: { announcement: Announcement;
   )
 }
 
-export function AnnouncementList({ announcements }: { announcements: Announcement[] }) {
+interface ListProps {
+  announcements: Announcement[]
+  /** Side by side as notes, instead of rows in one card. */
+  cards?: boolean
+}
+
+export function AnnouncementList({ announcements, cards }: ListProps) {
   // Held here so the form stays open even if its row leaves the list.
   const [editing, setEditing] = useState<Announcement | null>(null)
 
   return (
     <>
-      <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      <Box
+        component="ul"
+        sx={{
+          m: 0,
+          p: 0,
+          listStyle: 'none',
+          ...(cards && {
+            display: 'grid',
+            gap: { xs: 2, md: 3 },
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))',
+          }),
+        }}
+      >
         {announcements.map((announcement) => (
           <AnnouncementRow
             key={announcement.id}
             announcement={announcement}
+            card={cards}
             onEdit={() => setEditing(announcement)}
           />
         ))}

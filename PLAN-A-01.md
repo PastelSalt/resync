@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–16 are built and run on sample data. Step 17 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–17 are built and run on sample data. Step 18 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -144,13 +144,16 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 | Question dialogs | Title as a question, details as a short list, **Cancel** and one clear action; red for deleting |
 | Tutorial | One card per part, opened one at a time |
 | Who are you? | One card; each name button outlined in its member color |
-| Home | Greeting, one summary line, **Announce** and **Add task**, announcements, then **Your to-do** and one card of task rows |
+| Banner | Card with a soft green wash fading to white; title, one line, buttons on the left; large numbers or chart-bar art on the right |
+| Panel | Card with a heading row (icon, title, count or button) and a thin line below |
+| Page width | Up to 1200 px; two columns from 900 px |
+| Home | Banner; to-do panel with week strip; announcements and project progress beside it |
 | Announcements card | Strong green outline, soft green heading with a megaphone, so it is the first thing seen |
-| Projects | Equal-height cards; counts as colored words |
-| Team | One card with a row per member |
+| Projects | Equal-height cards with a progress bar; counts as colored words |
+| Team | A card per member with a band in their color and large numbers |
 | Project | Header, toolbar and tasks in one card (below) |
 | Task lists, search results | One card of rows, not a card per task |
-| History | Day titles as plain text; entries in cards |
+| History | Filter panel beside a timeline: a line joins the pictures |
 | Dialogs, messages | White or soft fill with an outline; full screen on phones |
 
 ### Project page
@@ -179,7 +182,8 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 | Part | Look |
 |---|---|
 | Header | Soft green with a 2 px line below |
-| Name column | Checkbox, avatar, title, due date with an icon when it needs attention |
+| Name column | Checkbox, avatar, title, progress dropdown, due date with an icon when it needs attention. 520 px from 1200 px wide; 440 px below, with an icon-only dropdown |
+| Progress dropdown | Pill in the progress color with its icon, words and an arrow; 44 px tall to tap; asks before saving, and opens the task after **Blocked** |
 | Rows | The row under the pointer is tinted across names and dates |
 | Grid | Inner lines at each week and between rows; 2 px line after the name column; weekends tinted |
 | Today | Soft green column, 2 px medium green line, filled date pill |
@@ -453,7 +457,16 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Tutorial page, linked from **More** and the account menu.
 - [x] Audit the code and screens; fix what is found and list the rest in [AUDIT.md](AUDIT.md).
 
-### 17. Check and ship
+### 17. Page layouts
+
+- [x] Shared banner, panel and column pieces.
+- [x] Home: banner, to-do with week strip, announcements, project progress.
+- [x] Projects and Team.
+- [x] Announcements, Search and History.
+- [x] More, Tutorial and Trash.
+- [x] Check 360, 800, 1024 and 1440 px.
+
+### 18. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 

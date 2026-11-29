@@ -2,6 +2,7 @@
 import { MEMBERS, type MemberId } from '../../shared/members.js'
 import type { Progress } from '../../shared/progress.js'
 import type { AssignedTask, HistoryEntry } from '../../shared/types.js'
+import { addDays } from './dates.ts'
 import { dueState, sortByDeadline } from './status.ts'
 
 /** Who the project page or search is showing: everyone, this device's person, or one member. */
@@ -20,6 +21,14 @@ export function teamSummary(tasks: AssignedTask[], today: string) {
       overdue: open.filter((task) => dueState(task, today) === 'overdue').length,
       blocked: open.filter((task) => task.status === 'blocked').length,
     }
+  })
+}
+
+/** Seven days starting today, with how many of the tasks are due on each. */
+export function weekAhead(tasks: Pick<AssignedTask, 'deadline'>[], today: string) {
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = addDays(today, index)
+    return { date, count: tasks.filter((task) => task.deadline === date).length }
   })
 }
 

@@ -1,48 +1,44 @@
-// The first page: what the group announced, then what you need to do next.
+// The first page: what the group announced and what you need to do next.
 import AddIcon from '@mui/icons-material/AddRounded'
 import CampaignIcon from '@mui/icons-material/CampaignRounded'
-import DoneAllIcon from '@mui/icons-material/DoneAllRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Card from '@mui/material/Card'
-import Typography from '@mui/material/Typography'
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { AssignedTask } from '../../shared/types.js'
 import { AnnouncementDialog } from '../components/AnnouncementDialog.tsx'
 import { HomeAnnouncements } from '../components/HomeAnnouncements.tsx'
-import { PageTitle, SectionLabel } from '../components/PageTitle.tsx'
+import { Banner, Page } from '../components/page.tsx'
+import { ProjectsPanel } from '../components/ProjectsPanel.tsx'
 import { ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
-import { TaskRows } from '../components/TaskRows.tsx'
+import { TodoPanel } from '../components/TodoPanel.tsx'
 import { useActions } from '../components/useActions.ts'
 import { todayString } from '../lib/dates.ts'
-import { useMemberLookup, useProjects, useTasks } from '../lib/queries.ts'
-import { attentionText } from '../lib/status.ts'
-import { BORDER } from '../theme/colors.ts'
-
-/** How many tasks show before "Show all". */
-const SHORT_LIST = 5
+import { useAnnouncements, useMemberLookup, useProjects, useTasks } from '../lib/queries.ts'
+import { attentionText, dueState } from '../lib/status.ts'
 
 export function HomePage({ memberId }: { memberId: MemberId }) {
   // A new key closes dialogs and collapses the list when the name changes.
-  return <Todo key={memberId} memberId={memberId} />
+  return <Home key={memberId} memberId={memberId} />
 }
 
-function Todo({ memberId }: { memberId: MemberId }) {
+function Home({ memberId }: { memberId: MemberId }) {
   const member = useMemberLookup()(memberId)
   const query = useTasks()
   const projects = useProjects('active')
+  const news = useAnnouncements('active')
   const actions = useActions()
   const navigate = useNavigate()
-  const [showAll, setShowAll] = useState(false)
   const [editing, setEditing] = useState<{ task?: AssignedTask } | null>(null)
   const [announcing, setAnnouncing] = useState(false)
   const today = todayString()
 
   const tasks = (query.data ?? []).filter((task) => task.assigneeId === memberId && task.status !== 'done')
-  const shown = showAll ? tasks : tasks.slice(0, SHORT_LIST)
+  const count = (state: 'overdue' | 'soon') => tasks.filter((task) => dueState(task, today) === state).length
+  const hasNews = news.isError || (news.data?.length ?? 0) > 0
 
   function addTask() {
     // A task belongs to a project, so without one the first step is to make it.
@@ -51,60 +47,67 @@ function Todo({ memberId }: { memberId: MemberId }) {
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2 }}>
-        <Box>
-          <PageTitle>Hi, {member.shortName}</PageTitle>
-          {query.data && <Typography sx={{ color: 'text.secondary' }}>{attentionText(tasks, today)}</Typography>}
-        </Box>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-          <Button variant="outlined" startIcon={<CampaignIcon />} onClick={() => setAnnouncing(true)}>
-            Announce
-          </Button>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={addTask}>
-            Add task
-          </Button>
-        </Box>
-      </Box>
+    <Page>
+      <Banner
+        title={`Hi, ${member.shortName}`}
+        text={
+          <>
+            {dayjs(today).format('dddd, MMMM D')}
+            {query.data && ` · ${attentionText(tasks, today)}`}
+          </>
+        }
+        actions={
+          <>
+            <Button variant="outlined" startIcon={<CampaignIcon />} onClick={() => setAnnouncing(true)}>
+              Announce
+            </Button>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={addTask}>
+              Add task
+            </Button>
+          </>
+        }
+        figures={[
+          { value: tasks.length, label: 'To do' },
+          { value: count('overdue'), label: 'Overdue', tone: 'overdue' },
+          { value: count('soon'), label: 'Due soon', tone: 'soon' },
+        ]}
+      />
 
-      <HomeAnnouncements />
-
-      <SectionLabel>Your to-do</SectionLabel>
-
-      {query.isPending ? (
-        <Loading rows={1} height={200} />
-      ) : query.isError ? (
-        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-      ) : (
-        <Card component="section" aria-label="Your to-do" sx={{ overflow: 'hidden' }}>
-          {tasks.length === 0 ? (
-            <Box sx={{ display: 'grid', justifyItems: 'center', gap: 1, textAlign: 'center', px: 3, py: 5 }}>
-              <DoneAllIcon sx={{ fontSize: 40, color: 'primary.main' }} />
-              <Typography variant="h3" component="p">
-                You’re all caught up
-              </Typography>
-              <Typography sx={{ color: 'text.secondary' }}>
-                Tasks assigned to you show up here, soonest deadline first.
-              </Typography>
-            </Box>
+      {/* On phones: announcements, to-do, projects. On desktop the to-do sits on the left. */}
+      <Box
+        sx={{
+          display: 'grid',
+          alignItems: 'start',
+          gap: { xs: 2, md: 3 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 3fr) minmax(0, 2fr)' },
+          gridTemplateAreas: {
+            xs: hasNews ? '"news" "todo" "projects"' : '"todo" "projects"',
+            md: hasNews ? '"todo news" "todo projects"' : '"todo projects"',
+          },
+          gridTemplateRows: { md: hasNews ? 'auto 1fr' : 'auto' },
+        }}
+      >
+        {hasNews && (
+          <Box sx={{ gridArea: 'news' }}>
+            <HomeAnnouncements />
+          </Box>
+        )}
+        <Box sx={{ gridArea: 'todo' }}>
+          {query.isPending ? (
+            <Loading rows={1} height={320} />
+          ) : query.isError ? (
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
           ) : (
-            <TaskRows
-              tasks={shown}
+            <TodoPanel
+              tasks={tasks}
               today={today}
-              showProject
               onOpen={(task) => setEditing({ task })}
-              onToggleDone={(task) => void actions.setStatus(task, 'done')}
+              onDone={(task) => void actions.setStatus(task, 'done')}
             />
           )}
-          {tasks.length > SHORT_LIST && (
-            <Box sx={{ p: 1.5, borderTop: BORDER.card }}>
-              <Button fullWidth aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
-                {showAll ? 'Show fewer' : `Show all ${tasks.length}`}
-              </Button>
-            </Box>
-          )}
-        </Card>
-      )}
+        </Box>
+        <ProjectsPanel today={today} sx={{ gridArea: 'projects' }} />
+      </Box>
 
       {announcing && <AnnouncementDialog onClose={() => setAnnouncing(false)} />}
 
@@ -120,6 +123,6 @@ function Todo({ memberId }: { memberId: MemberId }) {
           onClose={() => setEditing(null)}
         />
       )}
-    </Box>
+    </Page>
   )
 }

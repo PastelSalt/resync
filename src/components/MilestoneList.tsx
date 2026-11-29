@@ -3,6 +3,7 @@ import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Typography from '@mui/material/Typography'
+import type { Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import type { MilestoneGroup } from '../lib/milestones.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
@@ -19,6 +20,7 @@ interface MilestoneListProps {
   onToggle: (group: MilestoneGroup) => void
   onOpen: (task: Task) => void
   onToggleDone: (task: Task) => void
+  onStatus: (task: Task, status: Progress) => void
 }
 
 export function MilestoneList({ groups, today, archived, actions, onToggle, ...rows }: MilestoneListProps) {

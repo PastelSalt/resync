@@ -6,11 +6,14 @@ import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
+import type { Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import { useMemberLookup } from '../lib/queries.ts'
+import { useIsPhone } from '../lib/screen.ts'
 import { dueLine, dueState } from '../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 import { ProgressTag } from './ProgressTag.tsx'
+import { StatusMenu } from './StatusMenu.tsx'
 
 type Row = Task & { projectName?: string; milestoneName?: string | null }
 
@@ -24,6 +27,8 @@ interface TaskRowsProps<T extends Row> {
   showProject?: boolean
   onOpen: (task: T) => void
   onToggleDone: (task: T) => void
+  /** Given where progress can be picked from a dropdown on each row. */
+  onStatus?: (task: T, status: Progress) => void
 }
 
 /** "2 updates" with an icon, or nothing. */
@@ -58,8 +63,10 @@ export function TaskRows<T extends Row>({
   showProject,
   onOpen,
   onToggleDone,
+  onStatus,
 }: TaskRowsProps<T>) {
   const lookup = useMemberLookup()
+  const phone = useIsPhone()
 
   return (
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
@@ -138,8 +145,17 @@ export function TaskRows<T extends Row>({
                   <UpdateCount count={task.updateCount} />
                 </Box>
               </Box>
-              <ProgressTag status={task.status} />
+              {!onStatus && <ProgressTag status={task.status} />}
             </ButtonBase>
+            {onStatus && (
+              <StatusMenu
+                title={task.title}
+                status={task.status}
+                disabled={archived}
+                compact={phone}
+                onChange={(status) => onStatus(task, status)}
+              />
+            )}
             {task.link && (
               <IconButton
                 component="a"

@@ -1,4 +1,3 @@
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import DeleteForeverIcon from '@mui/icons-material/DeleteForeverRounded'
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import RestoreIcon from '@mui/icons-material/RestoreRounded'
@@ -6,9 +5,9 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Typography from '@mui/material/Typography'
-import { Link } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { TrashType } from '../../shared/types.js'
+import { Banner, Page } from '../components/page.tsx'
 import { SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { useActions } from '../components/useActions.ts'
@@ -72,14 +71,8 @@ export function TrashPage() {
   const isEmpty = groups.every((group) => group.items.length === 0)
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
-      <Card sx={{ display: 'grid', justifyItems: 'start', gap: 1, p: 2 }}>
-        <Button component={Link} to="/more" startIcon={<ArrowBackIcon />}>
-          More
-        </Button>
-        <Typography variant="h1">Trash</Typography>
-        <Typography sx={{ color: 'text.secondary' }}>Nothing here is removed automatically.</Typography>
-      </Card>
+    <Page>
+      <Banner title="Trash" text="Nothing here is removed automatically." back={{ to: '/more', label: 'Back to More' }} />
 
       {trash.isPending ? (
         <Loading height={80} />
@@ -93,6 +86,13 @@ export function TrashPage() {
           .map((group) => (
             <Box component="section" key={group.title} sx={{ display: 'grid', gap: 1.5 }}>
               <SectionLabel>{group.title}</SectionLabel>
+              <Box
+                sx={{
+                  display: 'grid',
+                  gap: { xs: 1.5, md: 2 },
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 420px), 1fr))',
+                }}
+              >
               {group.items.map((item) => (
                 <Card key={item.id} sx={{ p: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
                   <Box sx={{ flex: '1 1 240px', minWidth: 0 }}>
@@ -122,9 +122,10 @@ export function TrashPage() {
                   </Box>
                 </Card>
               ))}
+              </Box>
             </Box>
           ))
       )}
-    </Box>
+    </Page>
   )
 }

@@ -10,8 +10,8 @@ import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { MilestoneMenu, type MilestoneActions } from '../MilestoneMenu.tsx'
 import { milestoneLook } from '../milestoneStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
-import { cellSx, COLUMNS, ellipsis } from './nameColumn.ts'
-import { MILESTONE_ROW_HEIGHT, type GanttLayout } from './sizes.ts'
+import { cellSx, columns, ellipsis } from './nameColumn.ts'
+import { isWide, MILESTONE_ROW_HEIGHT, type GanttLayout } from './sizes.ts'
 
 const BAR_HEIGHT = 12
 const DIAMOND = 14
@@ -93,8 +93,8 @@ export function MilestoneRow(props: MilestoneRowProps) {
         backgroundColor: `${COLORS.primary}0f`,
       }}
     >
-      {layout === 'full' ? (
-        <Box sx={{ ...cellSx(layout, COLORS.soft), display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center' }}>
+      {isWide(layout) ? (
+        <Box sx={{ ...cellSx(layout, COLORS.soft), display: 'grid', gridTemplateColumns: columns(layout), alignItems: 'center' }}>
           <IconButton
             aria-label={toggleLabel}
             aria-expanded={!group.folded}
@@ -103,7 +103,8 @@ export function MilestoneRow(props: MilestoneRowProps) {
           >
             {arrow}
           </IconButton>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
+          {/* The name runs across the title and progress columns. */}
+          <Box sx={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
             <ButtonBase
               onClick={() => onToggle(group)}
               tabIndex={-1}

@@ -11,12 +11,12 @@ import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText, shortDue } from '../../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { MemberAvatar } from '../Member.tsx'
-import { ProgressTag } from '../ProgressTag.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
+import { StatusMenu } from '../StatusMenu.tsx'
 import { UpdateCount } from '../TaskRows.tsx'
-import { cellSx, COLUMNS, ellipsis } from './nameColumn.ts'
-import type { GanttLayout } from './sizes.ts'
+import { cellSx, columns, ellipsis } from './nameColumn.ts'
+import { isWide, type GanttLayout } from './sizes.ts'
 
 export function NameHeader({ layout }: { layout: GanttLayout }) {
   return (
@@ -24,7 +24,7 @@ export function NameHeader({ layout }: { layout: GanttLayout }) {
       sx={{
         ...cellSx(layout, COLORS.soft),
         display: 'grid',
-        gridTemplateColumns: layout === 'full' ? COLUMNS : '1fr',
+        gridTemplateColumns: isWide(layout) ? columns(layout) : '1fr',
         alignContent: 'end',
         pb: 1,
         fontSize: SMALL_TEXT,
@@ -32,11 +32,14 @@ export function NameHeader({ layout }: { layout: GanttLayout }) {
         color: 'text.secondary',
       }}
     >
-      {layout === 'full' ? (
+      {isWide(layout) ? (
         <>
           <span />
           <Box component="span" sx={{ pl: 0.5 }}>
             Task
+          </Box>
+          <Box component="span" sx={{ textAlign: 'center' }}>
+            {layout === 'full' && 'Progress'}
           </Box>
           <Box component="span" sx={{ textAlign: 'right', pr: 1.5 }}>
             Due
@@ -75,7 +78,7 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
   const done = task.status === 'done'
   const titleSx = { ...ellipsis, fontWeight: 500, color: done ? 'text.secondary' : 'text.primary' }
 
-  if (layout !== 'full') {
+  if (!isWide(layout)) {
     const { Icon, color } = PROGRESS_STYLE[task.status]
     return (
       <Box className="gantt-name" sx={cellSx(layout, COLORS.white)}>
@@ -141,7 +144,7 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
       sx={{
         ...cellSx(layout, COLORS.white),
         display: 'grid',
-        gridTemplateColumns: COLUMNS,
+        gridTemplateColumns: columns(layout),
         alignItems: 'center',
         pl: indent ? 2 : 0,
       }}
@@ -174,7 +177,6 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
           </Box>
           {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
           <UpdateCount count={task.updateCount} />
-          <ProgressTag status={task.status} iconOnly />
         </ButtonBase>
         {task.link && (
           <IconButton
@@ -188,6 +190,15 @@ export function NameCell({ task, layout, today, archived, indent, onOpen, onStat
             <LinkIcon sx={{ fontSize: 18 }} />
           </IconButton>
         )}
+      </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <StatusMenu
+          title={task.title}
+          status={task.status}
+          disabled={archived}
+          compact={layout !== 'full'}
+          onChange={(status) => onStatus(task, status)}
+        />
       </Box>
       <Box
         title={dueText(task, today, archived) ?? undefined}

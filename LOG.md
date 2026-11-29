@@ -2,6 +2,22 @@
 
 Newest entry first.
 
+## 2026-11-29 — Progress dropdown
+
+- Project tasks have a progress dropdown in the chart’s task column and the task list; it asks before saving.
+- Picking **Blocked** opens the task so an update can say why.
+- The chart’s task column is wider on large screens; narrower desktops show the dropdown as an icon.
+- Build, lint and 68 tests pass. Tried at 360, 1024 and 1440 px.
+
+## 2026-11-29 — Page layouts
+
+Pages sat in a narrow column at the top with empty space around them.
+
+- Each page opens with a soft green banner (title, buttons, large numbers) and uses side-by-side panels.
+- Home: to-do with the next seven days, beside announcements and project progress.
+- Team cards with member color bands, project progress bars, announcement notes, a history timeline, two-column More and Trash, tutorial topics beside their steps.
+- Build, lint and 68 tests pass. Every page checked at 360, 800 and 1440 px for names, sizes, contrast and sideways scrolling; Home also at 1024 px.
+
 ## 2026-11-29 — Questions before changes, sign out, sidebar, tutorial and audit
 
 - Every add, edit, tick, drag, archive, delete, restore and color change asks first, listing what changes. Deleting selects **Cancel** first.

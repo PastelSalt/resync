@@ -52,16 +52,18 @@ resync/
 │   │   ├── ConfirmProvider.tsx, useConfirm.ts    The question asked before a change
 │   │   ├── useSignOut.ts, CrashPage.tsx
 │   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, nameColumn, sizes
+│   │   ├── page.tsx        Page width, banner, panel, progress bar
+│   │   ├── TodoPanel.tsx, ProjectsPanel.tsx  Home’s panels
 │   │   ├── TaskRows.tsx    Task list used by Home, projects and search
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
 │   │   ├── TaskUpdates.tsx  Short dated notes on a task
-│   │   ├── ProgressTag.tsx, progressStyle.ts, statusStyle.ts
+│   │   ├── StatusMenu.tsx, ProgressTag.tsx, progressStyle.ts, statusStyle.ts
 │   │   ├── MilestoneList.tsx, MilestoneMenu.tsx, MilestoneDialog.tsx, milestoneStyle.ts
 │   │   ├── HomeAnnouncements.tsx, AnnouncementList.tsx, AnnouncementDialog.tsx
 │   │   ├── ProjectHeader.tsx, ProjectCounts.tsx  Project summary and attention counts
 │   │   ├── ProjectDialog.tsx, ProjectMenu.tsx, PersonFilterButton.tsx
 │   │   ├── Member.tsx, MemberButtons.tsx, ColorPicker.tsx
-│   │   ├── HistoryRow.tsx, PageTitle.tsx
+│   │   ├── HistoryRow.tsx, PageTitle.tsx (small headings)
 │   │   ├── AddButton.tsx, ResponsiveDialog.tsx, ConfirmDialog.tsx, States.tsx
 │   │   ├── useFormGuard.ts  Asks before discarding typed changes
 │   │   ├── MessageProvider.tsx, useMessages.ts   Undo / Retry messages

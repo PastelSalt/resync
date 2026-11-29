@@ -65,7 +65,28 @@ export function HistoryRow({ entry, today, isNew }: { entry: HistoryEntry; today
   const layout = { display: 'flex', alignItems: 'center', gap: 1.5, width: '100%', px: 2, py: 1.5 }
 
   return (
-    <Box component="li" sx={{ '& + &': { borderTop: `1px solid ${COLORS.line}` } }}>
+    <Box
+      component="li"
+      sx={{
+        position: 'relative',
+        '& + &': { borderTop: `1px solid ${COLORS.line}` },
+        // A line behind the pictures joins the day's changes into a timeline.
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          left: 31,
+          top: 0,
+          bottom: 0,
+          width: 2,
+          bgcolor: COLORS.cardOutline,
+          pointerEvents: 'none',
+        },
+        '&:first-of-type::after': { top: '50%' },
+        '&:last-of-type::after': { bottom: '50%' },
+        '&:only-of-type::after': { display: 'none' },
+        '& .MuiAvatar-root': { position: 'relative', zIndex: 1, outline: `3px solid ${COLORS.white}` },
+      }}
+    >
       {target ? (
         <ButtonBase
           component={Link}

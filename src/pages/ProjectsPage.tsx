@@ -12,14 +12,14 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ProjectSummary, ProjectView } from '../../shared/types.js'
 import { MemberAvatar } from '../components/Member.tsx'
-import { PageTitle } from '../components/PageTitle.tsx'
+import { Banner, Page, ProgressBar } from '../components/page.tsx'
 import { ProjectCounts } from '../components/ProjectCounts.tsx'
 import { ProjectDialog } from '../components/ProjectDialog.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { formatDay, todayString } from '../lib/dates.ts'
-import { useProjects } from '../lib/queries.ts'
-import { summarize, targetInfo, targetText } from '../lib/status.ts'
+import { useProjects, useTasks } from '../lib/queries.ts'
+import { dueState, summarize, targetInfo, targetText } from '../lib/status.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
 
 function ProjectCard({ project, today }: { project: ProjectSummary; today: string }) {
@@ -56,6 +56,12 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         </Box>
 
         <Box sx={{ flex: 1 }} />
+
+        <ProgressBar
+          done={summary.done}
+          total={summary.total}
+          label={`${summary.done} of ${summary.total} tasks done`}
+        />
 
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {summary.total === 0 ? 'No tasks yet' : `${summary.done} of ${summary.total} done`}
@@ -100,11 +106,14 @@ export function ProjectsPage() {
   const view: ProjectView = params.get('view') === 'archived' ? 'archived' : 'active'
   const [adding, setAdding] = useState(false)
   const projects = useProjects(view)
+  const active = useProjects('active')
+  const tasks = useTasks()
   const navigate = useNavigate()
   const today = todayString()
   // The empty screen carries its own button, so the one at the top is hidden then.
   const firstProject = view === 'active' && projects.data?.length === 0
 
+  const open = (tasks.data ?? []).filter((task) => task.status !== 'done')
   const addProject = (
     <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)}>
       Add project
@@ -112,11 +121,21 @@ export function ProjectsPage() {
   )
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 1100, mx: 'auto' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, minHeight: 48 }}>
-        <PageTitle>Projects</PageTitle>
-        {!firstProject && addProject}
-      </Box>
+    <Page>
+      <Banner
+        title="Projects"
+        text="Each project holds its milestones and tasks."
+        actions={!firstProject && addProject}
+        figures={[
+          { value: active.data?.length ?? 0, label: 'Active' },
+          { value: open.length, label: 'Open tasks' },
+          {
+            value: open.filter((task) => dueState(task, today) === 'overdue').length,
+            label: 'Overdue',
+            tone: 'overdue',
+          },
+        ]}
+      />
 
       <Tabs
         value={view}
@@ -152,15 +171,12 @@ export function ProjectsPage() {
           component="ul"
           sx={{
             display: 'grid',
-            gap: 2,
+            gap: { xs: 2, md: 3 },
             m: 0,
             p: 0,
             listStyle: 'none',
-            gridTemplateColumns: {
-              xs: '1fr',
-              sm: 'repeat(2, minmax(0, 1fr))',
-              md: 'repeat(3, minmax(0, 1fr))',
-            },
+            // Cards stretch to fill the row, however few there are.
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))',
           }}
         >
           {projects.data.map((project) => (
@@ -172,6 +188,6 @@ export function ProjectsPage() {
       {adding && (
         <ProjectDialog onClose={() => setAdding(false)} onSaved={(project) => navigate(`/projects/${project.id}`)} />
       )}
-    </Box>
+    </Page>
   )
 }

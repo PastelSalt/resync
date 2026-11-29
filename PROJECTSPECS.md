@@ -20,6 +20,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - **Ask before every change**: nothing is added, edited or deleted on a single click.
 - A **sidebar** for navigation, with **More** in the account menu.
 - A **tutorial** inside the app.
+- Page layouts that use the screen: a banner and side-by-side panels.
 - A **history** of every change.
 - Each person **picks their own color** for the chart.
 - **Easy to use**, and equally good on **phone and desktop**.

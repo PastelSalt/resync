@@ -1,3 +1,4 @@
+import FilterIcon from '@mui/icons-material/FilterListRounded'
 import HistoryIcon from '@mui/icons-material/HistoryRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -9,7 +10,8 @@ import { useSearchParams } from 'react-router'
 import { isMemberId, MEMBERS, type MemberId } from '../../shared/members.js'
 import type { HistoryEntry } from '../../shared/types.js'
 import { HistoryRow } from '../components/HistoryRow.tsx'
-import { PageTitle, SectionLabel } from '../components/PageTitle.tsx'
+import { Banner, Page, Panel } from '../components/page.tsx'
+import { SectionLabel } from '../components/PageTitle.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { dayHeading, todayString } from '../lib/dates.ts'
 import { useHistory, useMemberLookup, useProjects, useWhatsNew } from '../lib/queries.ts'
@@ -56,10 +58,20 @@ export function HistoryPage({ memberId }: { memberId: MemberId }) {
   }
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
-      <PageTitle>History</PageTitle>
+    <Page>
+      <Banner title="History" text="Everything that changed, by whom and when." />
 
-      <Card sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2, p: 2, pt: 2.5 }}>
+      <Box
+        sx={{
+          display: 'grid',
+          alignItems: 'start',
+          gap: { xs: 2, md: 3 },
+          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '300px minmax(0, 1fr)' },
+        }}
+      >
+        <Box sx={{ position: { md: 'sticky' }, top: { md: 24 } }}>
+          <Panel title="Filter" icon={<FilterIcon />}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr' }, gap: 2, p: 2, pt: 2.5 }}>
         <TextField
           select
           label="Project"
@@ -89,8 +101,11 @@ export function HistoryPage({ memberId }: { memberId: MemberId }) {
             </MenuItem>
           ))}
         </TextField>
-      </Card>
+            </Box>
+          </Panel>
+        </Box>
 
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
       {history.isPending ? (
         <Loading rows={5} height={64} />
       ) : history.isError ? (
@@ -132,6 +147,8 @@ export function HistoryPage({ memberId }: { memberId: MemberId }) {
           )}
         </>
       )}
-    </Box>
+        </Box>
+      </Box>
+    </Page>
   )
 }
