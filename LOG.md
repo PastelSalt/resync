@@ -2,6 +2,19 @@
 
 Newest entry first.
 
+## 2026-11-29 — Made features easier to find
+
+- Built rounds 1–5 of PLAN-A-03.md. The project page now offers **Chart**, **Month** or **Both**, remembered on each device.
+- Also: openable links, a visible drag handle with a hint, a **Key**, a whole-project zoom, **Next up** in the month, a way back from prerequisites, folded-sidebar names, **Appearance** under your name, and the team’s deadlines on Home.
+- Checked on sample data at 1536×740, 1024×700, 375 and 320 px, light and dark green.
+- Not committed or published.
+
+## 2026-11-29 — Visual and usability check
+
+- Looked at the live site (view only) from phone to desktop widths.
+- Main finding: features are hard to discover, most on the project page, where the month hides under the chart.
+- Findings U1–U22 and six rounds of changes are in PLAN-A-03.md. Nothing is changed yet.
+
 ## 2026-11-29 — Team suggestions published
 
 - Before the change: a copy of the live data in `backups/` (not committed) and the Neon snapshot `before-002-people-and-prerequisites`.

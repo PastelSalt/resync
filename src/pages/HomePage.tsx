@@ -14,6 +14,7 @@ import { HomeAnnouncements } from '../components/HomeAnnouncements.tsx'
 import { Banner, Page, type Figure } from '../components/page.tsx'
 import { ProjectsPanel } from '../components/ProjectsPanel.tsx'
 import { ErrorState, Loading } from '../components/States.tsx'
+import { TeamNext } from '../components/TeamNext.tsx'
 import { TodoPanel } from '../components/TodoPanel.tsx'
 import { useActions } from '../components/useActions.ts'
 import { useConfirm } from '../components/useConfirm.ts'
@@ -22,7 +23,11 @@ import { todayString } from '../lib/dates.ts'
 import { useAnnouncements, useMemberLookup, useProjects, useTasks } from '../lib/queries.ts'
 import { needsProjectQuestion } from '../lib/questions.ts'
 import { useIsPhone } from '../lib/screen.ts'
+import { trailProps, type Visit } from '../lib/taskTrail.ts'
 import { attentionText, dueState, waitingOn } from '../lib/status.ts'
+
+/** With fewer tasks than this, Home also shows the team's. */
+const FEW = 3
 
 export function HomePage({ memberId }: { memberId: MemberId }) {
   // A new key closes dialogs and collapses the list when the name changes.
@@ -38,7 +43,7 @@ function Home({ memberId }: { memberId: MemberId }) {
   const ask = useConfirm()
   const phone = useIsPhone()
   const navigate = useNavigate()
-  const [editing, setEditing] = useState<{ task?: AssignedTask } | null>(null)
+  const [editing, setEditing] = useState<Visit<AssignedTask> | null>(null)
   const [announcing, setAnnouncing] = useState(false)
   const [addingProject, setAddingProject] = useState(false)
   const today = todayString()
@@ -127,7 +132,7 @@ function Home({ memberId }: { memberId: MemberId }) {
             <HomeAnnouncements onAnnounce={announce} />
           </Box>
         )}
-        <Box sx={{ gridArea: 'todo' }}>
+        <Box sx={{ gridArea: 'todo', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: { xs: 2, md: 3 } }}>
           {starting ? (
             <WelcomePanel onAddProject={() => setAddingProject(true)} />
           ) : query.isPending ? (
@@ -141,6 +146,19 @@ function Home({ memberId }: { memberId: MemberId }) {
               today={today}
               onOpen={(task) => setEditing({ task })}
               onDone={(task) => void actions.setStatus(task, 'done')}
+              onStatus={async (task, status) => {
+                const saved = await actions.setStatus(task, status)
+                // A blocked task asks why: its form opens at the updates.
+                if (saved && status === 'blocked') setEditing({ task: { ...task, status } })
+              }}
+            />
+          )}
+          {/* With little to do yourself, what the others have coming up. */}
+          {!starting && query.data && tasks.length < FEW && (
+            <TeamNext
+              tasks={query.data.filter((task) => task.status !== 'done' && !task.assigneeIds.includes(memberId))}
+              today={today}
+              onOpen={(task) => setEditing({ task })}
             />
           )}
         </Box>
@@ -159,10 +177,7 @@ function Home({ memberId }: { memberId: MemberId }) {
         <TaskDialog
           // Opening another task from this one starts its form afresh.
           key={editing.task?.id ?? 'new'}
-          onOpenTask={(id) => {
-            const task = query.data?.find((item) => item.id === id)
-            if (task) setEditing({ task })
-          }}
+          {...trailProps(editing, query.data ?? [], setEditing)}
           projectId={editing.task?.projectId}
           projectName={editing.task?.projectName}
           projects={projects.data}

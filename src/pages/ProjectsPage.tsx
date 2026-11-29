@@ -1,6 +1,7 @@
 import AddIcon from '@mui/icons-material/AddRounded'
 import ArchiveIcon from '@mui/icons-material/ArchiveRounded'
 import FolderIcon from '@mui/icons-material/CreateNewFolderRounded'
+import ChevronIcon from '@mui/icons-material/ChevronRightRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
@@ -87,10 +88,11 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
           </Box>
         )}
 
-        <Box sx={{ display: 'flex', gap: 0.75, minHeight: 28 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, minHeight: 28 }}>
           {summary.members.map((id) => (
             <MemberAvatar key={id} id={id} size={28} />
           ))}
+          <ChevronIcon aria-hidden sx={{ ml: 'auto', color: 'primary.main' }} />
         </Box>
       </CardActionArea>
 

@@ -25,11 +25,12 @@ import { sectionOf, type Section } from './nav.ts'
 /** How many projects are listed for quick access. */
 const LISTED = 8
 
-const PAGES: { to: string; section: Section; label: string; icon: ReactNode }[] = [
+/** `short` is shown under the picture when the sidebar is folded. */
+const PAGES: { to: string; section: Section; label: string; short?: string; icon: ReactNode }[] = [
   { to: '/', section: 'home', label: 'Home', icon: <HomeIcon /> },
   { to: '/projects', section: 'projects', label: 'Projects', icon: <FolderIcon /> },
   { to: '/team', section: 'team', label: 'Team', icon: <PeopleIcon /> },
-  { to: '/announcements', section: 'announcements', label: 'Announcements', icon: <CampaignIcon /> },
+  { to: '/announcements', section: 'announcements', label: 'Announcements', short: 'News', icon: <CampaignIcon /> },
   { to: '/search', section: 'search', label: 'Search', icon: <SearchIcon /> },
   { to: '/history', section: 'history', label: 'History', icon: <HistoryIcon /> },
 ]
@@ -105,14 +106,17 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
             const current = section === page.section
             const count = page.section === 'history' ? newCount : 0
             return (
-              <Tooltip key={page.to} title={folded ? page.label : ''} placement="right">
+              <Tooltip key={page.to} title={folded && page.short ? page.label : ''} placement="right">
                 <ButtonBase
                   component={Link}
                   to={page.to}
                   onClick={onChoose}
                   aria-current={current ? 'page' : undefined}
                   aria-label={count > 0 ? `${page.label}, ${count} new` : folded ? page.label : undefined}
-                  sx={{ ...entry(current), ...(folded && { justifyContent: 'center', px: 0 }) }}
+                  sx={{
+                    ...entry(current),
+                    ...(folded && { flexDirection: 'column', justifyContent: 'center', gap: 0, px: 0, py: 0.5 }),
+                  }}
                 >
                   {/* No number at all when there is nothing new, or it would be read aloud as "0". */}
                   <Badge badgeContent={folded && count > 0 ? count : null} max={9} color="primary">
@@ -120,7 +124,11 @@ export function Sidebar({ memberId, folded, onToggle, onChoose, newCount }: Side
                       {page.icon}
                     </Box>
                   </Badge>
-                  {!folded && (
+                  {folded ? (
+                    <Box component="span" aria-hidden sx={{ fontSize: SMALL_TEXT, lineHeight: 1.3 }}>
+                      {page.short ?? page.label}
+                    </Box>
+                  ) : (
                     <Box component="span" sx={{ flex: 1 }}>
                       {page.label}
                     </Box>

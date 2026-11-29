@@ -23,7 +23,7 @@ import { Sidebar } from './Sidebar.tsx'
 import { Loading } from './States.tsx'
 
 const SIDEBAR_WIDTH = 264
-const FOLDED_WIDTH = 76
+const FOLDED_WIDTH = 88
 
 export function Layout({ memberId }: { memberId: MemberId }) {
   const desktop = useIsDesktop()
@@ -187,6 +187,7 @@ export function Layout({ memberId }: { memberId: MemberId }) {
             py: { xs: 2, sm: 3 },
             px: { xs: 2, sm: 3 },
             pb: 'calc(24px + env(safe-area-inset-bottom))',
+            '@media (min-width: 600px) and (max-height: 800px)': { pt: 1.5 },
             '&:focus': { outline: 'none' },
           }}
         >

@@ -7,7 +7,10 @@ const TODAY = '2026-11-29'
 
 describe('chart columns', () => {
   it('keeps the phone and tablet columns fixed', () => {
-    expect(chartColumns('phone', 320)).toEqual({ layout: 'phone', nameWidth: 120 })
+    // Phones give names a little under half, within limits.
+    expect(chartColumns('phone', 284)).toEqual({ layout: 'phone', nameWidth: 128 })
+    expect(chartColumns('phone', 340)).toEqual({ layout: 'phone', nameWidth: 143 })
+    expect(chartColumns('phone', 560)).toEqual({ layout: 'phone', nameWidth: 156 })
     expect(chartColumns('tablet', 700)).toEqual({ layout: 'tablet', nameWidth: 200 })
   })
 

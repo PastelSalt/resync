@@ -13,6 +13,7 @@ import { api } from '../lib/api/index.ts'
 import { useChange, useMemberLookup, useUpdates } from '../lib/queries.ts'
 import { updateQuestion } from '../lib/questions.ts'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
+import { LinkedText } from './LinkedText.tsx'
 import { MemberAvatar } from './Member.tsx'
 import { useConfirm } from './useConfirm.ts'
 import { useMessages } from './useMessages.ts'
@@ -96,7 +97,9 @@ export function TaskUpdates({ taskId, readOnly, draft, onDraftChange, autoFocus 
                   <strong>{lookup(update.authorId).shortName}</strong> ·{' '}
                   {dayjs(update.createdAt).format('MMM D, h:mm A')}
                 </Typography>
-                <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{update.body}</Typography>
+                <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                  <LinkedText text={update.body} />
+                </Typography>
               </Box>
             </Box>
           ))}

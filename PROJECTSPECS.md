@@ -15,7 +15,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Tasks can be grouped under **milestones**: long-term goals with a due date.
 - Each task has a **deadline** and **one or more responsible people**.
 - A task can list **prerequisites**: tasks of the same project to finish first. They are shown, and block nothing.
-- The schedule shows as a **Gantt chart** and a **monthly calendar**. No kanban or dashboard charts.
+- The schedule shows as a **Gantt chart** and a **monthly calendar**. On computers each person chooses **Chart**, **Month** or **Both** (month below). No kanban or dashboard charts.
 - **No login.** The site is private and the link is shared only with the group.
 - Pick your name first; **sign out** to change it. No password.
 - **Ask before every change**: nothing is added, edited or deleted on a single click.
@@ -36,6 +36,9 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 
 - Task start date (beside the deadline), notes and one link.
 - Drag a task onto another milestone (desktop, with a mouse).
+- A chart zoom for the whole project, arrows to move along, and a **Key** to the symbols.
+- Web addresses in announcements, notes and updates can be opened.
+- Home shows the team’s coming deadlines when you have few of your own.
 - **Themes** on each device: light, dark, dark green, or any color.
 - Person filter on each project.
 - Drag chart bars to change dates (desktop, with a mouse).

@@ -11,7 +11,8 @@ import { MilestoneMenu, type MilestoneActions } from '../MilestoneMenu.tsx'
 import { milestoneLook } from '../milestoneStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { cellSx, columns, ellipsis } from './nameColumn.ts'
-import { isWide, MILESTONE_ROW_HEIGHT, type GanttLayout } from './sizes.ts'
+import { clampLines } from '../clamp.ts'
+import { isWide, type GanttLayout } from './sizes.ts'
 
 const BAR_HEIGHT = 12
 const DIAMOND = 14
@@ -28,6 +29,7 @@ interface MilestoneRowProps {
   onToggle: (group: MilestoneGroup) => void
   /** A dragged task would be dropped here. */
   targeted?: boolean
+  height: number
 }
 
 function Timeline({
@@ -36,6 +38,7 @@ function Timeline({
   archived,
   range,
   dayWidth,
+  height,
 }: Omit<MilestoneRowProps, 'layout' | 'nameWidth' | 'onToggle' | 'targeted'>) {
   const { milestone, state, done, total } = group
   if (!milestone) return null
@@ -56,7 +59,7 @@ function Timeline({
             position: 'absolute',
             left,
             width: end - left,
-            top: (MILESTONE_ROW_HEIGHT - 1 - BAR_HEIGHT) / 2,
+            top: (height - 1 - BAR_HEIGHT) / 2,
             height: BAR_HEIGHT,
             border: `2px solid ${edge}`,
             borderRadius: RADIUS.pill,
@@ -72,7 +75,7 @@ function Timeline({
         sx={{
           position: 'absolute',
           left: end - DIAMOND / 2,
-          top: (MILESTONE_ROW_HEIGHT - 1 - DIAMOND) / 2,
+          top: (height - 1 - DIAMOND) / 2,
           width: DIAMOND,
           height: DIAMOND,
           transform: 'rotate(45deg)',
@@ -86,11 +89,13 @@ function Timeline({
 }
 
 export function MilestoneRow(props: MilestoneRowProps) {
-  const { group, layout, nameWidth, today, archived, actions, onToggle, targeted } = props
+  const { group, layout, nameWidth, today, archived, actions, onToggle, targeted, height } = props
   const nameBackground = targeted ? COLORS.selected : COLORS.soft
   const { name, Icon, color, shortDate } = milestoneLook(group, today, archived)
   const flagged = group.state === 'overdue' || group.state === 'soon'
-  const tally = group.milestone ? `${group.done}/${group.total}` : ''
+  // In words where there is room.
+  const share = group.total === 0 ? 'No tasks' : `${group.done}${isWide(layout) ? ' of ' : '/'}${group.total}`
+  const tally = group.milestone ? share : ''
   const arrow = <ExpandIcon aria-hidden sx={{ transform: group.folded ? 'rotate(-90deg)' : 'none' }} />
   const toggleLabel = `${group.folded ? 'Open' : 'Fold'} ${name}`
 
@@ -99,7 +104,7 @@ export function MilestoneRow(props: MilestoneRowProps) {
       data-group={group.key}
       sx={{
         display: 'flex',
-        height: MILESTONE_ROW_HEIGHT,
+        height,
         borderBottom: `1px solid ${COLORS.line}`,
         backgroundColor: faded(COLORS.primary, targeted ? 25 : 6),
       }}
@@ -130,6 +135,7 @@ export function MilestoneRow(props: MilestoneRowProps) {
               sx={{
                 flex: 1,
                 height: 40,
+                '@media (pointer: coarse)': { height: 44 },
                 minWidth: 0,
                 justifyContent: 'flex-start',
                 gap: 0.75,
@@ -180,7 +186,14 @@ export function MilestoneRow(props: MilestoneRowProps) {
           >
             {arrow}
             <Box component="span" sx={{ minWidth: 0, display: 'grid', fontSize: SMALL_TEXT, lineHeight: 1.3 }}>
-              <Box component="span" sx={{ ...ellipsis, fontWeight: 600 }}>
+              <Box
+                component="span"
+                sx={{
+                  ...ellipsis,
+                  fontWeight: 600,
+                  ...(layout === 'phone' && { ...clampLines(2), whiteSpace: 'normal', overflowWrap: 'anywhere' }),
+                }}
+              >
                 {name}
               </Box>
               {group.milestone && (

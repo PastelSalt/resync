@@ -19,6 +19,16 @@ export const oneLine = {
   minWidth: 0,
 } as const
 
+/** A button that reads like a link, for opening and closing long text. */
+export const quietButton = {
+  px: 0,
+  border: 0,
+  backgroundColor: 'transparent',
+  textDecoration: 'underline',
+  textUnderlineOffset: 3,
+  '&:hover': { border: 0, backgroundColor: 'transparent', textDecorationThickness: 2 },
+} as const
+
 /** Attach the ref to shortened text; `clipped` is true while some of it is hidden. */
 export function useClipped(text: string) {
   const [node, setNode] = useState<HTMLElement | null>(null)

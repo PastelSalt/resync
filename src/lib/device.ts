@@ -14,6 +14,8 @@ export const DEVICE_KEYS = {
   sidebar: 'resync.sidebar',
   theme: 'resync.theme',
   themeStart: 'resync.themeStart',
+  view: 'resync.view',
+  chartHint: 'resync.hint.chart',
 } as const
 
 type Key = (typeof DEVICE_KEYS)[keyof typeof DEVICE_KEYS] | `resync.seen.${MemberId}`
@@ -75,7 +77,8 @@ export function usePersonFilter() {
 }
 
 export function useZoom() {
-  const value: Zoom = useSetting(DEVICE_KEYS.zoom) === 'week' ? 'week' : 'day'
+  const stored = useSetting(DEVICE_KEYS.zoom)
+  const value: Zoom = stored === 'week' || stored === 'project' ? stored : 'day'
   return [value, (next: Zoom) => writeSetting(DEVICE_KEYS.zoom, next)] as const
 }
 
@@ -86,6 +89,25 @@ function readFolds(stored: string | null): Folds {
   } catch {
     return {}
   }
+}
+
+/** What a project shows on a computer: the chart, the month, or the month under the chart. */
+export const PROJECT_VIEWS = ['chart', 'month', 'both'] as const
+export type ProjectViewChoice = (typeof PROJECT_VIEWS)[number]
+
+export const isProjectView = (value: string | null): value is ProjectViewChoice =>
+  PROJECT_VIEWS.includes(value as ProjectViewChoice)
+
+export function useProjectViewChoice() {
+  const stored = useSetting(DEVICE_KEYS.view)
+  const value: ProjectViewChoice = isProjectView(stored) ? stored : 'chart'
+  return [value, (next: ProjectViewChoice) => writeSetting(DEVICE_KEYS.view, next)] as const
+}
+
+/** The line that explains dragging, until it is dismissed. */
+export function useChartHint() {
+  const dismissed = useSetting(DEVICE_KEYS.chartHint) === 'seen'
+  return [!dismissed, () => writeSetting(DEVICE_KEYS.chartHint, 'seen')] as const
 }
 
 /** The theme chosen on this device. */

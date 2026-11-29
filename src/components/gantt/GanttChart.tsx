@@ -33,11 +33,15 @@ import { GanttBar } from './GanttBar.tsx'
 import { MilestoneRow } from './MilestoneRow.tsx'
 import { NameCell, NameHeader } from './NameCell.tsx'
 import { ellipsis } from './nameColumn.ts'
-import { chartColumns, HEADER_HEIGHT, ROW_HEIGHT, type Device } from './sizes.ts'
+import { chartColumns, HEADER_HEIGHT, rowHeight, type Device } from './sizes.ts'
+import { useChartHeight } from './useChartHeight.ts'
+import { usePan } from './usePan.ts'
 import { useRowDrag } from './useRowDrag.ts'
 
 export interface GanttHandle {
   scrollToToday: () => void
+  /** Moves most of a screen of dates back (-1) or on (1). */
+  pan: (direction: -1 | 1) => void
 }
 
 interface GanttChartProps {
@@ -52,6 +56,11 @@ interface GanttChartProps {
   archived: boolean
   zoom: Zoom
   device: Device
+  /**
+   * On computers: 'window' fills the screen below the chart's top and scrolls
+   * inside; 'content' shows every row and lets the page scroll.
+   */
+  fit?: 'window' | 'content'
   /** For tasks that need others first, the titles still unfinished. */
   waiting: Map<string, string[]>
   /** When the whole project is due, drawn as a flagged line. */
@@ -85,6 +94,7 @@ export function GanttChart({
   archived,
   zoom,
   device,
+  fit,
   targetDate,
   waiting,
   onOpen,
@@ -108,10 +118,13 @@ export function GanttChart({
   )
   const range = ganttRange([...shown, ...spans], today, zoom, targetDate)
   const dates = rangeDates(range)
-  const dayWidth = DAY_WIDTH[zoom]
   // The room the chart has, measured. The window is only a first guess.
   const [room, setRoom] = useState(() => window.innerWidth - 300)
   const { layout, nameWidth } = chartColumns(device, room)
+  const dayWidth = zoom === 'project' ? Math.max(2, (room - nameWidth) / range.days) : DAY_WIDTH[zoom]
+  const height = rowHeight(device)
+  /** Weeks between date labels, so that they never run into each other. */
+  const labelEvery = Math.ceil(56 / (dayWidth * 7))
   const timelineWidth = range.days * dayWidth
   const todayAt = todayOffset(range.start, today, dayWidth)
   const opening = openingDate([...shown, ...spans.filter((span) => !span.finished)], today)
@@ -164,6 +177,8 @@ export function GanttChart({
     const timer = setTimeout(() => setMoved(null), MOVED_MS)
     return () => clearTimeout(timer)
   }, [moved])
+  const maxHeight = useChartHeight(scroller, fit)
+  const startPan = usePan(nameWidth)
   const drop = (task: Task, next: TaskDates) =>
     onDates(task, next).then((saved) => {
       if (saved) setMoved({ id: task.id })
@@ -193,7 +208,7 @@ export function GanttChart({
       data-group={group}
       sx={{
         display: 'flex',
-        height: ROW_HEIGHT,
+        height,
         borderBottom: `1px solid ${COLORS.line}`,
         '&:last-of-type': { borderBottom: 0 },
         // The tint follows the pointer from the name across to the dates.
@@ -234,7 +249,9 @@ export function GanttChart({
           dayWidth={dayWidth}
           nameWidth={nameWidth}
           scroller={scroller}
-          draggable={device === 'desktop'}
+          // Too narrow a day cannot be placed by hand.
+          draggable={device === 'desktop' && dayWidth >= 8}
+          rowHeight={height}
           onOpen={onOpen}
           onDrop={drop}
         />
@@ -247,6 +264,10 @@ export function GanttChart({
       const element = scroller.current
       element?.scrollTo({ left: todayScroll(element, todayAt, nameWidth), behavior: 'smooth' })
     },
+    pan: (direction) => {
+      const element = scroller.current
+      element?.scrollBy({ left: direction * (element.clientWidth - nameWidth) * 0.8, behavior: 'smooth' })
+    },
   }))
 
   return (
@@ -255,14 +276,16 @@ export function GanttChart({
       role="region"
       aria-label="Gantt chart"
       tabIndex={0}
+      onPointerDown={startPan}
       sx={{
         overflow: 'auto',
         isolation: 'isolate',
-        maxHeight: {
+        maxHeight: maxHeight ?? {
           xs: 'max(320px, calc(100dvh - 290px))',
           sm: 'max(320px, calc(100dvh - 360px))',
-          md: 'max(320px, calc(100dvh - 308px))',
         },
+        // The dates can be taken hold of and moved with a mouse.
+        '@media (hover: hover)': { cursor: 'grab', '& .gantt-name, & .gantt-head': { cursor: 'default' } },
         bgcolor: 'background.paper',
         overscrollBehaviorX: 'contain',
         // The chart keeps its own place when its range changes.
@@ -275,6 +298,7 @@ export function GanttChart({
     >
       <Box sx={{ width: nameWidth + timelineWidth }}>
         <Box
+          className="gantt-head"
           sx={{
             position: 'sticky',
             top: 0,
@@ -341,11 +365,19 @@ export function GanttChart({
                     </Box>
                   ))
                 : dates
-                    .filter((_date, index) => index % 7 === 0)
+                    .filter((_date, index) => index % (7 * labelEvery) === 0)
                     .map((date) => (
                       <Box
                         key={date}
-                        sx={{ width: weekWidth, flexShrink: 0, pl: 1, fontSize: SMALL_TEXT, color: 'text.secondary' }}
+                        sx={{
+                          width: weekWidth * labelEvery,
+                          flexShrink: 0,
+                          overflow: 'hidden',
+                          whiteSpace: 'nowrap',
+                          pl: 0.5,
+                          fontSize: SMALL_TEXT,
+                          color: 'text.secondary',
+                        }}
                       >
                         {dayjs(date).format('MMM D')}
                       </Box>
@@ -417,6 +449,7 @@ export function GanttChart({
                     actions={milestoneActions}
                     onToggle={onToggle}
                     targeted={dragged?.target === group.key}
+                    height={height}
                   />
                   {!group.folded && group.tasks.map((task) => taskRow(task, true, group.key))}
                 </Fragment>

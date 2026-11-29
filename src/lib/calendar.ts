@@ -1,6 +1,7 @@
 // The month view's dates and what falls on them, kept apart from drawing.
 import type { Milestone, Task } from '../../shared/types.js'
 import { addDays, weekday } from './dates.ts'
+import { openingDate } from './gantt.ts'
 import { sortMilestones } from './milestones.ts'
 import { sortTasks } from './status.ts'
 
@@ -30,6 +31,44 @@ export type CalendarItem =
   | { kind: 'target' }
   | { kind: 'milestone'; milestone: Milestone }
   | { kind: 'task'; task: Task }
+
+export type Deadline = { date: string } & Extract<CalendarItem, { kind: 'milestone' | 'task' }>
+
+/**
+ * Everything unfinished with the date it is due, the earliest first, so that
+ * overdue work leads. A milestone is finished when all of its tasks are.
+ */
+export function deadlines(tasks: Task[], milestones: Milestone[]): Deadline[] {
+  const open: Deadline[] = []
+  for (const milestone of sortMilestones(milestones)) {
+    const own = tasks.filter((task) => task.milestoneId === milestone.id)
+    if (own.length === 0 || own.some((task) => task.status !== 'done')) {
+      open.push({ date: milestone.dueDate, kind: 'milestone', milestone })
+    }
+  }
+  for (const task of sortTasks(tasks)) {
+    if (task.status !== 'done') open.push({ date: task.deadline, kind: 'task', task })
+  }
+  // Sorting keeps milestones before tasks of the same day.
+  return open.sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/**
+ * The month to open, and the day to choose in it: where the next deadline is. Late
+ * in a month, the following month is opened when its first week still shows that day.
+ */
+export function openingView(tasks: Task[], milestones: Milestone[], today: string) {
+  const open = deadlines(tasks, milestones)
+  const next = open.find((item) => item.date >= today)?.date
+  if (!next) {
+    const date = open.at(-1)?.date ?? openingDate(tasks, today)
+    return { month: date.slice(0, 7), date }
+  }
+  const soon = addDays(today, 7)
+  const later = (next > soon ? next : soon).slice(0, 7)
+  const month = monthWeeks(later)[0][0] <= next ? later : next.slice(0, 7)
+  return { month, date: next }
+}
 
 /**
  * What is due on each date: the project's target, then milestones, then tasks,

@@ -6,6 +6,7 @@ import Button from '@mui/material/Button'
 import Typography from '@mui/material/Typography'
 import dayjs from 'dayjs'
 import { useState } from 'react'
+import type { Progress } from '../../shared/progress.js'
 import type { AssignedTask } from '../../shared/types.js'
 import { weekAhead } from '../lib/overview.ts'
 import { useIsPhone } from '../lib/screen.ts'
@@ -100,9 +101,10 @@ interface TodoPanelProps {
   today: string
   onOpen: (task: AssignedTask) => void
   onDone: (task: AssignedTask) => void
+  onStatus: (task: AssignedTask, status: Progress) => void
 }
 
-export function TodoPanel({ tasks, waiting, today, onOpen, onDone }: TodoPanelProps) {
+export function TodoPanel({ tasks, waiting, today, onOpen, onDone, onStatus }: TodoPanelProps) {
   const [showAll, setShowAll] = useState(false)
   const shown = showAll ? tasks : tasks.slice(0, SHORT_LIST)
   // Phones list the tasks first, so they show without scrolling.
@@ -138,6 +140,7 @@ export function TodoPanel({ tasks, waiting, today, onOpen, onDone }: TodoPanelPr
           showProject
           onOpen={onOpen}
           onToggleDone={onDone}
+          onStatus={onStatus}
         />
       )}
       {tasks.length > SHORT_LIST && (

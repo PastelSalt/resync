@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography'
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PALETTE } from '../../shared/palette.js'
-import { useIsPhone } from '../lib/screen.ts'
+import { useIsPhone, useIsShort } from '../lib/screen.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 
 /** The page's column. */
@@ -23,6 +23,7 @@ export function Page({ children, width = 1200 }: { children: ReactNode; width?: 
         maxWidth: width,
         mx: 'auto',
         pt: { md: 1 },
+        '@media (max-height: 800px)': { pt: 0, gap: 2 },
       }}
     >
       {children}
@@ -77,6 +78,7 @@ const unknown = <span title="Not loaded">–</span>
 
 /** Large numbers separated by thin lines; on phones, one line of text. */
 function Figures({ figures, phone }: { figures: Figure[]; phone: boolean }) {
+  // Phones and short screens put each number beside its words.
   return (
     <Box
       component="ul"
@@ -166,6 +168,8 @@ interface BannerProps {
 export function Banner({ title, text, back, actions, phoneAction, figures, children }: BannerProps) {
   const phone = useIsPhone()
   const short = phone && phoneAction !== undefined
+  /** A low screen: one band, with the buttons beside the title. */
+  const low = useIsShort()
 
   return (
     <Card
@@ -176,6 +180,7 @@ export function Banner({ title, text, back, actions, phoneAction, figures, child
         gap: { xs: 1.5, sm: 2 },
         p: { xs: 2, sm: 3 },
         ...(short && { gap: 0.5, py: 1.5 }),
+        ...(low && { gap: 1, p: 2, py: 1 }),
         background: `linear-gradient(115deg, ${COLORS.selected} 0%, ${COLORS.soft} 45%, ${COLORS.surface} 100%)`,
       }}
     >
@@ -183,7 +188,7 @@ export function Banner({ title, text, back, actions, phoneAction, figures, child
         <Box
           sx={{
             display: 'flex',
-            alignItems: short ? 'center' : 'flex-start',
+            alignItems: short || low ? 'center' : 'flex-start',
             gap: 1,
             flex: short ? '1 1 100%' : '1 1 260px',
             minWidth: 0,
@@ -194,16 +199,36 @@ export function Banner({ title, text, back, actions, phoneAction, figures, child
               <ArrowBackIcon />
             </IconButton>
           )}
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="h1" sx={{ fontSize: { md: '2.125rem' }, overflowWrap: 'anywhere' }}>
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              ...(low && { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2 }),
+            }}
+          >
+            <Typography
+              variant="h1"
+              sx={{ fontSize: { md: low ? '1.5rem' : '2.125rem' }, overflowWrap: 'anywhere' }}
+            >
               {title}
             </Typography>
-            {!short && text && <Typography sx={{ color: 'text.secondary', mt: 0.5 }}>{text}</Typography>}
-            {!short && actions && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 2 }}>{actions}</Box>}
+            {!short && text && (
+              <Typography
+                variant={low ? 'body2' : 'body1'}
+                sx={{ color: 'text.secondary', mt: low ? 0 : 0.5 }}
+              >
+                {text}
+              </Typography>
+            )}
+            {!short && actions && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: low ? 0 : 2, ml: low ? 'auto' : 0 }}>
+                {actions}
+              </Box>
+            )}
           </Box>
           {short && phoneAction}
         </Box>
-        {figures ? <Figures figures={figures} phone={phone} /> : <BarArt />}
+        {figures ? <Figures figures={figures} phone={phone || low} /> : !low && <BarArt />}
       </Box>
       {children}
     </Card>

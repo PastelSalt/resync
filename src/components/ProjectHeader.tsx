@@ -2,6 +2,7 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import FlagIcon from '@mui/icons-material/FlagRounded'
 import InfoIcon from '@mui/icons-material/InfoOutlined'
+import WarningIcon from '@mui/icons-material/WarningRounded'
 import Alert from '@mui/material/Alert'
 import Badge from '@mui/material/Badge'
 import Box from '@mui/material/Box'
@@ -16,7 +17,7 @@ import { formatDay } from '../lib/dates.ts'
 import { nextMilestone } from '../lib/milestones.ts'
 import { dueLine, dueState, summarize, targetInfo, targetText } from '../lib/status.ts'
 import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
-import { clampLines, useClipped } from './clamp.ts'
+import { clampLines, quietButton, useClipped } from './clamp.ts'
 import { ProjectCounts } from './ProjectCounts.tsx'
 
 interface ProjectHeaderProps {
@@ -26,25 +27,38 @@ interface ProjectHeaderProps {
   actions: ReactNode
   /** A short header: the description and dates wait behind a Details button. */
   phone: boolean
-  /** Date problems, shown inside Details on phones. */
+  /** Date problems; phones show them inside Details. */
   warnings: string[]
 }
 
-/** The description, cut to two lines until asked for. */
+/** The description beside the title: one line until asked for the rest. */
 function Description({ text }: { text: string }) {
   const [open, setOpen] = useState(false)
   const [ref, clipped] = useClipped(text)
   return (
-    <Box sx={{ display: 'grid', justifyItems: 'start', gap: 0.5 }}>
+    <Box
+      sx={{
+        display: 'flex',
+        flexWrap: open ? 'wrap' : 'nowrap',
+        alignItems: 'baseline',
+        columnGap: 1,
+        minWidth: 0,
+        flex: open ? '1 1 100%' : '1 1 120px',
+      }}
+    >
       <Typography
         ref={ref}
         variant="body2"
-        sx={{ color: 'text.secondary', overflowWrap: 'anywhere', ...(!open && clampLines(2)) }}
+        sx={{ color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere', ...(!open && clampLines(1)) }}
       >
         {text}
       </Typography>
       {(clipped || open) && (
-        <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Button
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          sx={{ ...quietButton, minHeight: 24, py: 0, flexShrink: 0 }}
+        >
           {open ? 'Show less' : 'Read more'}
         </Button>
       )}
@@ -112,12 +126,13 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
         display: 'grid',
         gridTemplateColumns: 'auto minmax(0, 1fr) auto',
         // On phones the details use the full width under the title.
-        gridTemplateAreas: { xs: '"back title actions" "details details details"', sm: '"back title actions" ". details details"' },
+        // Phones put the details under the title; elsewhere they share its column.
+        gridTemplateAreas: { xs: '"back title actions" "details details details"', sm: '"back title actions"' },
         alignItems: 'center',
         columnGap: { xs: 0.5, sm: 1 },
         px: { xs: 1, sm: 1.5 },
-        pt: { xs: 0.75, sm: 1.5 },
-        pb: { xs: 1, sm: 2 },
+        pt: { xs: 0.75, sm: 1 },
+        pb: 1,
       }}
     >
       <IconButton
@@ -128,13 +143,46 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
       >
         <ArrowBackIcon />
       </IconButton>
-      <Typography
-        variant="h1"
-        title={project.name}
-        sx={{ gridArea: 'title', overflowWrap: 'anywhere', ...(phone && { fontSize: '1.25rem', ...clampLines(2) }) }}
-      >
-        {project.name}
-      </Typography>
+      {phone ? (
+        <Typography
+          variant="h1"
+          title={project.name}
+          sx={{ gridArea: 'title', overflowWrap: 'anywhere', fontSize: '1.25rem', ...clampLines(2) }}
+        >
+          {project.name}
+        </Typography>
+      ) : (
+        // Name and description on one line, with the facts right under them.
+        <Box sx={{ gridArea: 'title', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 2 }}>
+            <Typography variant="h1" title={project.name} sx={{ maxWidth: '100%', overflowWrap: 'anywhere' }}>
+              {project.name}
+            </Typography>
+            {project.description && <Description text={project.description} />}
+          </Box>
+          <Box sx={line}>
+            {targetLine}
+            {counts}
+            {nextLine}
+            {warnings.length > 0 && (
+              <Box
+                component="span"
+                role="status"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 0.5,
+                  fontWeight: 600,
+                  color: target?.passed ? 'error.main' : COLORS.soon,
+                }}
+              >
+                <WarningIcon aria-hidden sx={{ fontSize: 18 }} />
+                {warnings.join(' ')}
+              </Box>
+            )}
+          </Box>
+        </Box>
+      )}
       <Box sx={{ gridArea: 'actions', display: 'flex', alignItems: 'center', gap: { xs: 0, sm: 0.5 } }}>
         {phone && (
           <IconButton
@@ -149,7 +197,7 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
         )}
         {actions}
       </Box>
-      {phone ? (
+      {phone && (
         <Box sx={{ gridArea: 'details', px: 1 }}>
           <Box sx={{ ...line, columnGap: 1.5 }}>{counts}</Box>
           <Collapse in={details} unmountOnExit>
@@ -168,15 +216,6 @@ export function ProjectHeader({ project, today, actions, phone, warnings }: Proj
               </Box>
             </Box>
           </Collapse>
-        </Box>
-      ) : (
-        <Box sx={{ gridArea: 'details', display: 'grid', gap: 0.5 }}>
-          {project.description && <Description text={project.description} />}
-          <Box sx={line}>
-            {targetLine}
-            {counts}
-            {nextLine}
-          </Box>
         </Box>
       )}
     </Box>

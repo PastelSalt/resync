@@ -21,7 +21,10 @@ export const SLIM_WITH_PROGRESS = 240
 
 /** Picks the left column from the room the chart really has, not the window. */
 export function chartColumns(device: Device, width: number): { layout: GanttLayout; nameWidth: number } {
-  if (device === 'phone') return { layout: 'phone', nameWidth: 120 }
+  // Wide enough for two lines of a name, while a few days stay in view.
+  if (device === 'phone') {
+    return { layout: 'phone', nameWidth: Math.max(128, Math.min(156, Math.round(width * 0.42))) }
+  }
   if (device === 'tablet') return { layout: 'tablet', nameWidth: 200 }
   const room = width - MIN_TIMELINE
   if (room >= 520) return { layout: 'full', nameWidth: 520 }
@@ -32,6 +35,6 @@ export function chartColumns(device: Device, width: number): { layout: GanttLayo
 /** Layouts whose left column has separate progress and due date columns. */
 export const isWide = (layout: GanttLayout) => layout === 'full' || layout === 'compact'
 
-export const ROW_HEIGHT = 56
-export const MILESTONE_ROW_HEIGHT = 48
+/** Task and milestone rows. Phones give names a second line. */
+export const rowHeight = (device: Device) => (device === 'phone' ? 64 : 48)
 export const HEADER_HEIGHT = 60

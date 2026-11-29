@@ -1,17 +1,11 @@
-import AddIcon from '@mui/icons-material/AddRounded'
 import TaskIcon from '@mui/icons-material/AddTaskRounded'
-import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
 import FlagIcon from '@mui/icons-material/FlagRounded'
-import TodayIcon from '@mui/icons-material/TodayRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
-import IconButton from '@mui/material/IconButton'
 import Tab from '@mui/material/Tab'
 import Tabs from '@mui/material/Tabs'
-import ToggleButton from '@mui/material/ToggleButton'
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
@@ -19,20 +13,21 @@ import type { MemberId } from '../../shared/members.js'
 import type { Progress } from '../../shared/progress.js'
 import type { Milestone, Task } from '../../shared/types.js'
 import { AddButton } from '../components/AddButton.tsx'
+import { ChartHint } from '../components/ChartHint.tsx'
 import { GanttChart, type GanttHandle } from '../components/gantt/GanttChart.tsx'
 import { MilestoneDialog, TaskDialog } from '../components/forms.tsx'
+import { KeyButton } from '../components/KeyButton.tsx'
 import { MilestoneList } from '../components/MilestoneList.tsx'
 import { MonthCalendar } from '../components/MonthCalendar.tsx'
-import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
 import { ProjectHeader } from '../components/ProjectHeader.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
+import { DoneButton, ProjectToolbar } from '../components/ProjectToolbar.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
 import { ApiError } from '../../shared/errors.js'
 import { todayString } from '../lib/dates.ts'
-import { useFolds, usePersonFilter, useZoom } from '../lib/device.ts'
-import type { Zoom } from '../lib/gantt.ts'
+import { isProjectView, useFolds, usePersonFilter, useProjectViewChoice, useZoom } from '../lib/device.ts'
 import {
   groupByMilestone,
   milestonesPastTarget,
@@ -42,13 +37,14 @@ import {
 } from '../lib/milestones.ts'
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
-import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
+import { useIsDesktop, useIsNarrowDesktop, useIsPhone } from '../lib/screen.ts'
+import { trailProps, type Visit } from '../lib/taskTrail.ts'
 import { splitDone, targetInfo, waitingOn } from '../lib/status.ts'
 import { COLORS } from '../theme/colors.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 
 /** Phones and tablets show one of these at a time. */
-type View = 'tasks' | 'chart' | 'month'
+type SmallView = 'tasks' | 'chart' | 'month'
 
 /** Projects already offered for archiving during this visit. */
 const dismissedArchiveOffers = new Set<string>()
@@ -66,6 +62,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const query = useProject(id)
   const desktop = useIsDesktop()
   const phone = useIsPhone()
+  const narrow = useIsNarrowDesktop()
+  const monthCard = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
   const actions = useActions()
   const lookup = useMemberLookup()
@@ -73,16 +71,19 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const [params, setParams] = useSearchParams()
   const [person, setPerson] = usePersonFilter()
   const [zoom, setZoom] = useZoom()
+  const [preferred, setPreferred] = useProjectViewChoice()
   const [folds, setFold] = useFolds()
-  const [editing, setEditing] = useState<{ task?: Task; milestoneId?: string } | null>(null)
+  const [editing, setEditing] = useState<(Visit<Task> & { milestoneId?: string }) | null>(null)
   const [milestoneForm, setMilestoneForm] = useState<{ milestone?: Milestone } | null>(null)
   const [showDone, setShowDone] = useState(false)
   const [offerDismissed, setOfferDismissed] = useState(() => dismissedArchiveOffers.has(id))
   const today = todayString()
 
-  // The open tab and a linked task live in the address, so a reload keeps them.
-  const view = params.get('view')
-  const tab: View = view === 'chart' || view === 'month' ? view : 'tasks'
+  // What shows and a linked task live in the address, so a reload keeps them.
+  const asked = params.get('view')
+  const tab: SmallView = asked === 'chart' || asked === 'month' ? asked : asked === 'both' ? 'chart' : 'tasks'
+  /** On a computer: the one in the address, or the one chosen last on this device. */
+  const shownView = isProjectView(asked) ? asked : preferred
   const linkedId = params.get('task')
 
   function setParam(key: 'view' | 'task', value: string | null) {
@@ -150,9 +151,10 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   /** Done tasks behind the button. With nothing unfinished they are already showing. */
   const hideable = grouped ? grouped.hideable : flat.open.length > 0 ? flat.done.length : 0
   const allDone = hasTasks && project.tasks.every((task) => task.status === 'done')
-  const showChart = desktop || tab === 'chart'
-  // On desktop the month has its own card under the chart; elsewhere it is a tab.
-  const showMonth = !desktop && tab === 'month'
+  const showChart = desktop ? shownView !== 'month' : tab === 'chart'
+  /** The month in place of the tasks; with Both, it has a card of its own below. */
+  const showMonth = desktop ? shownView === 'month' : tab === 'month'
+  const both = desktop && shownView === 'both'
   const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
   const linkedTask = linkedId ? project.tasks.find((task) => task.id === linkedId) : undefined
   const addTask = () => setEditing({})
@@ -218,60 +220,38 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
     />
   )
 
+  const done = { count: hideable, shown: showDone, onToggle: () => setShowDone(!showDone) }
   const toolbar = (
-    <Box
-      sx={{
-        ...divided,
-        display: 'flex',
-        flexWrap: 'wrap',
-        alignItems: 'center',
-        gap: { xs: 0.5, sm: 1 },
-        p: { xs: 0.75, sm: 1.5 },
-        // Tight enough on phones for one line at 320 px.
-        '& .MuiToggleButton-root, & .MuiButton-root': { px: { xs: 1, sm: 2 } },
-      }}
-    >
-      {/* Left: what is shown. Right: how it is shown. */}
-      <PersonFilterButton value={person} compact={phone} onChange={setPerson} />
-      {!phone && <Box sx={{ flex: 1 }} />}
-      {showChart && (
-        <>
-          {phone ? (
-            <IconButton aria-label="Today" onClick={() => chart.current?.scrollToToday()}>
-              <TodayIcon />
-            </IconButton>
-          ) : (
-            <Button startIcon={<TodayIcon />} onClick={() => chart.current?.scrollToToday()}>
-              Today
-            </Button>
-          )}
-          <ToggleButtonGroup
-            exclusive
-            value={zoom}
-            aria-label="Chart zoom"
-            onChange={(_event, next: Zoom | null) => next && setZoom(next)}
-          >
-            <ToggleButton value="day">Day</ToggleButton>
-            <ToggleButton value="week">Week</ToggleButton>
-          </ToggleButtonGroup>
-        </>
-      )}
-      {/* On the phone chart the add button lives here, so it never covers a bar. */}
-      {!archived && phone && showChart && (
-        <IconButton
-          aria-label="Add task"
-          onClick={addTask}
-          sx={{
-            ml: 'auto',
-            bgcolor: COLORS.primary,
-            color: COLORS.onPrimary,
-            '&:hover': { bgcolor: COLORS.primaryHover },
-          }}
-        >
-          <AddIcon />
-        </IconButton>
-      )}
-    </Box>
+    <ProjectToolbar
+      phone={phone}
+      narrow={desktop && narrow}
+      view={
+        desktop
+          ? {
+              value: shownView,
+              onChange: (next) => {
+                setPreferred(next)
+                setParam('view', next)
+              },
+            }
+          : undefined
+      }
+      person={person}
+      onPerson={setPerson}
+      done={desktop && showChart && hideable > 0 ? done : undefined}
+      chart={
+        showChart
+          ? {
+              zoom,
+              onZoom: setZoom,
+              onToday: () => chart.current?.scrollToToday(),
+              onPan: (direction) => chart.current?.pan(direction),
+            }
+          : undefined
+      }
+      onToMonth={both ? () => monthCard.current?.scrollIntoView({ behavior: 'smooth' }) : undefined}
+      onAdd={!archived && phone && showChart ? addTask : undefined}
+    />
   )
 
   const nothingForPerson = (
@@ -298,11 +278,6 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         >
           This project is archived and view-only.
         </Alert>
-      )}
-
-      {/* Phones keep these inside the header's Details. */}
-      {!phone && warnings.length > 0 && (
-        <Alert severity={target?.passed ? 'error' : 'warning'}>{warnings.join(' ')}</Alert>
       )}
 
       {linkedId && !linkedTask && !query.isFetching && (
@@ -366,7 +341,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
               <Box sx={{ ...divided, p: { xs: 0.75, sm: 1.5 } }}>
                 <Tabs
                   value={tab}
-                  onChange={(_event, next: View) => setParam('view', next === 'tasks' ? null : next)}
+                  onChange={(_event, next: SmallView) => setParam('view', next === 'tasks' ? null : next)}
                   variant="fullWidth"
                   // All three fit on the narrowest phones.
                   sx={{ '& .MuiTab-root': { minWidth: 0, px: 1 } }}
@@ -379,6 +354,8 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
             )}
 
             {toolbar}
+
+            {desktop && showChart && !archived && !nothingToShow && <ChartHint milestones={grouped !== null} />}
 
             {showMonth ? (
               <Box sx={divided}>{calendar}</Box>
@@ -399,6 +376,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     targetDate={project.targetDate}
                     waiting={waiting}
                     device={desktop ? 'desktop' : phone ? 'phone' : 'tablet'}
+                    fit={desktop ? (both ? 'content' : 'window') : undefined}
                     onOpen={openTask}
                     onStatus={changeStatus}
                     onDates={actions.setDates}
@@ -429,22 +407,22 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
               </Box>
             )}
 
-            {!showMonth && hideable > 0 && (
-              <Box sx={{ ...divided, display: 'flex', justifyContent: 'center', p: 1 }}>
-                <Button
-                  aria-expanded={showDone}
-                  onClick={() => setShowDone(!showDone)}
-                  endIcon={<ExpandIcon sx={{ transform: showDone ? 'rotate(180deg)' : 'none' }} />}
-                >
-                  {showDone ? 'Hide' : 'Show'} {hideable === 1 ? '1 done task' : `${hideable} done tasks`}
-                </Button>
+            {/* Computers have these in the toolbar. */}
+            {!desktop && !showMonth && (hideable > 0 || showChart) && (
+              <Box sx={{ ...divided, display: 'flex', justifyContent: 'center', gap: 1, p: 1 }}>
+                {hideable > 0 && <DoneButton {...done} />}
+                {phone && showChart && <KeyButton compact />}
               </Box>
             )}
           </>
         )}
       </Card>
 
-      {desktop && hasContent && <Card sx={{ overflow: 'hidden' }}>{calendar}</Card>}
+      {both && hasContent && (
+        <Card ref={monthCard} sx={{ overflow: 'hidden', scrollMarginTop: 8 }}>
+          {calendar}
+        </Card>
+      )}
 
       {!hasContent && (
         <EmptyState
@@ -475,10 +453,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           defaultMilestone={editing.milestoneId}
           readOnly={archived}
           onClose={() => setEditing(null)}
-          onOpenTask={(taskId) => {
-            const task = project.tasks.find((item) => item.id === taskId)
-            if (task) setEditing({ task })
-          }}
+          {...trailProps(editing, project.tasks, setEditing)}
         />
       )}
     </Box>

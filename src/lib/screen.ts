@@ -13,6 +13,11 @@ export function useIsNarrowDesktop() {
   return useMediaQuery(theme.breakpoints.down('lg'), { noSsr: true })
 }
 
+/** A screen with little height, such as a small laptop. */
+export function useIsShort() {
+  return useMediaQuery('(min-width: 600px) and (max-height: 800px)', { noSsr: true })
+}
+
 export function useIsDesktop() {
   const theme = useTheme()
   return useMediaQuery(theme.breakpoints.up('md'), { noSsr: true })

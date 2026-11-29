@@ -20,6 +20,7 @@ import { useActions } from '../components/useActions.ts'
 import { todayString } from '../lib/dates.ts'
 import { searchTasks, type DueFilter, type PersonFilter, type ProgressFilter } from '../lib/overview.ts'
 import { useMemberLookup, useTasks } from '../lib/queries.ts'
+import { trailProps } from '../lib/taskTrail.ts'
 import { waitingOn } from '../lib/status.ts'
 
 /** How many results show at first, and how many each "Show more" adds. */
@@ -37,7 +38,7 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
   const tasks = useTasks()
   const lookup = useMemberLookup()
   const actions = useActions()
-  const [editing, setEditing] = useState<{ task: AssignedTask } | null>(null)
+  const [editing, setEditing] = useState<{ task: AssignedTask; trail?: string[] } | null>(null)
   const today = todayString()
   const dueParam = params.get('due')
   const due: DueFilter = dueParam === 'overdue' || dueParam === 'soon' ? dueParam : 'any'
@@ -147,7 +148,11 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
               showPerson
               showProject
               onOpen={(task) => setEditing({ task })}
-              onToggleDone={(task) => void actions.setStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
+              onStatus={async (task, status) => {
+                const saved = await actions.setStatus(task, status)
+                // A blocked task asks why: its form opens at the updates.
+                if (saved && status === 'blocked') setEditing({ task: { ...task, status } })
+              }}
             />
           </Card>
           {results.length > count && (
@@ -162,10 +167,7 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
         <TaskDialog
           // Opening another task from this one starts its form afresh.
           key={editing.task.id}
-          onOpenTask={(id) => {
-            const task = tasks.data?.find((item) => item.id === id)
-            if (task) setEditing({ task })
-          }}
+          {...trailProps(editing, tasks.data ?? [], setEditing)}
           projectId={editing.task.projectId}
           projectName={editing.task.projectName}
           showProjectLink

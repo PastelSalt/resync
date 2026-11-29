@@ -1,6 +1,7 @@
 // The signed-in person at the foot of the sidebar: More, the tutorial and signing out.
 import LogoutIcon from '@mui/icons-material/LogoutRounded'
 import GuideIcon from '@mui/icons-material/MenuBookRounded'
+import ThemeIcon from '@mui/icons-material/PaletteRounded'
 import MoreIcon from '@mui/icons-material/SettingsRounded'
 import UnfoldIcon from '@mui/icons-material/UnfoldMoreRounded'
 import Box from '@mui/material/Box'
@@ -42,7 +43,7 @@ export function AccountMenu({ memberId, compact, onChoose }: AccountMenuProps) {
   return (
     <>
       <ButtonBase
-        aria-label={`Account: ${member.name}. More, tutorial and sign out`}
+        aria-label={`Account: ${member.name}. Appearance, more, tutorial and sign out`}
         aria-haspopup="menu"
         onClick={(event) => setAnchor(event.currentTarget)}
         sx={{
@@ -85,6 +86,12 @@ export function AccountMenu({ memberId, compact, onChoose }: AccountMenuProps) {
         transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         slotProps={{ paper: { sx: { minWidth: 232 } } }}
       >
+        <MenuItem component={Link} to="/more#appearance" onClick={close}>
+          <ListItemIcon>
+            <ThemeIcon />
+          </ListItemIcon>
+          <ListItemText>Appearance</ListItemText>
+        </MenuItem>
         <MenuItem component={Link} to="/more" selected={pathname === '/more'} onClick={close}>
           <ListItemIcon>
             <MoreIcon />

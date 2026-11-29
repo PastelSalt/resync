@@ -71,6 +71,8 @@ resync/
 │   │   ├── people.ts       Several people in little room
 │   │   ├── gantt.ts        Chart math
 │   │   ├── calendar.ts     Dates of the month view
+│   │   ├── links.ts        Web addresses in typed text
+│   │   ├── taskTrail.ts    Opening a prerequisite and going back
 │   │   ├── milestones.ts   Grouping tasks under milestones
 │   │   ├── questions.ts    Wording of the questions asked before changes
 │   │   ├── history.ts      History sentences
@@ -83,7 +85,11 @@ resync/
 │   │   ├── Sidebar.tsx, AccountMenu.tsx, nav.ts  Navigation and the account menu
 │   │   ├── ConfirmProvider.tsx, useConfirm.ts    The question asked before a change
 │   │   ├── useSignOut.ts, CrashPage.tsx
-│   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, useBarDrag, useRowDrag, nameColumn, sizes
+│   │   ├── gantt/          Chart: GanttChart, GanttBar, MilestoneRow, NameCell, nameColumn, sizes,
+│   │   │                   useBarDrag, useRowDrag, usePan, useChartHeight
+│   │   ├── ProjectToolbar.tsx  What a project shows, whose tasks, which dates
+│   │   ├── KeyButton.tsx, ChartHint.tsx  The symbol key and the dragging hint
+│   │   ├── LinkedText.tsx, TeamNext.tsx  Openable addresses; the team’s coming tasks
 │   │   ├── MonthCalendar.tsx  The month under the chart
 │   │   ├── ThemePicker.tsx  Appearance choices on More
 │   │   ├── page.tsx        Page width, banner, panel, progress bar
@@ -118,6 +124,7 @@ resync/
 ├── PLAN-A-00.md            Concept
 ├── PLAN-A-01.md            Client (frontend) plan
 ├── PLAN-A-02.md            Last UI/UX refinement plan and its results
+├── PLAN-A-03.md            Plan to make features easier to find
 ├── PLAN-B-01.md            Server (backend) plan and API contract
 ├── SUGGESTIONS.md          Requests from the team, as received
 ├── PLAN-S-01.md            Plan for those requests

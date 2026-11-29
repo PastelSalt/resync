@@ -62,6 +62,8 @@ There is no number 5 in the chat messages; the themes request was numbered 6 the
 
 **A day shows** the tasks due that day, milestones and the project’s target date. Tapping a task or milestone opens it.
 
+**Changed since, and not yet published** ([PLAN-A-03.md](PLAN-A-03.md)): on computers you choose **Chart**, **Month** or **Both** at the top. **Both** keeps the month below the chart, as asked; **Chart** is shown at first.
+
 **Not included from the Notion example:** the **Weekly** tab (the chart’s **Week** zoom covers weeks), the **+** button on a day and the **New** button. A task shows on its deadline only, not on every day it runs.
 
 ## 4a. Start date

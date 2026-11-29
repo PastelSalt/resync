@@ -50,13 +50,13 @@ export function UpdateCount({ count }: { count: number }) {
 }
 
 /** How many tasks this one still waits for, or nothing. */
-export function WaitingMark({ titles }: { titles: string[] | undefined }) {
+export function WaitingMark({ titles, words }: { titles: string[] | undefined; words?: boolean }) {
   if (!titles) return null
   const label = `Waiting on: ${titles.join(', ')}`
   return (
     <Box component="span" title={label} sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.25 }}>
       <WaitingIcon titleAccess={label} sx={{ fontSize: 16 }} />
-      {titles.length}
+      {words ? `Waiting on ${titles.length}` : titles.length}
     </Box>
   )
 }
@@ -190,7 +190,7 @@ export function TaskRows<T extends Row>({
                   <DueText task={task} today={today} archived={archived} />
                   {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
                   <UpdateCount count={task.updateCount} />
-                  <WaitingMark titles={waiting?.get(task.id)} />
+                  <WaitingMark titles={waiting?.get(task.id)} words />
                 </Box>
               </Box>
               {!onStatus && <ProgressTag status={task.status} />}

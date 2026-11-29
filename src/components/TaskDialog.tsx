@@ -1,5 +1,6 @@
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
+import BackIcon from '@mui/icons-material/ArrowBackRounded'
 import LinkIcon from '@mui/icons-material/OpenInNewRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -26,8 +27,10 @@ import { api } from '../lib/api/index.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useChange, useMemberLookup, useMilestones, useProjectTasks } from '../lib/queries.ts'
 import { addedLines, addQuestion, changeLines, discardQuestion, saveQuestion } from '../lib/questions.ts'
+import { linksIn } from '../lib/links.ts'
 import { sameValue, taskPatch } from '../lib/patch.ts'
 import { shiftedDeadline } from '../lib/taskForm.ts'
+import { TextLink } from './LinkedText.tsx'
 import { MemberAvatar } from './Member.tsx'
 import { PROGRESS_STYLE } from './progressStyle.ts'
 import { DateProvider } from './DateProvider.tsx'
@@ -56,6 +59,9 @@ interface TaskDialogProps {
   onClose: () => void
   /** Shows another task of the same project, chosen among the prerequisites. */
   onOpenTask?: (id: string) => void
+  /** The title of the task this one was opened from, and the way back to it. */
+  backTo?: string
+  onBack?: () => void
 }
 
 /** An empty field gives '', and so does a date that is not complete yet. */
@@ -72,6 +78,8 @@ export function TaskDialog({
   readOnly,
   onClose,
   onOpenTask,
+  backTo,
+  onBack,
 }: TaskDialogProps) {
   const blank = () => ({
     title: task?.title ?? '',
@@ -241,10 +249,11 @@ export function TaskDialog({
     })
   }
 
-  async function openOther(id: string) {
+  async function leaveFor(go: () => void) {
     if (dirty && !(await ask(discardQuestion))) return
-    onOpenTask?.(id)
+    go()
   }
+  const openOther = (id: string) => leaveFor(() => onOpenTask?.(id))
 
   const refused = save.error instanceof ApiError ? save.error.fields?.prerequisiteIds : undefined
 
@@ -320,6 +329,16 @@ export function TaskDialog({
           )
         }
       >
+        {onBack && (
+          <Button
+            startIcon={<BackIcon />}
+            onClick={() => void leaveFor(onBack)}
+            sx={{ justifySelf: 'start', alignSelf: 'flex-start', maxWidth: '100%', textAlign: 'left' }}
+          >
+            Back to {backTo}
+          </Button>
+        )}
+
         {projectName && (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
             <Typography sx={{ flex: 1, minWidth: 0, color: 'text.secondary', overflowWrap: 'anywhere' }}>
@@ -570,6 +589,18 @@ export function TaskDialog({
                 helperText={errors.notes}
                 slotProps={{ htmlInput: { maxLength: LIMITS.notes, readOnly } }}
               />
+              {linksIn(notes).length > 0 && (
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 0.5 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                    Links in the notes
+                  </Typography>
+                  {linksIn(notes).map((href) => (
+                    <TextLink key={href} href={href}>
+                      {href}
+                    </TextLink>
+                  ))}
+                </Box>
+              )}
               <TextField
                 label="Link"
                 type="url"

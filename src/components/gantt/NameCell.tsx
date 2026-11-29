@@ -16,6 +16,7 @@ import { MemberStack } from '../Member.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { StatusMenu } from '../StatusMenu.tsx'
+import { clampLines } from '../clamp.ts'
 import { UpdateCount, WaitingMark } from '../TaskRows.tsx'
 import { cellSx, columns, ellipsis } from './nameColumn.ts'
 import { isWide, SLIM_WITH_PROGRESS, type GanttLayout } from './sizes.ts'
@@ -73,8 +74,8 @@ interface NameCellProps {
 }
 
 /**
- * What a mouse takes hold of to move a task. It shows when the row is pointed at;
- * the keyboard and touch screens use the form's Milestone field.
+ * What a mouse takes hold of to move a task. It shows faintly, and clearly when
+ * the row is pointed at; the keyboard and touch screens use the Milestone field.
  */
 function Grip({ onGrip }: { onGrip: (event: PointerEvent) => void }) {
   return (
@@ -90,12 +91,15 @@ function Grip({ onGrip }: { onGrip: (event: PointerEvent) => void }) {
         left: 0,
         top: 0,
         bottom: 0,
-        width: 18,
+        width: 24,
         display: 'grid',
         placeItems: 'center',
         cursor: 'grab',
         color: 'text.secondary',
-        opacity: 0,
+        opacity: 0.45,
+        '&:hover': { opacity: 1 },
+        // Nothing to take hold of without a mouse.
+        '@media (hover: none)': { display: 'none' },
       }}
     >
       <DragIcon sx={{ fontSize: 18 }} />
@@ -167,7 +171,16 @@ export function NameCell({
             '&.Mui-focusVisible': { outlineOffset: -3 },
           }}
         >
-          <Box component="span" sx={{ ...titleSx, fontSize: SMALL_TEXT }}>
+          <Box
+            component="span"
+            sx={{
+              ...titleSx,
+              fontSize: SMALL_TEXT,
+              // Phones have taller rows, so a name gets a second line.
+              ...(layout === 'phone' && { ...clampLines(2), whiteSpace: 'normal', lineHeight: 1.25 }),
+              overflowWrap: 'anywhere',
+            }}
+          >
             {task.title}
           </Box>
           <Box

@@ -18,7 +18,6 @@ import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText } from '../../lib/status.ts'
 import { BORDER, COLORS, doneFill, faded, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
-import { ROW_HEIGHT } from './sizes.ts'
 import { useBarDrag } from './useBarDrag.ts'
 
 const HIT_HEIGHT = 44
@@ -37,6 +36,7 @@ interface GanttBarProps {
   scroller: RefObject<HTMLElement | null>
   /** Whether this screen lets a mouse drag bars. */
   draggable: boolean
+  rowHeight: number
   onOpen: (task: Task) => void
   onDrop: (task: Task, dates: TaskDates) => Promise<unknown>
 }
@@ -50,6 +50,7 @@ export function GanttBar({
   nameWidth,
   scroller,
   draggable,
+  rowHeight,
   onOpen,
   onDrop,
 }: GanttBarProps) {
@@ -110,7 +111,7 @@ export function GanttBar({
             zIndex: drag.dragging ? 2 : 1,
             left,
             width,
-            top: (ROW_HEIGHT - 1 - HIT_HEIGHT) / 2,
+            top: (rowHeight - 1 - HIT_HEIGHT) / 2,
             height: HIT_HEIGHT,
             borderRadius: RADIUS.bar,
             userSelect: 'none',

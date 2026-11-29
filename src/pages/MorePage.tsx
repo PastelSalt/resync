@@ -9,8 +9,8 @@ import Button from '@mui/material/Button'
 import Card from '@mui/material/Card'
 import Typography from '@mui/material/Typography'
 import { useQueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useEffect, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import { ColorPicker } from '../components/ColorPicker.tsx'
 import { MemberAvatar } from '../components/Member.tsx'
@@ -27,6 +27,8 @@ import { useMemberLookup } from '../lib/queries.ts'
 import { resetQuestion } from '../lib/questions.ts'
 
 interface SectionProps {
+  /** Lets a link lead straight here. */
+  id?: string
   title: string
   text?: string
   /** Spans both columns. */
@@ -34,11 +36,12 @@ interface SectionProps {
   children: ReactNode
 }
 
-function Section({ title, text, wide, children }: SectionProps) {
+function Section({ id, title, text, wide, children }: SectionProps) {
   return (
     <Card
+      id={id}
       component="section"
-      sx={{ p: { xs: 2, sm: 3 }, display: 'grid', alignContent: 'start', gap: 2, gridColumn: wide ? '1 / -1' : 'auto' }}
+      sx={{ scrollMarginTop: 72, p: { xs: 2, sm: 3 }, display: 'grid', alignContent: 'start', gap: 2, gridColumn: wide ? '1 / -1' : 'auto' }}
     >
       <Box>
         <Typography variant="h3" component="h2">
@@ -66,6 +69,14 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
   const ask = useConfirm()
   const signOut = useSignOut(memberId)
   const member = useMemberLookup()(memberId)
+  const { hash, key } = useLocation()
+
+  useEffect(() => {
+    if (!hash) return
+    // After the page has been scrolled to its top for the new address.
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView())
+    return () => cancelAnimationFrame(frame)
+  }, [hash, key])
 
   async function reset() {
     if (!(await ask(resetQuestion))) return
@@ -121,7 +132,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
         <ColorPicker memberId={memberId} />
       </Section>
 
-      <Section wide title="Appearance" text="How Resync looks on this device.">
+      <Section wide id="appearance" title="Appearance" text="How Resync looks on this device.">
         <ThemePicker />
       </Section>
 

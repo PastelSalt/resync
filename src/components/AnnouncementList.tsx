@@ -15,11 +15,13 @@ import Typography from '@mui/material/Typography'
 import { useState, type ReactNode } from 'react'
 import type { Announcement } from '../../shared/types.js'
 import { dayHeading, todayString } from '../lib/dates.ts'
+import { withoutEmptyLines } from '../lib/links.ts'
 import { useMemberLookup } from '../lib/queries.ts'
 import { useIsPhone } from '../lib/screen.ts'
 import { BORDER, COLORS, RADIUS } from '../theme/colors.ts'
 import { AnnouncementDialog } from './AnnouncementDialog.tsx'
-import { clampLines, useClipped } from './clamp.ts'
+import { clampLines, quietButton, useClipped } from './clamp.ts'
+import { LinkedText } from './LinkedText.tsx'
 import { MemberAvatar } from './Member.tsx'
 import { useActions } from './useActions.ts'
 
@@ -39,7 +41,9 @@ function AnnouncementRow({ announcement, card, onEdit }: RowProps) {
   const archived = Boolean(announcement.archivedAt)
   const { title, body } = announcement
   const [titleRef, titleClipped] = useClipped(title)
-  const [bodyRef, bodyClipped] = useClipped(body)
+  // A short preview skips empty lines, so that it shows words.
+  const preview = open ? body : withoutEmptyLines(body)
+  const [bodyRef, bodyClipped] = useClipped(preview)
   const long = open || titleClipped || bodyClipped
 
   const item = (label: string, icon: ReactNode, onClick: () => void) => (
@@ -93,11 +97,11 @@ function AnnouncementRow({ announcement, card, onEdit }: RowProps) {
               ...(!open && clampLines(phone ? 2 : 3)),
             }}
           >
-            {body}
+            <LinkedText text={preview} />
           </Typography>
         )}
         {long && (
-          <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+          <Button aria-expanded={open} onClick={() => setOpen(!open)} sx={quietButton}>
             {open ? 'Show less' : 'Read more'}
           </Button>
         )}

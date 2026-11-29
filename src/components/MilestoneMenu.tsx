@@ -43,7 +43,17 @@ export function MilestoneMenu({ milestone, small, onAddTask, onEdit, onDelete }:
       <IconButton
         aria-label={`Options for ${milestone.name}`}
         onClick={(event) => setAnchor(event.currentTarget)}
-        sx={small ? { width: 36, height: 36, minWidth: 36, minHeight: 36 } : undefined}
+        sx={
+          small
+            ? {
+                width: 36,
+                height: 36,
+                minWidth: 36,
+                minHeight: 36,
+                '@media (pointer: coarse)': { width: 44, height: 44, minWidth: 44, minHeight: 44 },
+              }
+            : undefined
+        }
       >
         <MoreIcon />
       </IconButton>

@@ -2,9 +2,10 @@
 import type { Task } from '../../shared/types.js'
 import { addDays, daysBetween, weekday } from './dates.ts'
 
-export type Zoom = 'day' | 'week'
+/** A day or a week at a time, or the whole project fitted to the screen. */
+export type Zoom = 'day' | 'week' | 'project'
 
-export const DAY_WIDTH: Record<Zoom, number> = { day: 44, week: 18 }
+export const DAY_WIDTH: Record<Exclude<Zoom, 'project'>, number> = { day: 44, week: 18 }
 
 const LEAD_DAYS = 7
 const TRAIL_DAYS = 14
@@ -25,16 +26,21 @@ export function ganttRange(
   // The project's target date is part of the range, so its line can be reached.
   const ends = [...tasks.map((task) => task.deadline), ...(targetDate ? [targetDate] : [])].sort()
 
-  let start = addDays(starts[0] ?? today, -LEAD_DAYS)
-  let end = addDays(ends.at(-1) ?? today, TRAIL_DAYS)
-  if (today < start) start = addDays(today, -LEAD_DAYS)
-  if (today > end) end = addDays(today, TRAIL_DAYS)
+  // The whole project keeps only a little space at its ends.
+  const whole = zoom === 'project'
+  const lead = whole ? 3 : LEAD_DAYS
+  const trail = whole ? 3 : TRAIL_DAYS
+  let start = addDays(starts[0] ?? today, -lead)
+  let end = addDays(ends.at(-1) ?? today, trail)
+  if (today < start) start = addDays(today, -lead)
+  if (today > end) end = addDays(today, trail)
 
-  // Week view starts on a Monday and shows whole weeks.
-  if (zoom === 'week') start = addDays(start, -((weekday(start) + 6) % 7))
+  // Everything but the day view starts on a Monday and shows whole weeks.
+  if (zoom !== 'day') start = addDays(start, -((weekday(start) + 6) % 7))
 
-  let days = Math.max(daysBetween(start, end) + 1, zoom === 'week' ? MIN_DAYS * 2 : MIN_DAYS)
-  if (zoom === 'week') days = Math.ceil(days / 7) * 7
+  const shortest = whole ? 14 : zoom === 'week' ? MIN_DAYS * 2 : MIN_DAYS
+  let days = Math.max(daysBetween(start, end) + 1, shortest)
+  if (zoom !== 'day') days = Math.ceil(days / 7) * 7
   return { start, days }
 }
 

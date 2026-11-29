@@ -40,7 +40,7 @@ const PARTS: Part[] = [
     steps: [
       'The sidebar on the left holds every page. On a phone or tablet, open it with the menu button at the top.',
       'On desktop, the button at the top of the sidebar folds it to icons.',
-      'Your name at the bottom opens More, this tutorial and Sign out.',
+      'Your name at the bottom opens Appearance, More, this tutorial and Sign out.',
       'To use another name, sign out first, then pick it on “Who are you?”.',
     ],
   },
@@ -61,6 +61,7 @@ const PARTS: Part[] = [
     steps: [
       'The banner counts what you still have to do, what is overdue and what is due soon. Tap a number to see those tasks.',
       'Your to-do marks the next seven days, then lists your unfinished tasks, soonest first.',
+      'With little to do yourself, you also see what the team has coming up.',
       'Announcements and project progress sit beside it. On a phone, tap the announcement line to read it or to post one.',
       'Tick a task when it is done, or tap it to see and edit it.',
       'Add task asks which project it belongs to.',
@@ -73,6 +74,7 @@ const PARTS: Part[] = [
     steps: [
       'Choose Add project, give it a name and, if you like, a target date.',
       'Open a project to see its tasks. The ⋮ menu edits, archives, exports or deletes it.',
+      'On a computer, choose Chart, Month or Both at the top. Resync remembers your choice on this device.',
       'The top of a project shows how many tasks are done and what needs attention.',
       'Archived projects can be looked at but not changed.',
     ],
@@ -83,7 +85,8 @@ const PARTS: Part[] = [
     steps: [
       'Choose Add task. A title, who is responsible and a deadline are enough.',
       'Pick as many people as you like under Responsible. The start date sits beside the deadline.',
-      'Prerequisites are tasks to finish first. Choose one to open it. A small hourglass shows a task is still waiting.',
+      'Prerequisites are tasks to finish first. Choose one to open it, and Back to return. An hourglass shows a task is still waiting.',
+      'Web addresses in notes, updates and announcements can be opened.',
       'More details holds notes and a link.',
       'On a project, pick a task’s progress from its dropdown: Not started, In progress, Blocked, For review or Done.',
       'You can also open a task and change it there.',
@@ -98,7 +101,7 @@ const PARTS: Part[] = [
       'Choose Add milestone in a project (inside the ⋮ menu on a phone). On a phone, the ⓘ button shows a project’s dates.',
       'Use the milestone’s ⋮ menu to add a task under it, or pick the Milestone in a task.',
       'Its progress counts itself. Finished milestones fold away.',
-      'On a computer, point at a task and drag its handle (six dots) onto another milestone, or onto No milestone.',
+      'On a computer, drag the handle (six dots) beside a task onto another milestone, or onto No milestone.',
       'Deleting a milestone keeps its tasks.',
     ],
   },
@@ -108,7 +111,9 @@ const PARTS: Part[] = [
     steps: [
       'Each bar runs from a task’s start to its deadline, in its person’s color. Several people share it in bands.',
       'A red outline means overdue. Amber means due within two days.',
-      'Today jumps to the green line. Day and Week change the zoom.',
+      'Today jumps to the green line. Day, Week and All change the zoom; All shows the whole project.',
+      'The arrows move along the dates. With a mouse you can also drag empty space.',
+      'Key explains every color and symbol.',
       'On desktop, drag a bar to move it, or drag one end to change one date. You are asked before it saves.',
       'Done tasks, phones and tablets do not drag. Change dates inside the task instead.',
     ],
@@ -117,8 +122,9 @@ const PARTS: Part[] = [
     title: 'Month',
     icon: <MonthIcon />,
     steps: [
-      'The month sits under the chart. On a phone or tablet, open the Month tab.',
+      'On a computer, choose Month, or Both to see it under the chart. On a phone or tablet, open the Month tab.',
       'Each task shows on its deadline, with milestones and the target date. Done tasks are faded.',
+      'Next up lists the five soonest deadlines, overdue ones first.',
       'Choose a task or a milestone to open it. On a phone, tap a day to list what is due.',
       'The arrows change the month, and Today brings you back.',
     ],
@@ -128,7 +134,7 @@ const PARTS: Part[] = [
     icon: <ThemeIcon />,
     to: '/more',
     steps: [
-      'Choose Light, Dark, Dark green or Custom under Appearance in More.',
+      'Choose Appearance in the menu under your name, then Light, Dark, Dark green or Custom.',
       'Custom takes any color, from the picker or as a hex code, on a light or dark background.',
       'The choice stays on this device and changes only what you see.',
       'Your color is separate: everyone sees it on your tasks.',
