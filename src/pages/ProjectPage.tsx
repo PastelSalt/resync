@@ -1,8 +1,6 @@
 import AddIcon from '@mui/icons-material/AddRounded'
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded'
 import TaskIcon from '@mui/icons-material/AddTaskRounded'
-import FlagIcon from '@mui/icons-material/FlagRounded'
-import PersonIcon from '@mui/icons-material/PersonRounded'
+import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
 import TodayIcon from '@mui/icons-material/TodayRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -15,31 +13,35 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { Progress } from '../../shared/progress.js'
 import type { Task } from '../../shared/types.js'
 import { AddButton } from '../components/AddButton.tsx'
 import { GanttChart, type GanttHandle } from '../components/gantt/GanttChart.tsx'
 import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
+import { ProjectHeader } from '../components/ProjectHeader.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
 import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
 import { ApiError } from '../lib/api/errors.ts'
-import { formatDay, todayString } from '../lib/dates.ts'
+import { todayString } from '../lib/dates.ts'
 import { usePersonFilter, useZoom } from '../lib/device.ts'
 import type { Zoom } from '../lib/gantt.ts'
 import { matchesPerson } from '../lib/overview.ts'
 import { useMemberLookup, useProject } from '../lib/queries.ts'
 import { useIsDesktop, useIsPhone } from '../lib/screen.ts'
-import { targetInfo, targetText } from '../lib/status.ts'
-import { BORDER, COLORS } from '../theme/colors.ts'
+import { splitDone, targetInfo } from '../lib/status.ts'
+import { COLORS } from '../theme/colors.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 
 /** Projects already offered for archiving during this visit. */
 const dismissedArchiveOffers = new Set<string>()
+
+/** Separates the parts of the project card. */
+const divided = { borderTop: `1px solid ${COLORS.line}` }
 
 export function ProjectPage({ memberId }: { memberId: MemberId }) {
   const { id = '' } = useParams()
@@ -59,6 +61,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const [person, setPerson] = usePersonFilter()
   const [zoom, setZoom] = useZoom()
   const [editing, setEditing] = useState<{ task?: Task } | null>(null)
+  const [showDone, setShowDone] = useState(false)
   const [offerDismissed, setOfferDismissed] = useState(() => dismissedArchiveOffers.has(id))
   const today = todayString()
 
@@ -101,60 +104,45 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
 
   const project = query.data
   const archived = Boolean(project.archivedAt)
-  const tasks = project.tasks.filter((task) => matchesPerson(task.assigneeId, person, memberId))
-  const allDone = project.tasks.length > 0 && project.tasks.every((task) => task.status === 'done')
+  const hasTasks = project.tasks.length > 0
+  const matching = project.tasks.filter((task) => matchesPerson(task.assigneeId, person, memberId))
+  const { open, done, visible } = splitDone(matching, showDone)
+  const allDone = hasTasks && project.tasks.every((task) => task.status === 'done')
   const showChart = desktop || tab === 'chart'
   const target = project.targetDate && !archived ? targetInfo(project.targetDate, project.tasks, today) : null
   const linkedTask = linkedId ? project.tasks.find((task) => task.id === linkedId) : undefined
   const addTask = () => setEditing({})
   if (linkedTask && !editing) setEditing({ task: linkedTask })
 
-  const listProps = {
-    tasks,
-    today,
-    archived,
-    onOpen: (task: Task) => setEditing({ task }),
-    onStatus: (task: Task, status: Progress) => void actions.setStatus(task, status),
-  }
-
-  const empty =
-    project.tasks.length === 0 ? (
-      <EmptyState
-        icon={<TaskIcon />}
-        title="No tasks yet"
-        text={archived ? 'This archived project has no tasks.' : 'Add a task with a deadline to start the chart.'}
-        action={!archived && <AddButton label="Add task" onClick={addTask} />}
-      />
-    ) : tasks.length === 0 ? (
-      <EmptyState
-        icon={<PersonIcon />}
-        title={
-          person === 'me' || person === memberId
-            ? 'You have no tasks here'
-            : `${person === 'all' ? 'Nobody' : lookup(person).shortName} has no tasks here`
-        }
-        text="Show everyone to see all the tasks."
-        action={
-          <Button variant="outlined" onClick={() => setPerson('all')}>
-            Show everyone
-          </Button>
-        }
-      />
-    ) : null
+  const openTask = (task: Task) => setEditing({ task })
+  const changeStatus = (task: Task, status: Progress) => void actions.setStatus(task, status)
 
   const toolbar = (
     <Box
       sx={{
+        ...divided,
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'center',
         gap: { xs: 0.75, sm: 1 },
+        p: { xs: 1, sm: 1.5 },
         '& .MuiToggleButton-root, & .MuiButton-root': { px: { xs: 1.25, sm: 2 } },
       }}
     >
+      {/* Left: what is shown. Right: how it is shown. */}
       <PersonFilterButton value={person} compact={phone} onChange={setPerson} />
+      {!phone && <Box sx={{ flex: 1 }} />}
       {showChart && (
         <>
+          {phone ? (
+            <IconButton aria-label="Today" onClick={() => chart.current?.scrollToToday()}>
+              <TodayIcon />
+            </IconButton>
+          ) : (
+            <Button startIcon={<TodayIcon />} onClick={() => chart.current?.scrollToToday()}>
+              Today
+            </Button>
+          )}
           <ToggleButtonGroup
             exclusive
             value={zoom}
@@ -164,27 +152,16 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
             <ToggleButton value="day">Day</ToggleButton>
             <ToggleButton value="week">Week</ToggleButton>
           </ToggleButtonGroup>
-          {phone ? (
-            <IconButton aria-label="Today" onClick={() => chart.current?.scrollToToday()} sx={{ border: BORDER.control }}>
-              <TodayIcon />
-            </IconButton>
-          ) : (
-            <Button startIcon={<TodayIcon />} onClick={() => chart.current?.scrollToToday()}>
-              Today
-            </Button>
-          )}
         </>
       )}
-      <Box sx={{ flex: 1 }} />
-      {!archived && !phone && <AddButton label="Add task" onClick={addTask} />}
       {/* On the phone chart the add button lives here, so it never covers a bar. */}
       {!archived && phone && showChart && (
         <IconButton
           aria-label="Add task"
           onClick={addTask}
           sx={{
+            ml: 'auto',
             bgcolor: COLORS.primary,
-            borderColor: COLORS.primary,
             color: COLORS.white,
             '&:hover': { bgcolor: COLORS.primaryHover },
           }}
@@ -195,57 +172,19 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
     </Box>
   )
 
+  const nothingForPerson = (
+    <Box sx={{ ...divided, display: 'grid', justifyItems: 'center', gap: 1.5, textAlign: 'center', px: 3, py: 5 }}>
+      <Typography variant="h3" component="p">
+        {person === 'me' || person === memberId
+          ? 'You have no tasks here'
+          : `${person === 'all' ? 'Nobody' : lookup(person).shortName} has no tasks here`}
+      </Typography>
+      <Button onClick={() => setPerson('all')}>Show everyone</Button>
+    </Box>
+  )
+
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, pb: { xs: showChart ? 0 : 10, sm: 0 } }}>
-      <Card
-        sx={{
-          display: 'grid',
-          alignItems: 'center',
-          columnGap: 2,
-          rowGap: 1,
-          p: { xs: 1.5, sm: 2 },
-          // Phones put the title on its own line under the two buttons.
-          gridTemplateColumns: { xs: '1fr auto', sm: 'auto minmax(0, 1fr) auto' },
-          gridTemplateAreas: { xs: '"back menu" "title title"', sm: '"back title menu"' },
-        }}
-      >
-        <Button
-          component={Link}
-          to={archived ? '/projects?view=archived' : '/projects'}
-          startIcon={<ArrowBackIcon />}
-          sx={{ gridArea: 'back', justifySelf: 'start' }}
-        >
-          Projects
-        </Button>
-        <Box sx={{ gridArea: 'title', minWidth: 0 }}>
-          <Typography variant="h1" sx={{ overflowWrap: 'anywhere' }}>
-            {project.name}
-          </Typography>
-          {project.description && (
-            <Typography sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>{project.description}</Typography>
-          )}
-          {project.targetDate && (
-            <Typography
-              variant="body2"
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 0.5,
-                fontWeight: 500,
-                color: target?.passed ? 'error.main' : 'text.primary',
-              }}
-            >
-              <FlagIcon aria-hidden sx={{ fontSize: 18 }} />
-              Target {formatDay(project.targetDate, today)}
-              {target && !allDone && ` · ${targetText(target.daysLeft)}`}
-            </Typography>
-          )}
-        </Box>
-        <Box sx={{ gridArea: 'menu' }}>
-          <ProjectMenu project={project} onDeleted={() => navigate('/projects')} />
-        </Box>
-      </Card>
-
       {archived && (
         <Alert
           severity="info"
@@ -300,51 +239,91 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
         </Alert>
       )}
 
-      {project.tasks.length > 0 && !desktop && (
-        <Tabs
-          value={tab}
-          onChange={(_event, next: 'tasks' | 'chart') => setParam('view', next === 'chart' ? next : null)}
-          variant="fullWidth"
-        >
-          <Tab value="tasks" label="Tasks" />
-          <Tab value="chart" label="Chart" />
-        </Tabs>
+      {/* One card, top to bottom: what it is, how to view it, the tasks. */}
+      <Card sx={{ overflow: 'hidden' }}>
+        <ProjectHeader
+          project={project}
+          today={today}
+          actions={
+            <>
+              {!archived && !phone && hasTasks && <AddButton label="Add task" onClick={addTask} />}
+              <ProjectMenu project={project} onDeleted={() => navigate('/projects')} />
+            </>
+          }
+        />
+
+        {hasTasks && (
+          <>
+            {!desktop && (
+              <Box sx={{ ...divided, p: { xs: 1, sm: 1.5 } }}>
+                <Tabs
+                  value={tab}
+                  onChange={(_event, next: 'tasks' | 'chart') => setParam('view', next === 'chart' ? next : null)}
+                  variant="fullWidth"
+                >
+                  <Tab value="tasks" label="Tasks" />
+                  <Tab value="chart" label="Chart" />
+                </Tabs>
+              </Box>
+            )}
+
+            {toolbar}
+
+            {matching.length === 0 ? (
+              nothingForPerson
+            ) : (
+              <Box sx={divided}>
+                {showChart ? (
+                  <GanttChart
+                    ref={chart}
+                    tasks={visible}
+                    today={today}
+                    archived={archived}
+                    zoom={zoom}
+                    targetDate={project.targetDate}
+                    layout={desktop ? 'full' : phone ? 'phone' : 'tablet'}
+                    onOpen={openTask}
+                    onStatus={changeStatus}
+                  />
+                ) : (
+                  <TaskRows
+                    tasks={visible}
+                    today={today}
+                    archived={archived}
+                    showPerson
+                    onOpen={openTask}
+                    onToggleDone={(task) => changeStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
+                  />
+                )}
+              </Box>
+            )}
+
+            {/* With nothing unfinished the done tasks are already showing. */}
+            {open.length > 0 && done.length > 0 && (
+              <Box sx={{ ...divided, display: 'flex', justifyContent: 'center', p: 1 }}>
+                <Button
+                  aria-expanded={showDone}
+                  onClick={() => setShowDone(!showDone)}
+                  endIcon={<ExpandIcon sx={{ transform: showDone ? 'rotate(180deg)' : 'none' }} />}
+                >
+                  {showDone ? 'Hide' : 'Show'} {done.length === 1 ? '1 done task' : `${done.length} done tasks`}
+                </Button>
+              </Box>
+            )}
+          </>
+        )}
+      </Card>
+
+      {!hasTasks && (
+        <EmptyState
+          icon={<TaskIcon />}
+          title="No tasks yet"
+          text={archived ? 'This archived project has no tasks.' : 'Add a task with a deadline to start the chart.'}
+          action={!archived && <AddButton label="Add task" onClick={addTask} />}
+        />
       )}
 
-      {project.tasks.length === 0 ? (
-        empty
-      ) : showChart && !empty ? (
-        <Card sx={{ overflow: 'hidden' }}>
-          <Box sx={{ p: { xs: 1, sm: 1.5 }, borderBottom: BORDER.card }}>{toolbar}</Box>
-          <GanttChart
-            ref={chart}
-            {...listProps}
-            zoom={zoom}
-            targetDate={project.targetDate}
-            layout={desktop ? 'full' : phone ? 'phone' : 'tablet'}
-          />
-        </Card>
-      ) : (
-        <>
-          {toolbar}
-          {empty ?? (
-            <Card sx={{ overflow: 'hidden' }}>
-              <TaskRows
-                tasks={tasks}
-                today={today}
-                archived={archived}
-                showPerson
-                onOpen={listProps.onOpen}
-                onToggleDone={(task) => listProps.onStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
-              />
-            </Card>
-          )}
-        </>
-      )}
-
-      {!archived && phone && !showChart && project.tasks.length > 0 && (
-        <AddButton label="Add task" onClick={addTask} />
-      )}
+      {!archived && phone && !showChart && hasTasks && <AddButton label="Add task" onClick={addTask} />}
 
       {editing && (
         <TaskDialog

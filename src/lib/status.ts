@@ -59,6 +59,25 @@ export function attentionText(tasks: Pick<Task, 'deadline' | 'status'>[], today:
   return `${urgent} ${urgent === 1 ? 'task needs' : 'tasks need'} attention`
 }
 
+/**
+ * Separates finished tasks. They stay out of the way unless asked for, or when
+ * there is nothing unfinished to show instead.
+ */
+export function splitDone<T extends Pick<Task, 'status'>>(tasks: T[], showDone: boolean) {
+  const open = tasks.filter((task) => task.status !== 'done')
+  const done = tasks.filter((task) => task.status === 'done')
+  const visible = open.length === 0 ? done : showDone ? [...open, ...done] : open
+  return { open, done, visible }
+}
+
+/** A short due date for a narrow column: "Tomorrow" or "Dec 3". */
+export function shortDue(task: Pick<Task, 'deadline' | 'status'>, today: string, archived = false): string {
+  if (dueState(task, today, archived) !== 'soon') return formatDay(task.deadline, today)
+  const left = daysBetween(today, task.deadline)
+  if (left === 0) return 'Today'
+  return left === 1 ? 'Tomorrow' : `In ${left} days`
+}
+
 /** What a project's target date means today. */
 export function targetInfo(targetDate: string, tasks: Pick<Task, 'deadline' | 'status'>[], today: string) {
   const unfinished = tasks.filter((task) => task.status !== 'done')

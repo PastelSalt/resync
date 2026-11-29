@@ -13,7 +13,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ProjectSummary, ProjectView } from '../../shared/types.js'
 import { MemberAvatar } from '../components/Member.tsx'
 import { PageTitle } from '../components/PageTitle.tsx'
-import { PROGRESS_STYLE } from '../components/progressStyle.ts'
+import { ProjectCounts } from '../components/ProjectCounts.tsx'
 import { ProjectDialog } from '../components/ProjectDialog.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
@@ -75,24 +75,8 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         )}
 
         {(summary.overdue > 0 || summary.soon > 0 || summary.blocked > 0) && (
-          <Box
-            sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5, fontSize: SMALL_TEXT, fontWeight: 600 }}
-          >
-            {summary.overdue > 0 && (
-              <Box component="span" sx={{ color: COLORS.overdue }}>
-                {summary.overdue} overdue
-              </Box>
-            )}
-            {summary.blocked > 0 && (
-              <Box component="span" sx={{ color: PROGRESS_STYLE.blocked.color }}>
-                {summary.blocked} blocked
-              </Box>
-            )}
-            {summary.soon > 0 && (
-              <Box component="span" sx={{ color: COLORS.soon }}>
-                {summary.soon} due soon
-              </Box>
-            )}
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5, fontSize: SMALL_TEXT }}>
+            <ProjectCounts overdue={summary.overdue} blocked={summary.blocked} soon={summary.soon} />
           </Box>
         )}
 

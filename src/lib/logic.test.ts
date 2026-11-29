@@ -11,7 +11,9 @@ import {
   dueLine,
   dueState,
   dueText,
+  shortDue,
   sortByDeadline,
+  splitDone,
   sortTasks,
   summarize,
   targetInfo,
@@ -87,6 +89,20 @@ describe('due state', () => {
     expect(attentionText(tasks, TODAY)).toBe('2 tasks need attention')
     expect(attentionText([tasks[2]], TODAY)).toBe('Nothing urgent')
     expect(attentionText([], TODAY)).toBe('Nothing to do right now')
+  })
+
+  it('keeps done tasks away until asked for, unless nothing else is left', () => {
+    const tasks = [task({ id: 'done', status: 'done' }), task({ id: 'open' })]
+    const ids = (list: Task[]) => list.map((item) => item.id)
+    expect(ids(splitDone(tasks, false).visible)).toEqual(['open'])
+    expect(ids(splitDone(tasks, true).visible)).toEqual(['open', 'done'])
+    expect(ids(splitDone([tasks[0]], false).visible)).toEqual(['done'])
+  })
+
+  it('words a due date for a narrow column', () => {
+    expect(shortDue(task({ deadline: TODAY }), TODAY)).toBe('Today')
+    expect(shortDue(task({ deadline: '2026-12-01' }), TODAY)).toBe('In 2 days')
+    expect(shortDue(task({ deadline: '2026-11-20' }), TODAY)).toBe('Nov 20')
   })
 
   it('sorts by start then deadline and counts a project', () => {

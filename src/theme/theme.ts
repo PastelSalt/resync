@@ -270,7 +270,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           minHeight: 44,
-          paddingInline: 14,
+          padding: '6px 14px',
           borderRadius: RADIUS.control,
           border: BORDER.control,
           backgroundColor: COLORS.white,

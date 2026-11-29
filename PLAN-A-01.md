@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–11 are built and run on sample data. Step 12 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–12 are built and run on sample data. Step 13 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -145,37 +145,48 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 | Home | Greeting, one summary line, **Add task**, one card of task rows |
 | Projects | Equal-height cards; counts as colored words |
 | Team | One card with a row per member |
-| Project header | Back button, name, description and menu in one card |
-| Chart | Toolbar and chart share one card |
+| Project | Header, toolbar and tasks in one card (below) |
 | Task lists, search results | One card of rows, not a card per task |
 | History | Day titles as plain text; entries in cards |
 | Dialogs, messages | White or soft fill with an outline; full screen on phones |
 
+### Project page
+
+One card, top to bottom: header, filters and view controls, then the list or chart, then the done toggle.
+
+| Part | Look |
+|---|---|
+| Header | Back arrow, name, description; target date, done count and attention counts on one line; **Add task** and menu on the right |
+| Toolbar | Person filter on the left; **Today** and **Day / Week** on the right; all 44 px tall |
+| Done toggle | Full-width button under the tasks |
+
 ### Chart
 
 ```
-+--------------------------------------------------------------------+
-| [Everyone v] [Day|Week]  [Today]                      [+ Add task] |
 +------------------------------+-------------------------------------+
-| Task        Who     Due      | November             December       |
+| Task                Due      | November             December       |
 |                              | 26  27 :28  29: (30)  1   2   3     |
-| Wireframes  (Kyle)  Nov 27   | [===v ]:      :  |                  |
-| Database    (Yhv)   Overdue  |    [===:======:]!|                  |
-| Gantt UI    (Car)   Dec 3    |        :      :  |[============]    |
+| [ ] (K) Wireframes  ! Nov 27 | [====]:      :  |                   |
+| [ ] (Y) Database    Tomorrow |    [===:======:]|                   |
+| [x] (C) Gantt UI    Dec 3    |        :      :  |[============]    |
 +------------------------------+-------------------------------------+
-   : weekend tint      (30) today      v done      ! overdue
+   : weekend tint      (30) today      ! overdue
 ```
 
 | Part | Look |
 |---|---|
 | Header | Soft green with a 2 px line below |
+| Name column | Checkbox, avatar, title, due date with an icon when it needs attention |
+| Rows | The row under the pointer is tinted across names and dates |
 | Grid | Inner lines at each week and between rows; 2 px line after the name column; weekends tinted |
 | Today | Soft green column, 2 px medium green line, filled date pill |
 | Open task | Member fill with member edge, name inside |
-| Done | Fill at 45% with the member edge, check icon |
-| Due soon | Amber edge, clock icon |
-| Overdue | Red edge, warning icon |
-| Name column | Checkbox, title, who and due date; the date is colored when it needs attention |
+| Done | Fill at 45% with the member edge |
+| Due soon | Amber edge |
+| Overdue | Red edge |
+| Scrollbar | Thin |
+
+Nothing sits beside the bars, so the timeline stays clear.
 
 ## Folders
 
@@ -347,7 +358,15 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Chart: checkbox only, progress changed in the task.
 - [x] Remove outlines from rows, chips, avatars, icon buttons and titles.
 
-### 12. Check and ship
+### 12. Project page
+
+- [x] One card for header, toolbar and tasks.
+- [x] Header summary: target, done count, attention counts.
+- [x] Done tasks tucked behind a toggle.
+- [x] Chart name column: checkbox, avatar, title, due date; nothing beside the bars.
+- [x] Row highlight, matching control heights, thin scrollbar.
+
+### 13. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 

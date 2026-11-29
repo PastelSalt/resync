@@ -2,6 +2,15 @@
 
 Newest entry first.
 
+## 2026-11-29 — Project page reorganized
+
+- Header, filters and tasks share one card; a back arrow replaces the Projects button.
+- The header shows the target date, how many tasks are done, and what is overdue, blocked or due soon.
+- Done tasks are hidden behind a button, in the list and the chart.
+- Chart: the Who column became a small avatar, due dates are shorter with a warning or clock icon, and nothing sits beside the bars.
+- The row under the pointer is tinted, controls share one height and the scrollbar is thin.
+- Build, lint and 43 tests pass. Tried at 360, 800 and 1280 px. On a small phone the chart tab scrolls the page a little.
+
 ## 2026-11-29 — Calmer layout
 
 The screens felt overwhelming, so each one now does one job.

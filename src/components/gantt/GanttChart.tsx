@@ -94,9 +94,11 @@ export function GanttChart({
       sx={{
         overflow: 'auto',
         isolation: 'isolate',
-        maxHeight: { xs: 'max(320px, calc(100dvh - 430px))', sm: 'max(320px, calc(100dvh - 332px))' },
+        maxHeight: { xs: 'max(320px, calc(100dvh - 430px))', sm: 'max(320px, calc(100dvh - 370px))' },
         bgcolor: 'background.paper',
         overscrollBehaviorX: 'contain',
+        scrollbarWidth: 'thin',
+        scrollbarColor: `${COLORS.cardOutline} transparent`,
         '&:focus-visible': { outline: `3px solid ${COLORS.text}`, outlineOffset: -3 },
       }}
     >
@@ -238,6 +240,11 @@ export function GanttChart({
                 height: ROW_HEIGHT,
                 borderBottom: `1px solid ${COLORS.line}`,
                 '&:last-of-type': { borderBottom: 0 },
+                // The tint follows the pointer from the name across to the dates.
+                '@media (hover: hover)': {
+                  '&:hover': { backgroundColor: `${COLORS.primary}14` },
+                  '&:hover .gantt-name': { backgroundColor: COLORS.soft },
+                },
               }}
             >
               <NameCell

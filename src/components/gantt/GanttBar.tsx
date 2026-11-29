@@ -9,7 +9,6 @@ import { barPosition } from '../../lib/gantt.ts'
 import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText } from '../../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
-import { PROGRESS_STYLE } from '../progressStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { ROW_HEIGHT } from './sizes.ts'
 
@@ -35,12 +34,9 @@ export function GanttBar({ task, today, archived, rangeStart, dayWidth, nameWidt
   const progress = progressLabel(task.status)
   const warning = dueText(task, today, archived)
   const label = [task.title, member.name, dates, progress, warning].filter(Boolean).join(', ')
-  const dueStyle = due === 'open' ? null : STATUS_STYLE[due]
   const outline = due === 'overdue' || due === 'soon' ? STATUS_STYLE[due].outline : null
-  const stuck = task.status === 'blocked' || task.status === 'review' ? PROGRESS_STYLE[task.status] : null
 
   return (
-    <>
       <Tooltip
         disableTouchListener
         title={
@@ -104,27 +100,5 @@ export function GanttBar({ task, today, archived, rangeStart, dayWidth, nameWidt
           </Box>
         </ButtonBase>
       </Tooltip>
-      {(stuck || due !== 'open') && (
-        <Box
-          aria-hidden
-          sx={{
-            position: 'absolute',
-            zIndex: 1,
-            left: left + width + 8,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            display: 'flex',
-            gap: 0.5,
-            p: '1px',
-            borderRadius: RADIUS.pill,
-            bgcolor: COLORS.white,
-            pointerEvents: 'none',
-          }}
-        >
-          {stuck && <stuck.Icon titleAccess={progress} sx={{ color: stuck.color, fontSize: 20 }} />}
-          {dueStyle && <dueStyle.Icon sx={{ color: dueStyle.color, fontSize: 20 }} />}
-        </Box>
-      )}
-    </>
   )
 }

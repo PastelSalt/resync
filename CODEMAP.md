@@ -37,7 +37,7 @@ resync/
 │   │   ├── device.ts       Settings saved on the device, offline state
 │   │   ├── screen.ts       Phone / desktop checks
 │   │   ├── dates.ts        Date math and formatting
-│   │   ├── status.ts       Overdue, due soon, target date; sorting
+│   │   ├── status.ts       Overdue, due soon, target date; sorting, done tasks
 │   │   ├── overview.ts     Team view, search, what is new
 │   │   ├── taskForm.ts     Deadline follows the start date
 │   │   ├── gantt.ts        Chart math
@@ -51,6 +51,7 @@ resync/
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
 │   │   ├── TaskUpdates.tsx  Short dated notes on a task
 │   │   ├── ProgressTag.tsx, progressStyle.ts, statusStyle.ts
+│   │   ├── ProjectHeader.tsx, ProjectCounts.tsx  Project summary and attention counts
 │   │   ├── ProjectDialog.tsx, ProjectMenu.tsx, PersonFilterButton.tsx
 │   │   ├── Member.tsx, MemberButtons.tsx, ColorPicker.tsx
 │   │   ├── HistoryRow.tsx, PageTitle.tsx

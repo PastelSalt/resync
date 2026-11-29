@@ -8,15 +8,16 @@ import IconButton from '@mui/material/IconButton'
 import { progressLabel, type Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
 import { useMemberLookup } from '../../lib/queries.ts'
-import { dueText } from '../../lib/status.ts'
+import { dueState, dueText, shortDue } from '../../lib/status.ts'
 import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
-import { MemberChip } from '../Member.tsx'
+import { MemberAvatar } from '../Member.tsx'
 import { ProgressTag } from '../ProgressTag.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
-import { DueText, UpdateCount } from '../TaskRows.tsx'
+import { STATUS_STYLE } from '../statusStyle.ts'
+import { UpdateCount } from '../TaskRows.tsx'
 import { NAME_WIDTH, type GanttLayout } from './sizes.ts'
 
-const COLUMNS = '48px minmax(0, 1fr) 80px 132px'
+const COLUMNS = '48px minmax(0, 1fr) 112px'
 
 const cellSx = (layout: GanttLayout, background: string) => ({
   position: 'sticky',
@@ -51,8 +52,9 @@ export function NameHeader({ layout }: { layout: GanttLayout }) {
           <Box component="span" sx={{ pl: 0.5 }}>
             Task
           </Box>
-          <span>Who</span>
-          <span>Due</span>
+          <Box component="span" sx={{ textAlign: 'right', pr: 1.5 }}>
+            Due
+          </Box>
         </>
       ) : (
         <Box component="span" sx={{ pl: 1.5 }}>
@@ -72,6 +74,14 @@ interface NameCellProps {
   onStatus: (task: Task, status: Progress) => void
 }
 
+/** A warning or clock icon for a task that needs attention. */
+function DueIcon({ task, today, archived }: { task: Task; today: string; archived: boolean }) {
+  const state = dueState(task, today, archived)
+  if (state !== 'overdue' && state !== 'soon') return null
+  const { Icon, color, label } = STATUS_STYLE[state]
+  return <Icon titleAccess={label} sx={{ color, fontSize: 16 }} />
+}
+
 export function NameCell({ task, layout, today, archived, onOpen, onStatus }: NameCellProps) {
   const member = useMemberLookup()(task.assigneeId)
   const done = task.status === 'done'
@@ -80,7 +90,7 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
   if (layout !== 'full') {
     const { Icon, color } = PROGRESS_STYLE[task.status]
     return (
-      <Box sx={cellSx(layout, COLORS.white)}>
+      <Box className="gantt-name" sx={cellSx(layout, COLORS.white)}>
         <ButtonBase
           onClick={() => onOpen(task)}
           title={task.title}
@@ -113,6 +123,7 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
               }}
             />
             {member.shortName}
+            <DueIcon task={task} today={today} archived={archived} />
             {task.status !== 'todo' && (
               <Icon titleAccess={progressLabel(task.status)} sx={{ color, fontSize: 16 }} />
             )}
@@ -122,8 +133,13 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
     )
   }
 
+  const state = dueState(task, today, archived)
+  const flagged = state === 'overdue' || state === 'soon'
   return (
-    <Box sx={{ ...cellSx(layout, COLORS.white), display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center' }}>
+    <Box
+      className="gantt-name"
+      sx={{ ...cellSx(layout, COLORS.white), display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center' }}
+    >
       <Checkbox
         checked={done}
         disabled={archived}
@@ -140,14 +156,13 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
             height: 44,
             minWidth: 0,
             justifyContent: 'flex-start',
-            gap: 0.5,
-            px: 0.5,
+            gap: 0.75,
             borderRadius: RADIUS.control,
             color: 'text.secondary',
             fontSize: SMALL_TEXT,
-            '&:hover': { bgcolor: COLORS.soft },
           }}
         >
+          <MemberAvatar id={task.assigneeId} size={26} />
           <Box component="span" sx={{ ...titleSx, fontSize: '1rem' }}>
             {task.title}
           </Box>
@@ -162,17 +177,28 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Open link for ${task.title}`}
-            sx={{ width: 32, height: 32, minWidth: 32, minHeight: 32, mr: 0.5 }}
+            sx={{ width: 32, height: 32, minWidth: 32, minHeight: 32 }}
           >
             <LinkIcon sx={{ fontSize: 18 }} />
           </IconButton>
         )}
       </Box>
-      <Box sx={{ minWidth: 0 }}>
-        <MemberChip id={task.assigneeId} />
-      </Box>
-      <Box title={dueText(task, today, archived) ?? undefined} sx={{ fontSize: SMALL_TEXT, color: 'text.secondary' }}>
-        <DueText task={task} today={today} archived={archived} />
+      <Box
+        title={dueText(task, today, archived) ?? undefined}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          gap: 0.5,
+          pr: 1.5,
+          fontSize: SMALL_TEXT,
+          whiteSpace: 'nowrap',
+          fontWeight: flagged ? 600 : 400,
+          color: flagged ? STATUS_STYLE[state].color : 'text.secondary',
+        }}
+      >
+        <DueIcon task={task} today={today} archived={archived} />
+        {shortDue(task, today, archived)}
       </Box>
     </Box>
   )

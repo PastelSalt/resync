@@ -113,43 +113,52 @@ Hi, Kyle
 
 ### Project
 
-Desktop: list and chart side by side, with rows lined up.
+Everything about one project sits in **one card**, read from top to bottom: what it is, how it is going, how to view it, the tasks.
+
+Desktop:
 
 ```
 +----------------------------------------------------------------------+
 | Resync     Home   Projects   Team   More          (s) (bell) (o)     |
 +----------------------------------------------------------------------+
-| < Projects  Project name [Everyone v] [Day|Week] [Today] [+ Add task]|
-+--------------------------------+-------------------------------------+
-|     Task        Who     Due    | Dec 1   2   3   4   5   6   7   8   |
-| [ ] Wireframes  Kyle    Dec 3  | (=========)     :                   |
-| [ ] Database    Yhvhan  Dec 5  |         (=======:===)               |
-| [ ] Gantt UI    Carlos  Dec 8  |                 :   (===========)   |
-+--------------------------------+-----------------:-------------------+
-                                                 today
+| <-  Project name                                    [+ Add task]  :  |
+|     Description                                                      |
+|     Target Dec 15, 16 days left   2 of 8 done   2 overdue  1 blocked |
+|----------------------------------------------------------------------|
+| [Everyone v]                                   [Today] [ Day | Week ]|
+|----------------------------------------------------------------------|
+| Task                 Due       | Dec 1   2   3   4   5   6   7   8   |
+| [ ] (K) Wireframes   ! Dec 3   | (=========)     :                   |
+| [ ] (Y) Database     Tomorrow  |         (=======:===)               |
+| [ ] (C) Gantt UI     Dec 8     |                 :   (===========)   |
+|----------------------------------------------------------------------|
+|                          [ Show 2 done tasks ]                       |
++----------------------------------------------------------------------+
 ```
 
-Phone: two tabs, **Tasks** and **Chart**.
+Phone: the same card, with two tabs, **Tasks** and **Chart**.
 
 ```
 +------------------------+    +------------------------+
-| <  Project name        |    | <  Project name        |
+| <- Project name      : |    | <- Project name      : |
+| 2 of 8 done  2 overdue |    | 2 of 8 done  2 overdue |
 | [ Tasks ]   Chart      |    |   Tasks    [ Chart ]   |
 | [Everyone v]           |    | [P] [Day|Wk] [T] [+]   |
-| +--------------------+ |    |           3  4  5  6   |
-| |[ ] Wireframes      | |    | Wirefr.  ===)  :       |
-| |    (Kyle)  Dec 3   | |    | Database (=====:==)    |
-| +--------------------+ |    | Gantt UI       :  (=== |
-| +--------------------+ |    |                :       |
-| |[ ] Database        | |    |   swipe sideways ->    |
-| |    (Yhvhan) Dec 5  | |    |                        |
-| +--------------------+ |    |                        |
+| [ ] Wireframes         |    |           3  4  5  6   |
+|     Kyle  Overdue      |    | Wirefr.  ===)  :       |
+| [ ] Database           |    | Database (=====:==)    |
+|     Yhvhan  Tomorrow   |    |                :       |
+| [ Show 2 done tasks ]  |    | [ Show 2 done tasks ]  |
 |          [+ Add task]  |    |                        |
 |Home Projects Team More |    |Home Projects Team More |
 +------------------------+    +------------------------+
 ```
 
-The **person filter** shows everyone, only you, or one member, in both the list and the chart. The device remembers it, and a message appears if that person has no tasks in the project. A phone remembers the open tab when the page reloads.
+- The header counts finished tasks and names only what needs attention: overdue, blocked and due soon.
+- **Done tasks are tucked away** under a button at the bottom, in the list and the chart. When everything shown is done, they appear without asking.
+- The **person filter** shows everyone, only you, or one member. The device remembers it, and a message appears if that person has no tasks in the project.
+- Filters sit on the left; view controls (**Today**, **Day / Week**) on the right.
+- A phone remembers the open tab when the page reloads.
 
 ### History
 
@@ -217,11 +226,11 @@ The only chart view of the schedule.
 - One row per task, bar from start date to deadline, in the responsible person's color.
 - Dashed **today** line and a **Today** button that scrolls to it.
 - **Done:** faded bar with a check mark.
-- **Blocked** and **For review** show their own icon after the bar.
+- Progress such as **Blocked** shows next to the task name, not beside the bar.
 - A project's target date shows as a flagged line.
 - The name on a bar stays visible when the bar starts off screen.
-- **Due soon** (not done, deadline today or within 2 days): amber outline and clock icon, with "Due today", "Due tomorrow" or "Due in 2 days" in the list.
-- **Overdue** (deadline passed, not done): red outline and warning icon, also shown in the list.
+- **Due soon** (not done, deadline today or within 2 days): amber bar outline, with a clock icon and "Today", "Tomorrow" or "In 2 days" in the task column.
+- **Overdue** (deadline passed, not done): red bar outline, with a warning icon and red date in the task column.
 - Archived projects show no due-soon or overdue warnings.
 - Day and week zoom.
 - Date header and task names stay in place while scrolling.
