@@ -1,6 +1,8 @@
-import HistoryIcon from '@mui/icons-material/HistoryRounded'
+import FolderIcon from '@mui/icons-material/FolderRounded'
 import HomeIcon from '@mui/icons-material/HomeRounded'
 import MenuIcon from '@mui/icons-material/MenuRounded'
+import BellIcon from '@mui/icons-material/NotificationsRounded'
+import PeopleIcon from '@mui/icons-material/PeopleAltRounded'
 import SearchIcon from '@mui/icons-material/SearchRounded'
 import WifiOffIcon from '@mui/icons-material/WifiOffRounded'
 import Alert from '@mui/material/Alert'
@@ -11,11 +13,12 @@ import BottomNavigationAction from '@mui/material/BottomNavigationAction'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
-import Chip from '@mui/material/Chip'
 import Container from '@mui/material/Container'
+import IconButton from '@mui/material/IconButton'
 import Paper from '@mui/material/Paper'
 import Toolbar from '@mui/material/Toolbar'
-import { useEffect, type ReactNode } from 'react'
+import Typography from '@mui/material/Typography'
+import { useEffect } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import { isSampleData } from '../lib/api/index.ts'
@@ -27,22 +30,32 @@ import { MemberAvatar } from './Member.tsx'
 
 const NAV = [
   { to: '/', label: 'Home', icon: <HomeIcon /> },
-  { to: '/search', label: 'Search', icon: <SearchIcon /> },
-  { to: '/history', label: 'History', icon: <HistoryIcon /> },
+  { to: '/projects', label: 'Projects', icon: <FolderIcon /> },
+  { to: '/team', label: 'Team', icon: <PeopleIcon /> },
   { to: '/more', label: 'More', icon: <MenuIcon /> },
 ]
 
+/** The navigation item to mark, or null on pages reached from the top bar. */
 function section(path: string) {
-  if (path.startsWith('/search')) return '/search'
-  if (path.startsWith('/history')) return '/history'
+  if (path === '/') return '/'
+  if (path.startsWith('/projects')) return '/projects'
+  if (path.startsWith('/team')) return '/team'
   if (path.startsWith('/more') || path.startsWith('/trash')) return '/more'
-  return '/'
+  return null
 }
 
 const currentPage = {
   backgroundColor: COLORS.selected,
+  borderColor: COLORS.outline,
   color: COLORS.selectedText,
-  '&:hover': { backgroundColor: COLORS.selected },
+  '&:hover': { backgroundColor: COLORS.selected, borderColor: COLORS.outline },
+}
+
+/** Navigation items carry an outline only when they are the current page. */
+const otherPage = {
+  borderColor: 'transparent',
+  backgroundColor: 'transparent',
+  '&:hover': { backgroundColor: COLORS.soft, borderColor: 'transparent' },
 }
 
 export function Layout({ memberId }: { memberId: MemberId }) {
@@ -62,17 +75,9 @@ export function Layout({ memberId }: { memberId: MemberId }) {
     if (seenId === null && newestId !== null) markSeen()
   }, [seenId, newestId, markSeen])
 
-  const newCount = active === '/history' ? 0 : fresh.length
-  const badge = (to: string, content: ReactNode) =>
-    to === '/history' && newCount > 0 ? (
-      <Badge badgeContent={newCount} max={9} color="primary">
-        {content}
-      </Badge>
-    ) : (
-      content
-    )
-  const navLabel = (to: string, label: string) =>
-    to === '/history' && newCount > 0 ? `${label}, ${newCount} new` : undefined
+  const onHistory = pathname.startsWith('/history')
+  const onSearch = pathname.startsWith('/search')
+  const newCount = onHistory ? 0 : fresh.length
 
   return (
     <Box sx={{ minHeight: '100dvh', pb: { xs: 'calc(68px + env(safe-area-inset-bottom))', sm: 0 } }}>
@@ -82,7 +87,7 @@ export function Layout({ memberId }: { memberId: MemberId }) {
         elevation={0}
         sx={{ bgcolor: 'background.paper', borderBottom: BORDER.card, pt: 'env(safe-area-inset-top)' }}
       >
-        <Toolbar sx={{ gap: 1 }}>
+        <Toolbar sx={{ gap: { xs: 0.5, sm: 1 } }}>
           <ButtonBase
             component={Link}
             to="/"
@@ -95,17 +100,16 @@ export function Layout({ memberId }: { memberId: MemberId }) {
           </ButtonBase>
 
           {!phone && (
-            <Box component="nav" sx={{ display: 'flex', gap: 1, ml: 3 }}>
+            <Box component="nav" sx={{ display: 'flex', gap: 0.5, ml: 2 }}>
               {NAV.map((item) => (
                 <Button
                   key={item.to}
                   component={Link}
                   to={item.to}
                   aria-current={active === item.to ? 'page' : undefined}
-                  aria-label={navLabel(item.to, item.label)}
-                  sx={active === item.to ? currentPage : undefined}
+                  sx={active === item.to ? currentPage : otherPage}
                 >
-                  {badge(item.to, <Box component="span" sx={{ px: 0.5 }}>{item.label}</Box>)}
+                  {item.label}
                 </Button>
               ))}
             </Box>
@@ -113,26 +117,31 @@ export function Layout({ memberId }: { memberId: MemberId }) {
 
           <Box sx={{ flex: 1 }} />
 
-          {isSampleData && <Chip label="Sample data" size="small" />}
+          {isSampleData && !phone && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', mr: 1 }}>
+              Sample data
+            </Typography>
+          )}
+          <IconButton component={Link} to="/search" aria-label="Search" sx={onSearch ? currentPage : undefined}>
+            <SearchIcon />
+          </IconButton>
+          <IconButton
+            component={Link}
+            to="/history"
+            aria-label={newCount > 0 ? `History, ${newCount} new` : 'History'}
+            sx={onHistory ? currentPage : undefined}
+          >
+            <Badge badgeContent={newCount} max={9} color="primary">
+              <BellIcon />
+            </Badge>
+          </IconButton>
           <ButtonBase
             component={Link}
             to="/more"
             aria-label={`You are ${member.name}. Change name or color`}
-            sx={{
-              display: 'flex',
-              gap: 1,
-              minHeight: 44,
-              minWidth: 44,
-              justifyContent: 'center',
-              pl: { sm: 0.5 },
-              pr: { sm: 1.5 },
-              borderRadius: RADIUS.pill,
-              border: { sm: BORDER.control },
-              fontWeight: 500,
-            }}
+            sx={{ minHeight: 44, minWidth: 44, borderRadius: '50%' }}
           >
             <MemberAvatar id={memberId} />
-            {!phone && <span>{member.shortName}</span>}
           </ButtonBase>
         </Toolbar>
       </AppBar>
@@ -161,14 +170,13 @@ export function Layout({ memberId }: { memberId: MemberId }) {
             pb: 'env(safe-area-inset-bottom)',
           }}
         >
-          <BottomNavigation showLabels value={active} sx={{ height: 68, bgcolor: 'transparent' }}>
+          <BottomNavigation showLabels value={active ?? false} sx={{ height: 68, bgcolor: 'transparent' }}>
             {NAV.map((item) => (
               <BottomNavigationAction
                 key={item.to}
                 value={item.to}
                 label={item.label}
-                aria-label={navLabel(item.to, item.label)}
-                icon={badge(item.to, item.icon)}
+                icon={item.icon}
                 component={Link}
                 to={item.to}
               />

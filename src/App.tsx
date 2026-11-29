@@ -14,7 +14,9 @@ import { HomePage } from './pages/HomePage.tsx'
 import { MorePage } from './pages/MorePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { ProjectPage } from './pages/ProjectPage.tsx'
+import { ProjectsPage } from './pages/ProjectsPage.tsx'
 import { SearchPage } from './pages/SearchPage.tsx'
+import { TeamPage } from './pages/TeamPage.tsx'
 import { TrashPage } from './pages/TrashPage.tsx'
 import { WhoAreYouPage } from './pages/WhoAreYouPage.tsx'
 
@@ -37,6 +39,8 @@ const router = createBrowserRouter([
     element: <Root />,
     children: [
       { index: true, element: <WithMember page={(id) => <HomePage memberId={id} />} /> },
+      { path: 'projects', element: <ProjectsPage /> },
+      { path: 'team', element: <TeamPage /> },
       { path: 'projects/:id', element: <WithMember page={(id) => <ProjectPage memberId={id} />} /> },
       { path: 'search', element: <WithMember page={(id) => <SearchPage memberId={id} />} /> },
       // A new key re-reads what is new when the name changes.

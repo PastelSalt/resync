@@ -2,7 +2,6 @@
 import SearchIcon from '@mui/icons-material/SearchRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import ButtonBase from '@mui/material/ButtonBase'
 import Card from '@mui/material/Card'
 import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
@@ -12,18 +11,14 @@ import { useSearchParams } from 'react-router'
 import { isMemberId, MEMBERS, type MemberId } from '../../shared/members.js'
 import { isProgress, PROGRESS } from '../../shared/progress.js'
 import type { AssignedTask } from '../../shared/types.js'
-import { DueLabel } from '../components/DueLabel.tsx'
-import { MemberChip } from '../components/Member.tsx'
 import { PageTitle, SectionLabel } from '../components/PageTitle.tsx'
-import { ProgressMenu } from '../components/ProgressMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
-import { UpdateCount } from '../components/TaskList.tsx'
+import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
-import { formatDay, todayString } from '../lib/dates.ts'
+import { todayString } from '../lib/dates.ts'
 import { searchTasks, type PersonFilter, type ProgressFilter } from '../lib/overview.ts'
 import { useMemberLookup, useTasks } from '../lib/queries.ts'
-import { RADIUS, SMALL_TEXT } from '../theme/colors.ts'
 
 export function SearchPage({ memberId }: { memberId: MemberId }) {
   const [params, setParams] = useSearchParams()
@@ -37,7 +32,7 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
   const tasks = useTasks()
   const lookup = useMemberLookup()
   const actions = useActions()
-  const [editing, setEditing] = useState<{ task: AssignedTask; focusUpdates?: boolean } | null>(null)
+  const [editing, setEditing] = useState<{ task: AssignedTask } | null>(null)
   const today = todayString()
   const results = searchTasks(tasks.data ?? [], { query, person, progress }, memberId)
 
@@ -122,63 +117,16 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
           <Box role="status">
             <SectionLabel>{results.length === 1 ? '1 task' : `${results.length} tasks`}</SectionLabel>
           </Box>
-          <Box component="ul" sx={{ display: 'grid', gap: 1.5, m: 0, p: 0, listStyle: 'none' }}>
-            {results.map((task) => (
-              <Card
-                component="li"
-                key={task.id}
-                sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, p: 1 }}
-              >
-                <ButtonBase
-                  onClick={() => setEditing({ task })}
-                  sx={{
-                    flex: '1 1 260px',
-                    minWidth: 0,
-                    display: 'grid',
-                    justifyItems: 'start',
-                    justifyContent: 'stretch',
-                    gap: 0.5,
-                    p: 1,
-                    textAlign: 'left',
-                    borderRadius: RADIUS.control,
-                  }}
-                >
-                  <Box component="span" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>
-                    {task.title}
-                  </Box>
-                  <Box
-                    component="span"
-                    sx={{
-                      display: 'flex',
-                      flexWrap: 'wrap',
-                      alignItems: 'center',
-                      columnGap: 1,
-                      rowGap: 0.5,
-                      color: 'text.secondary',
-                      fontSize: SMALL_TEXT,
-                    }}
-                  >
-                    <MemberChip id={task.assigneeId} />
-                    <span>{task.projectName}</span>
-                    <span>Due {formatDay(task.deadline, today)}</span>
-                    <DueLabel task={task} today={today} archived={false} />
-                    <UpdateCount count={task.updateCount} />
-                  </Box>
-                </ButtonBase>
-                <Box sx={{ px: 1 }}>
-                  <ProgressMenu
-                    value={task.status}
-                    taskTitle={task.title}
-                    onChange={(status) =>
-                      void actions.setStatus(task, status, () =>
-                        setEditing({ task: { ...task, status }, focusUpdates: true }),
-                      )
-                    }
-                  />
-                </Box>
-              </Card>
-            ))}
-          </Box>
+          <Card sx={{ overflow: 'hidden' }}>
+            <TaskRows
+              tasks={results}
+              today={today}
+              showPerson
+              showProject
+              onOpen={(task) => setEditing({ task })}
+              onToggleDone={(task) => void actions.setStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
+            />
+          </Card>
         </Box>
       )}
 
@@ -190,7 +138,6 @@ export function SearchPage({ memberId }: { memberId: MemberId }) {
           task={editing.task}
           defaultAssignee={memberId}
           readOnly={false}
-          focusUpdates={editing.focusUpdates}
           onClose={() => setEditing(null)}
         />
       )}

@@ -7,18 +7,16 @@ import Checkbox from '@mui/material/Checkbox'
 import IconButton from '@mui/material/IconButton'
 import { progressLabel, type Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
-import { formatDay } from '../../lib/dates.ts'
 import { useMemberLookup } from '../../lib/queries.ts'
-import { dueState, dueText } from '../../lib/status.ts'
+import { dueText } from '../../lib/status.ts'
 import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
-import { DueLabel } from '../DueLabel.tsx'
 import { MemberChip } from '../Member.tsx'
+import { ProgressTag } from '../ProgressTag.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
-import { ProgressMenu } from '../ProgressMenu.tsx'
-import { UpdateCount } from '../TaskList.tsx'
+import { DueText, UpdateCount } from '../TaskRows.tsx'
 import { NAME_WIDTH, type GanttLayout } from './sizes.ts'
 
-const COLUMNS = '48px minmax(0, 1fr) 56px 80px 136px'
+const COLUMNS = '48px minmax(0, 1fr) 80px 132px'
 
 const cellSx = (layout: GanttLayout, background: string) => ({
   position: 'sticky',
@@ -53,7 +51,6 @@ export function NameHeader({ layout }: { layout: GanttLayout }) {
           <Box component="span" sx={{ pl: 0.5 }}>
             Task
           </Box>
-          <span />
           <span>Who</span>
           <span>Due</span>
         </>
@@ -77,7 +74,6 @@ interface NameCellProps {
 
 export function NameCell({ task, layout, today, archived, onOpen, onStatus }: NameCellProps) {
   const member = useMemberLookup()(task.assigneeId)
-  const due = dueState(task, today, archived)
   const done = task.status === 'done'
   const titleSx = { ...ellipsis, fontWeight: 500, color: done ? 'text.secondary' : 'text.primary' }
 
@@ -114,7 +110,6 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
                 height: 12,
                 borderRadius: '50%',
                 bgcolor: member.color.hex,
-                border: `1.5px solid ${member.color.edge}`,
               }}
             />
             {member.shortName}
@@ -127,8 +122,6 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
     )
   }
 
-  const date = formatDay(task.deadline, today)
-  const flagged = due === 'overdue' || due === 'soon'
   return (
     <Box sx={{ ...cellSx(layout, COLORS.white), display: 'grid', gridTemplateColumns: COLUMNS, alignItems: 'center' }}>
       <Checkbox
@@ -160,6 +153,7 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
           </Box>
           {task.notes && <NotesIcon titleAccess="Has notes" sx={{ fontSize: 18 }} />}
           <UpdateCount count={task.updateCount} />
+          <ProgressTag status={task.status} iconOnly />
         </ButtonBase>
         {task.link && (
           <IconButton
@@ -174,24 +168,11 @@ export function NameCell({ task, layout, today, archived, onOpen, onStatus }: Na
           </IconButton>
         )}
       </Box>
-      <Box sx={{ justifySelf: 'center' }}>
-        <ProgressMenu
-          variant="icon"
-          value={task.status}
-          taskTitle={task.title}
-          disabled={archived}
-          onChange={(status) => onStatus(task, status)}
-        />
-      </Box>
       <Box sx={{ minWidth: 0 }}>
         <MemberChip id={task.assigneeId} />
       </Box>
-      {/* Tasks that need attention show a chip; the date stays in its tooltip. */}
-      <Box
-        title={flagged ? `${dueText(task, today, archived)} · ${date}` : undefined}
-        sx={{ fontSize: SMALL_TEXT, whiteSpace: 'nowrap', color: 'text.secondary' }}
-      >
-        {flagged ? <DueLabel task={task} today={today} archived={archived} /> : date}
+      <Box title={dueText(task, today, archived) ?? undefined} sx={{ fontSize: SMALL_TEXT, color: 'text.secondary' }}>
+        <DueText task={task} today={today} archived={archived} />
       </Box>
     </Box>
   )

@@ -14,14 +14,11 @@ export function matchesPerson(assigneeId: MemberId, filter: PersonFilter, me: Me
 export function teamSummary(tasks: AssignedTask[], today: string) {
   return MEMBERS.map(({ id }) => {
     const open = tasks.filter((task) => task.assigneeId === id && task.status !== 'done')
-    const count = (status: Progress) => open.filter((task) => task.status === status).length
     return {
       id,
       open: open.length,
       overdue: open.filter((task) => dueState(task, today) === 'overdue').length,
-      blocked: count('blocked'),
-      inProgress: count('in_progress'),
-      review: count('review'),
+      blocked: open.filter((task) => task.status === 'blocked').length,
     }
   })
 }

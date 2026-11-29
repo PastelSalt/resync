@@ -9,7 +9,6 @@ import { barPosition } from '../../lib/gantt.ts'
 import { useMemberLookup } from '../../lib/queries.ts'
 import { dueState, dueText } from '../../lib/status.ts'
 import { COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
-import { IconBadge } from '../DueLabel.tsx'
 import { PROGRESS_STYLE } from '../progressStyle.ts'
 import { STATUS_STYLE } from '../statusStyle.ts'
 import { ROW_HEIGHT } from './sizes.ts'
@@ -36,6 +35,7 @@ export function GanttBar({ task, today, archived, rangeStart, dayWidth, nameWidt
   const progress = progressLabel(task.status)
   const warning = dueText(task, today, archived)
   const label = [task.title, member.name, dates, progress, warning].filter(Boolean).join(', ')
+  const dueStyle = due === 'open' ? null : STATUS_STYLE[due]
   const outline = due === 'overdue' || due === 'soon' ? STATUS_STYLE[due].outline : null
   const stuck = task.status === 'blocked' || task.status === 'review' ? PROGRESS_STYLE[task.status] : null
 
@@ -77,7 +77,6 @@ export function GanttBar({ task, today, archived, rangeStart, dayWidth, nameWidt
               display: 'flex',
               borderRadius: RADIUS.bar,
               bgcolor: COLORS.white,
-              boxShadow: outline ? `0 0 0 2px ${COLORS.white}, 0 0 0 4px ${outline}` : 'none',
             }}
           >
             <Box
@@ -90,7 +89,8 @@ export function GanttBar({ task, today, archived, rangeStart, dayWidth, nameWidt
                 fontWeight: 500,
                 whiteSpace: 'nowrap',
                 borderRadius: RADIUS.bar,
-                border: `1.5px solid ${member.color.edge}`,
+                // One outline only: it turns red or amber when the task needs attention.
+                border: outline ? `2px solid ${outline}` : `1.5px solid ${member.color.edge}`,
                 bgcolor: task.status === 'done' ? alpha(member.color.hex, 0.45) : member.color.hex,
                 color: COLORS.text,
               }}
@@ -115,11 +115,14 @@ export function GanttBar({ task, today, archived, rangeStart, dayWidth, nameWidt
             transform: 'translateY(-50%)',
             display: 'flex',
             gap: 0.5,
+            p: '1px',
+            borderRadius: RADIUS.pill,
+            bgcolor: COLORS.white,
             pointerEvents: 'none',
           }}
         >
-          {stuck && <IconBadge {...stuck} label={progress} />}
-          {due !== 'open' && <IconBadge {...STATUS_STYLE[due]} />}
+          {stuck && <stuck.Icon titleAccess={progress} sx={{ color: stuck.color, fontSize: 20 }} />}
+          {dueStyle && <dueStyle.Icon sx={{ color: dueStyle.color, fontSize: 20 }} />}
         </Box>
       )}
     </>

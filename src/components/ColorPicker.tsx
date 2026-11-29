@@ -37,7 +37,8 @@ export function ColorPicker({ memberId }: { memberId: MemberId }) {
               gap: 0.5,
               p: 1,
               borderRadius: RADIUS.control,
-              border: `2px ${owner ? 'dashed' : 'solid'} ${selected ? COLORS.outline : COLORS.cardOutline}`,
+              // Only your own color is outlined; taken ones are faded and named.
+              border: `2px solid ${selected ? COLORS.outline : 'transparent'}`,
               bgcolor: selected ? COLORS.selected : COLORS.white,
             }}
           >

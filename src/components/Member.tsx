@@ -17,7 +17,6 @@ export function MemberAvatar({ id, size = 32 }: { id: MemberId; size?: number })
         fontWeight: 600,
         bgcolor: member.color.hex,
         color: COLORS.text,
-        border: `1.5px solid ${member.color.edge}`,
       }}
     >
       {member.shortName[0]}
@@ -39,7 +38,6 @@ export function MemberChip({ id }: { id: MemberId }) {
         py: '1px',
         borderRadius: RADIUS.pill,
         bgcolor: member.color.hex,
-        border: `1.5px solid ${member.color.edge}`,
         color: COLORS.text,
         fontSize: SMALL_TEXT,
         fontWeight: 500,

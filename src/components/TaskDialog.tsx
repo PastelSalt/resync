@@ -1,6 +1,5 @@
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded'
-import FolderIcon from '@mui/icons-material/FolderRounded'
 import LinkIcon from '@mui/icons-material/OpenInNewRounded'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -30,8 +29,11 @@ import { useActions } from './useActions.ts'
 import { useMessages } from './useMessages.ts'
 
 interface TaskDialogProps {
-  projectId: string
-  projectName: string
+  /** The task's project. Leave empty to let the person choose from `projects`. */
+  projectId?: string
+  projectName?: string
+  /** Projects a new task can go into. */
+  projects?: { id: string; name: string }[]
   /** Offer a way to the project, for forms opened from somewhere else. */
   showProjectLink?: boolean
   /** Leave empty to add a new task. */
@@ -39,8 +41,6 @@ interface TaskDialogProps {
   defaultAssignee: MemberId
   /** Archived projects can be viewed but not changed. */
   readOnly: boolean
-  /** Put the cursor in the update box, after "Say why". */
-  focusUpdates?: boolean
   onClose: () => void
 }
 
@@ -50,11 +50,11 @@ const toDate = (value: Dayjs | null) => (value?.isValid() && value.year() >= 200
 export function TaskDialog({
   projectId,
   projectName,
+  projects = [],
   showProjectLink,
   task,
   defaultAssignee,
   readOnly,
-  focusUpdates,
   onClose,
 }: TaskDialogProps) {
   const blank = () => ({
@@ -66,6 +66,11 @@ export function TaskDialog({
     notes: task?.notes ?? '',
     link: task?.link ?? '',
   })
+  const choosing = !task && !projectId
+  const [chosen, setChosen] = useState('')
+  // With only one project there is nothing to choose.
+  const target = projectId ?? (chosen || (projects.length === 1 ? projects[0].id : ''))
+
   const [initial, setInitial] = useState(blank)
   const [title, setTitle] = useState(initial.title)
   const [assigneeId, setAssigneeId] = useState<MemberId>(initial.assigneeId)
@@ -74,7 +79,10 @@ export function TaskDialog({
   const [deadline, setDeadline] = useState<Dayjs | null>(initial.deadline ? dayjs(initial.deadline) : null)
   const [notes, setNotes] = useState(initial.notes)
   const [link, setLink] = useState(initial.link)
-  const [more, setMore] = useState(Boolean(task?.notes || task?.link))
+  // Open from the start when there is something in there worth seeing.
+  const [more, setMore] = useState(
+    Boolean(task && (task.notes || task.link || task.updateCount > 0 || task.status === 'blocked')),
+  )
   const [submitted, setSubmitted] = useState(false)
   const [draft, setDraft] = useState('')
   const [moved, setMoved] = useState(false)
@@ -95,12 +103,15 @@ export function TaskDialog({
     link,
   }
   const errors = submitted ? validateTask(values) : {}
+  const projectError = submitted && !target ? 'Pick a project' : undefined
   const dirty =
     !readOnly &&
-    (draft.trim() !== '' || (Object.keys(initial) as (keyof typeof initial)[]).some((key) => initial[key] !== values[key]))
+    (draft.trim() !== '' ||
+      chosen !== '' ||
+      (Object.keys(initial) as (keyof typeof initial)[]).some((key) => initial[key] !== values[key]))
 
   const save = useChange((input: typeof values) =>
-    task ? api.updateTask(task.id, input) : api.createTask(projectId, input),
+    task ? api.updateTask(task.id, input) : api.createTask(target, input),
   )
 
   function changeStart(next: Dayjs | null) {
@@ -113,7 +124,7 @@ export function TaskDialog({
     lastStart.current = date
   }
 
-  /** Clears the form for the next task, keeping who and when it starts. */
+  /** Clears the form for the next task, keeping the project, who and when it starts. */
   function startAnother() {
     const next = { ...blank(), assigneeId, startDate: values.startDate }
     setInitial(next)
@@ -133,8 +144,10 @@ export function TaskDialog({
     if (readOnly || save.isPending) return
     setSubmitted(true)
     const found = validateTask(values)
-    if (found.notes || found.link) setMore(true)
-    if (Object.keys(found).length > 0) return
+    // Show the hidden part when the problem is in there, or caused by the start date.
+    const startsLater = Boolean(values.deadline) && values.deadline < values.startDate
+    if (found.notes || found.link || found.startDate || startsLater) setMore(true)
+    if (!target || Object.keys(found).length > 0) return
     save.mutate(values, {
       onSuccess: () => {
         showMessage({ text: task ? 'Task saved' : `Added “${values.title.trim()}”` })
@@ -144,9 +157,38 @@ export function TaskDialog({
     })
   }
 
-  const dateProps = (error: string | undefined, help?: string) => ({
-    textField: { fullWidth: true, required: true, error: Boolean(error), helperText: error ?? help },
-  })
+  const progressField = (
+    <TextField
+      select
+      label="Progress"
+      value={status}
+      onChange={(event) => {
+        const next = event.target.value as Progress
+        setStatus(next)
+        if (next === 'blocked') setMore(true)
+      }}
+      disabled={readOnly}
+      helperText={
+        status !== 'blocked' || readOnly
+          ? undefined
+          : task
+            ? 'Say why in an update below'
+            : 'After saving, open the task to say why'
+      }
+    >
+      {PROGRESS.map((item) => {
+        const { Icon, color } = PROGRESS_STYLE[item.key]
+        return (
+          <MenuItem key={item.key} value={item.key}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Icon sx={{ color, fontSize: 22 }} />
+              {item.label}
+            </Box>
+          </MenuItem>
+        )
+      })}
+    </TextField>
+  )
 
   return (
     <ResponsiveDialog
@@ -187,20 +229,39 @@ export function TaskDialog({
         )
       }
     >
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-        <FolderIcon aria-hidden sx={{ color: 'primary.main' }} />
-        <Typography sx={{ flex: 1, minWidth: 0, color: 'text.secondary', overflowWrap: 'anywhere' }}>
-          In <strong>{projectName}</strong>
-        </Typography>
-        {/* Hidden while there are typed changes, which leaving would lose. */}
-        {showProjectLink && !dirty && (
-          <Button component={Link} to={`/projects/${projectId}`} onClick={onClose}>
-            Open project
-          </Button>
-        )}
-      </Box>
+      {projectName && (
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          <Typography sx={{ flex: 1, minWidth: 0, color: 'text.secondary', overflowWrap: 'anywhere' }}>
+            In <strong>{projectName}</strong>
+          </Typography>
+          {/* Hidden while there are typed changes, which leaving would lose. */}
+          {showProjectLink && !dirty && (
+            <Button component={Link} to={`/projects/${projectId}`} onClick={onClose}>
+              Open project
+            </Button>
+          )}
+        </Box>
+      )}
 
       {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
+
+      {choosing && (
+        <TextField
+          select
+          required
+          label="Project"
+          value={target}
+          onChange={(event) => setChosen(event.target.value)}
+          error={Boolean(projectError)}
+          helperText={projectError}
+        >
+          {projects.map((project) => (
+            <MenuItem key={project.id} value={project.id}>
+              {project.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      )}
 
       <TextField
         autoFocus={!task}
@@ -234,34 +295,6 @@ export function TaskDialog({
           ))}
         </TextField>
 
-        <TextField
-          select
-          label="Progress"
-          value={status}
-          onChange={(event) => setStatus(event.target.value as Progress)}
-          disabled={readOnly}
-        >
-          {PROGRESS.map((item) => {
-            const { Icon, color } = PROGRESS_STYLE[item.key]
-            return (
-              <MenuItem key={item.key} value={item.key}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Icon sx={{ color, fontSize: 22 }} />
-                  {item.label}
-                </Box>
-              </MenuItem>
-            )
-          })}
-        </TextField>
-
-        <DatePicker
-          label="Start date"
-          format="MMM D, YYYY"
-          value={start}
-          onChange={changeStart}
-          readOnly={readOnly}
-          slotProps={dateProps(errors.startDate)}
-        />
         <DatePicker
           label="Deadline"
           format="MMM D, YYYY"
@@ -272,8 +305,18 @@ export function TaskDialog({
           }}
           minDate={start?.isValid() ? start : undefined}
           readOnly={readOnly}
-          slotProps={dateProps(errors.deadline, moved ? 'Moved to keep the same length' : undefined)}
+          slotProps={{
+            textField: {
+              fullWidth: true,
+              required: true,
+              error: Boolean(errors.deadline),
+              helperText: errors.deadline ?? (moved ? 'Moved to keep the same length' : undefined),
+            },
+          }}
         />
+
+        {/* An existing task shows its progress up front: this is where it changes. */}
+        {task && progressField}
       </Box>
 
       <Box>
@@ -285,7 +328,23 @@ export function TaskDialog({
           More details
         </Button>
         <Collapse in={more}>
-          <Box sx={{ display: 'grid', gap: 2, pt: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, pt: 2 }}>
+            {!task && progressField}
+            <DatePicker
+              label="Start date"
+              format="MMM D, YYYY"
+              value={start}
+              onChange={changeStart}
+              readOnly={readOnly}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  required: true,
+                  error: Boolean(errors.startDate),
+                  helperText: errors.startDate,
+                },
+              }}
+            />
             <TextField
               label="Notes"
               multiline
@@ -317,19 +376,10 @@ export function TaskDialog({
                 Open link
               </Button>
             )}
+            {task && <TaskUpdates taskId={task.id} readOnly={readOnly} draft={draft} onDraftChange={setDraft} />}
           </Box>
         </Collapse>
       </Box>
-
-      {task && (
-        <TaskUpdates
-          taskId={task.id}
-          readOnly={readOnly}
-          draft={draft}
-          onDraftChange={setDraft}
-          autoFocus={focusUpdates}
-        />
-      )}
     </ResponsiveDialog>
   )
 }

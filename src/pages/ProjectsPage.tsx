@@ -11,23 +11,21 @@ import Typography from '@mui/material/Typography'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { ProjectSummary, ProjectView } from '../../shared/types.js'
-import { StatusChip } from './DueLabel.tsx'
-import { PROGRESS_STYLE } from './progressStyle.ts'
-import { MemberAvatar } from './Member.tsx'
-import { PageTitle } from './PageTitle.tsx'
-import { ProjectDialog } from './ProjectDialog.tsx'
-import { ProjectMenu } from './ProjectMenu.tsx'
-import { EmptyState, ErrorState, Loading } from './States.tsx'
+import { MemberAvatar } from '../components/Member.tsx'
+import { PageTitle } from '../components/PageTitle.tsx'
+import { PROGRESS_STYLE } from '../components/progressStyle.ts'
+import { ProjectDialog } from '../components/ProjectDialog.tsx'
+import { ProjectMenu } from '../components/ProjectMenu.tsx'
+import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { formatDay, todayString } from '../lib/dates.ts'
 import { useProjects } from '../lib/queries.ts'
 import { summarize, targetInfo, targetText } from '../lib/status.ts'
-import { COLORS } from '../theme/colors.ts'
+import { COLORS, SMALL_TEXT } from '../theme/colors.ts'
 
 function ProjectCard({ project, today }: { project: ProjectSummary; today: string }) {
   const summary = summarize(project.tasks, today, Boolean(project.archivedAt))
   const target =
     project.targetDate && !project.archivedAt ? targetInfo(project.targetDate, project.tasks, today) : null
-  const BlockedIcon = PROGRESS_STYLE.blocked.Icon
 
   return (
     <Card component="li" sx={{ position: 'relative', display: 'flex', '&:hover': { borderColor: COLORS.outline } }}>
@@ -37,7 +35,7 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         sx={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 1.5, p: 2.5 }}
       >
         <Box sx={{ pr: 6 }}>
-          <Typography variant="h3" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+          <Typography variant="h3" component="h2" sx={{ overflowWrap: 'anywhere' }}>
             {project.name}
           </Typography>
           {project.description && (
@@ -77,29 +75,24 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
         )}
 
         {(summary.overdue > 0 || summary.soon > 0 || summary.blocked > 0) && (
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Box
+            sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1.5, fontSize: SMALL_TEXT, fontWeight: 600 }}
+          >
+            {summary.overdue > 0 && (
+              <Box component="span" sx={{ color: COLORS.overdue }}>
+                {summary.overdue} overdue
+              </Box>
+            )}
             {summary.blocked > 0 && (
-              <Box
-                component="span"
-                sx={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 0.5,
-                  px: 1,
-                  borderRadius: '999px',
-                  border: `1.5px solid ${PROGRESS_STYLE.blocked.outline}`,
-                  bgcolor: PROGRESS_STYLE.blocked.background,
-                  color: PROGRESS_STYLE.blocked.color,
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                }}
-              >
-                <BlockedIcon aria-hidden sx={{ fontSize: 16 }} />
+              <Box component="span" sx={{ color: PROGRESS_STYLE.blocked.color }}>
                 {summary.blocked} blocked
               </Box>
             )}
-            {summary.overdue > 0 && <StatusChip status="overdue">{summary.overdue} overdue</StatusChip>}
-            {summary.soon > 0 && <StatusChip status="soon">{summary.soon} due soon</StatusChip>}
+            {summary.soon > 0 && (
+              <Box component="span" sx={{ color: COLORS.soon }}>
+                {summary.soon} due soon
+              </Box>
+            )}
           </Box>
         )}
 
@@ -118,7 +111,7 @@ function ProjectCard({ project, today }: { project: ProjectSummary; today: strin
   )
 }
 
-export function ProjectsSection() {
+export function ProjectsPage() {
   const [params, setParams] = useSearchParams()
   const view: ProjectView = params.get('view') === 'archived' ? 'archived' : 'active'
   const [adding, setAdding] = useState(false)
@@ -128,7 +121,6 @@ export function ProjectsSection() {
   // The empty screen carries its own button, so the one at the top is hidden then.
   const firstProject = view === 'active' && projects.data?.length === 0
 
-  // A normal button on every screen size, so it never covers the to-do list.
   const addProject = (
     <Button variant="contained" startIcon={<AddIcon />} onClick={() => setAdding(true)}>
       Add project
@@ -136,9 +128,9 @@ export function ProjectsSection() {
   )
 
   return (
-    <Box component="section" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 1100, mx: 'auto' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, minHeight: 48 }}>
-        <PageTitle level={2}>Projects</PageTitle>
+        <PageTitle>Projects</PageTitle>
         {!firstProject && addProject}
       </Box>
 

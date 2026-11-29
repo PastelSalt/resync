@@ -19,6 +19,7 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Each person **picks their own color** for the chart.
 - **Easy to use**, and equally good on **phone and desktop**.
 - A **home page** that shows the chosen person what to do next, with deadlines.
+- **Not overwhelming:** each screen does one job, with detail shown when asked for.
 - Task **progress** (not started, in progress, blocked, for review, done) and short **updates**.
 - A **team view**, **search**, and what is **new** since your last visit.
 - A **target date** per project.

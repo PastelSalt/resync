@@ -2,6 +2,19 @@
 
 Newest entry first.
 
+## 2026-11-29 — Calmer layout
+
+The screens felt overwhelming, so each one now does one job.
+
+- Navigation is Home, Projects, Team and More, with search and a history bell on top.
+- Home shows only your to-do, with Add task (it asks which project).
+- Plain task rows; progress shows once a task is started and is changed inside the task.
+- Short task form with More details. An existing task shows its progress up front.
+- Team is one row per member. The chart has a checkbox only.
+- Outlines removed from rows, chips, avatars, icon buttons and titles.
+- Home on a phone went from 25 things to tap over 2.7 screens to 7 on one screen (sample data).
+- Build, lint and 41 tests pass. Tried at 360, 375 and 1280 px.
+
 ## 2026-11-29 — Progress, team view and fixes
 
 From using the app as a member and a leader:

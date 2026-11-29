@@ -25,7 +25,7 @@ import { PersonFilterButton } from '../components/PersonFilterButton.tsx'
 import { ProjectMenu } from '../components/ProjectMenu.tsx'
 import { EmptyState, ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
-import { TaskList } from '../components/TaskList.tsx'
+import { TaskRows } from '../components/TaskRows.tsx'
 import { useActions } from '../components/useActions.ts'
 import { ApiError } from '../lib/api/errors.ts'
 import { formatDay, todayString } from '../lib/dates.ts'
@@ -58,7 +58,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
   const [params, setParams] = useSearchParams()
   const [person, setPerson] = usePersonFilter()
   const [zoom, setZoom] = useZoom()
-  const [editing, setEditing] = useState<{ task?: Task; focusUpdates?: boolean } | null>(null)
+  const [editing, setEditing] = useState<{ task?: Task } | null>(null)
   const [offerDismissed, setOfferDismissed] = useState(() => dismissedArchiveOffers.has(id))
   const today = todayString()
 
@@ -114,8 +114,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
     today,
     archived,
     onOpen: (task: Task) => setEditing({ task }),
-    onStatus: (task: Task, status: Progress) =>
-      void actions.setStatus(task, status, () => setEditing({ task: { ...task, status }, focusUpdates: true })),
+    onStatus: (task: Task, status: Progress) => void actions.setStatus(task, status),
   }
 
   const empty =
@@ -166,7 +165,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
             <ToggleButton value="week">Week</ToggleButton>
           </ToggleButtonGroup>
           {phone ? (
-            <IconButton aria-label="Today" onClick={() => chart.current?.scrollToToday()}>
+            <IconButton aria-label="Today" onClick={() => chart.current?.scrollToToday()} sx={{ border: BORDER.control }}>
               <TodayIcon />
             </IconButton>
           ) : (
@@ -212,11 +211,11 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
       >
         <Button
           component={Link}
-          to={archived ? '/?view=archived' : '/'}
+          to={archived ? '/projects?view=archived' : '/projects'}
           startIcon={<ArrowBackIcon />}
           sx={{ gridArea: 'back', justifySelf: 'start' }}
         >
-          Home
+          Projects
         </Button>
         <Box sx={{ gridArea: 'title', minWidth: 0 }}>
           <Typography variant="h1" sx={{ overflowWrap: 'anywhere' }}>
@@ -243,7 +242,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           )}
         </Box>
         <Box sx={{ gridArea: 'menu' }}>
-          <ProjectMenu project={project} onDeleted={() => navigate('/')} />
+          <ProjectMenu project={project} onDeleted={() => navigate('/projects')} />
         </Box>
       </Card>
 
@@ -328,7 +327,18 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
       ) : (
         <>
           {toolbar}
-          {empty ?? <TaskList {...listProps} />}
+          {empty ?? (
+            <Card sx={{ overflow: 'hidden' }}>
+              <TaskRows
+                tasks={tasks}
+                today={today}
+                archived={archived}
+                showPerson
+                onOpen={listProps.onOpen}
+                onToggleDone={(task) => listProps.onStatus(task, task.status === 'done' ? 'in_progress' : 'done')}
+              />
+            </Card>
+          )}
         </>
       )}
 
@@ -344,7 +354,6 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
           task={editing.task}
           defaultAssignee={memberId}
           readOnly={archived}
-          focusUpdates={editing.focusUpdates}
           onClose={() => setEditing(null)}
         />
       )}

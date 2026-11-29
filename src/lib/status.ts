@@ -1,7 +1,7 @@
 // How urgent a task is, from its deadline and progress.
 import type { MemberId } from '../../shared/members.js'
 import type { SummaryTask, Task } from '../../shared/types.js'
-import { daysBetween } from './dates.ts'
+import { daysBetween, formatDay } from './dates.ts'
 
 export type DueState = 'done' | 'overdue' | 'soon' | 'open'
 
@@ -43,18 +43,20 @@ export function sortByDeadline<T extends Pick<Task, 'startDate' | 'deadline' | '
   )
 }
 
-const URGENCY = [
-  { state: 'overdue', title: 'Overdue' },
-  { state: 'soon', title: 'Due soon' },
-  { state: 'open', title: 'Coming up' },
-] as const
+/** The due date in words, for a task row. */
+export function dueLine(task: Pick<Task, 'deadline' | 'status'>, today: string, archived = false): string {
+  const state = dueState(task, today, archived)
+  const date = formatDay(task.deadline, today)
+  if (state === 'overdue') return `Overdue, ${date}`
+  return dueText(task, today, archived) ?? `Due ${date}`
+}
 
-/** Unfinished tasks split by how urgent they are. Empty groups are left out. */
-export function groupByUrgency<T extends Pick<Task, 'deadline' | 'status'>>(tasks: T[], today: string) {
-  return URGENCY.map((group) => ({
-    ...group,
-    tasks: tasks.filter((task) => dueState(task, today) === group.state),
-  })).filter((group) => group.tasks.length > 0)
+/** One line about how urgent a to-do list is. */
+export function attentionText(tasks: Pick<Task, 'deadline' | 'status'>[], today: string): string {
+  if (tasks.length === 0) return 'Nothing to do right now'
+  const urgent = tasks.filter((task) => dueState(task, today) !== 'open').length
+  if (urgent === 0) return 'Nothing urgent'
+  return `${urgent} ${urgent === 1 ? 'task needs' : 'tasks need'} attention`
 }
 
 /** What a project's target date means today. */

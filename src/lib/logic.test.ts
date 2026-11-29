@@ -7,9 +7,10 @@ import { barPosition, ganttRange, monthSegments, openingDate, rangeDates, todayO
 import { describeEntry } from './history.ts'
 import { entryTarget, newEntries, searchTasks, teamSummary } from './overview.ts'
 import {
+  attentionText,
+  dueLine,
   dueState,
   dueText,
-  groupByUrgency,
   sortByDeadline,
   sortTasks,
   summarize,
@@ -75,15 +76,17 @@ describe('due state', () => {
     expect(dueText(task({ deadline: '2026-12-09' }), TODAY)).toBeNull()
   })
 
-  it('builds a to-do list by deadline and urgency', () => {
+  it('builds a to-do list by deadline and words how urgent it is', () => {
     const tasks = sortByDeadline([
       task({ id: 'later', deadline: '2026-12-20' }),
       task({ id: 'late', deadline: '2026-11-20' }),
       task({ id: 'today', deadline: TODAY }),
     ])
     expect(tasks.map((item) => item.id)).toEqual(['late', 'today', 'later'])
-    expect(groupByUrgency(tasks, TODAY).map((group) => group.title)).toEqual(['Overdue', 'Due soon', 'Coming up'])
-    expect(groupByUrgency([tasks[2]], TODAY).map((group) => group.title)).toEqual(['Coming up'])
+    expect(tasks.map((item) => dueLine(item, TODAY))).toEqual(['Overdue, Nov 20', 'Due today', 'Due Dec 20'])
+    expect(attentionText(tasks, TODAY)).toBe('2 tasks need attention')
+    expect(attentionText([tasks[2]], TODAY)).toBe('Nothing urgent')
+    expect(attentionText([], TODAY)).toBe('Nothing to do right now')
   })
 
   it('sorts by start then deadline and counts a project', () => {
@@ -260,7 +263,7 @@ describe('team, search and what is new', () => {
 
   it('summarizes each member', () => {
     const mark = teamSummary(tasks, TODAY).find((row) => row.id === 'mark')
-    expect(mark).toMatchObject({ open: 1, overdue: 1, blocked: 1, review: 0 })
+    expect(mark).toMatchObject({ open: 1, overdue: 1, blocked: 1 })
     expect(teamSummary(tasks, TODAY)).toHaveLength(6)
   })
 

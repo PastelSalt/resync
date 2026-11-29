@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 4.
+**Status:** Draft 5.
 
 ## Idea
 
@@ -55,69 +55,49 @@ Each person picks one color from 12 pastels. It is used for their bars, chips an
 
 ## Screens
 
+Each screen does **one job**.
+
 | Screen | Route | Purpose |
 |---|---|---|
 | Who are you? | first visit | Pick your name |
-| Home | `/` | What's new, your to-do, the team, projects |
+| Home | `/` | Your to-do |
+| Projects | `/projects` | Active and archived projects |
 | Project | `/projects/:id` | Task list and Gantt chart |
+| Team | `/team` | How each member is doing |
+| More | `/more` | History, name, color, trash, backup, add to home screen |
 | Search | `/search` | Find tasks by words, person or progress |
 | History | `/history` | What changed, by whom, when |
-| More | `/more` | Switch name, pick color, trash, backup, add to home screen |
 | Trash | `/trash` | Restore or permanently delete |
 
-Navigation is a top bar on desktop and a bottom bar on phones, both with **Home · Search · History · More**.
+Navigation is a top bar on desktop and a bottom bar on phones, both with **Home · Projects · Team · More**. The top bar also has **Search** and a **bell** that opens History and shows how many changes by others are new.
 
 ### Home
 
-The first page: what changed, what **you** need to do next, how the group is doing, then the projects.
+Only what **you** need to do next.
 
 ```
 Hi, Kyle
+2 tasks need attention                                  [+ Add task]
 
-New since your last visit (2)                         [Mark as read]
-  (o) Mark marked "Wireframes" as blocked
-  (o) Carlos posted an update on "Home page"
-
-Your to-do
-  Overdue
-    [ ] Review the plan        Website   Due Dec 1   [In progress v]
-  Coming up
-    [ ] Test with users        Capstone  Due Dec 13  [Not started v]
-
-Team
-  (o) Kyle     3 open   1 overdue
-  (o) Mark     1 open   1 blocked
-
-Projects                                              [+ Add project]
-  [ Active ]  Archived
-  ( project cards )
+  [ ] Review the project plan
+      Capstone system · Overdue, Nov 28
+  [ ] Set up the repository                              In progress
+      Group website · Due tomorrow
+  [ ] Test with real users
+      Capstone system · Due Dec 13
 ```
 
-#### What's new
-
-- Lists changes made by others since you last opened History on this device.
-- Shows 3, with a link to all of them. **Mark as read** clears it.
-- The History item in the navigation shows how many are new.
-- Nothing is shown when there is nothing new.
-
-#### Your to-do
-
-- Lists unfinished tasks assigned to the name chosen on the device, from all active projects.
-- Soonest deadline first, grouped into **Overdue**, **Due soon** and **Coming up**.
-- Each task shows its title, project and deadline.
-- Tick it to mark it done; the message offers **Undo**.
-- Tap a task to see and edit it, or open its project.
+- Lists unfinished tasks assigned to the name chosen on the device, from all active projects, soonest deadline first.
+- Each row shows the title, project and due date. The date turns amber when due soon and red when overdue.
+- Progress shows only once a task has been started.
+- Tick a task to mark it done; the message offers **Undo**.
+- Tap a task to see and edit it.
+- **Add task** asks which project it belongs to.
 - Shows 5 tasks, with **Show all** for the rest.
 - When nothing is left it says you are all caught up.
 - Switching your name switches the list.
-- Each task shows its progress, which can be changed there.
 
-#### Team
-
-- One entry per member: open tasks, and how many are overdue, blocked, in progress or waiting for review.
-- Tapping a member opens their tasks in Search.
-
-#### Projects
+### Projects
 
 - Two tabs: **Active** and **Archived**.
 - Cards showing name, done / total tasks, target date or latest deadline, overdue, due-soon and blocked counts, and the colors of the people involved.
@@ -125,15 +105,21 @@ Projects                                              [+ Add project]
 - The target date is when the whole project is due. Cards show the days left or that it has passed, and the project warns when tasks end after it.
 - Card menu: rename, archive, export, delete.
 
+### Team
+
+- One row per member with the number of open tasks.
+- Overdue and blocked counts appear only when there are any.
+- Tapping a member opens their tasks in Search.
+
 ### Project
 
 Desktop: list and chart side by side, with rows lined up.
 
 ```
 +----------------------------------------------------------------------+
-| Resync     Home   Search   History   More               (o) Kyle     |
+| Resync     Home   Projects   Team   More          (s) (bell) (o)     |
 +----------------------------------------------------------------------+
-| < Home      Project name [Everyone v] [Day|Week] [Today] [+ Add task]|
+| < Projects  Project name [Everyone v] [Day|Week] [Today] [+ Add task]|
 +--------------------------------+-------------------------------------+
 |     Task        Who     Due    | Dec 1   2   3   4   5   6   7   8   |
 | [ ] Wireframes  Kyle    Dec 3  | (=========)     :                   |
@@ -159,7 +145,7 @@ Phone: two tabs, **Tasks** and **Chart**.
 | |    (Yhvhan) Dec 5  | |    |                        |
 | +--------------------+ |    |                        |
 |          [+ Add task]  |    |                        |
-|Home Search History More|    |Home Search History More|
+|Home Projects Team More |    |Home Projects Team More |
 +------------------------+    +------------------------+
 ```
 
@@ -177,6 +163,7 @@ Yesterday
   (o) Harry created the project "Website"                        8:30 PM
 ```
 
+- Opened from the bell or from **More**.
 - Records: project created, renamed, edited, archived, unarchived; task created, edited, progress changed, marked done, reopened, update posted; project or task deleted, restored, permanently deleted; color changed.
 - Tapping an entry opens its task or project. Entries new since your last visit are marked **New**.
 - Edits show the old and new value. For notes, it only says they were edited.
@@ -196,7 +183,8 @@ Yesterday
 | Notes | No | Empty; plain text, up to 2,000 characters |
 | Link | No | Empty; one web address (`http` or `https`) |
 
-- Notes and link sit under **More details**, so adding a task stays quick.
+- A new task first asks only for **title, responsible person and deadline**. Start date, progress, notes and link sit under **More details**.
+- An existing task also shows its progress up front. Its updates sit under **More details**, which is open when the task has notes, a link or updates, or is blocked.
 - The list shows an icon when a task has notes or a link.
 - Links open in a new tab.
 - Tasks are sorted by start date, then deadline.
@@ -206,9 +194,9 @@ Yesterday
 
 **Not started · In progress · Blocked · For review · Done**
 
-- Changed in one tap from the task list, the chart's task column, the to-do list or the task form.
+- Changed in the task form. Lists show it only once a task is started and not yet done.
 - Ticking a task sets it to Done; unticking sets it to In progress.
-- After choosing **Blocked**, the message offers **Say why**, which opens the task to post an update.
+- Choosing **Blocked** asks for an update saying why, right below.
 
 ### Updates
 
@@ -229,7 +217,7 @@ The only chart view of the schedule.
 - One row per task, bar from start date to deadline, in the responsible person's color.
 - Dashed **today** line and a **Today** button that scrolls to it.
 - **Done:** faded bar with a check mark.
-- **Blocked** and **For review** show their own badge after the bar.
+- **Blocked** and **For review** show their own icon after the bar.
 - A project's target date shows as a flagged line.
 - The name on a bar stays visible when the bar starts off screen.
 - **Due soon** (not done, deadline today or within 2 days): amber outline and clock icon, with "Due today", "Due tomorrow" or "Due in 2 days" in the list.
@@ -244,6 +232,7 @@ The only chart view of the schedule.
 
 - Adding a task takes a title and a deadline; the rest is prefilled.
 - Mark a task done straight from the list.
+- One outline per item: no box inside a box.
 - Dates are picked from a calendar and shown as "Dec 3" (with the year if it is not the current one).
 - Empty screens say what to do next and have the button right there.
 - A loading placeholder appears while data loads.
@@ -298,7 +287,7 @@ The only chart view of the schedule.
 | Project cards | 1 column | 2 columns | 3–4 columns |
 | Project page | Tasks / Chart tabs | Tasks / Chart tabs | Side by side |
 | Task form | Full screen | Dialog | Dialog |
-| Add task | Floating button; in the toolbar on the chart | Top button | Top button |
+| Add task | Floating button on a project; in the toolbar on the chart | Top button | Top button |
 
 - Touch targets at least 44 px.
 - Nothing depends on hover.

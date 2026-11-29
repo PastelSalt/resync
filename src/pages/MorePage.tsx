@@ -1,5 +1,6 @@
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import DownloadIcon from '@mui/icons-material/DownloadRounded'
+import HistoryIcon from '@mui/icons-material/HistoryRounded'
 import ChevronIcon from '@mui/icons-material/ChevronRightRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -51,6 +52,18 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 2, maxWidth: 760, mx: 'auto' }}>
       <PageTitle>More</PageTitle>
+
+      <Section title="History" text="Everything that changed, by whom and when.">
+        <Button
+          component={Link}
+          to="/history"
+          startIcon={<HistoryIcon />}
+          endIcon={<ChevronIcon />}
+          sx={{ justifySelf: 'start' }}
+        >
+          Open history
+        </Button>
+      </Section>
 
       <Section title="Your name" text="Used for new tasks and for the history on this device.">
         <MemberButtons selected={memberId} onPick={(id) => writeSetting(DEVICE_KEYS.memberId, id)} />

@@ -45,25 +45,20 @@ resync/
 │   │   ├── download.ts     Saves an exported file
 │   │   └── *.test.ts       Tests (also in api/)
 │   ├── components/
-│   │   ├── Layout.tsx      Top bar, bottom bar, offline banner
+│   │   ├── Layout.tsx      Top bar with search and bell, bottom bar, offline banner
 │   │   ├── gantt/          Chart: GanttChart, GanttBar, NameCell, sizes
-│   │   ├── MyTasks.tsx     "Your to-do" on the home page
-│   │   ├── ProjectsSection.tsx  Project cards on the home page
-│   │   ├── TaskList.tsx    Task cards (phone, tablet)
+│   │   ├── TaskRows.tsx    Task list used by Home, projects and search
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
 │   │   ├── TaskUpdates.tsx  Short dated notes on a task
-│   │   ├── ProgressMenu.tsx, progressStyle.ts
-│   │   ├── PersonFilterButton.tsx
-│   │   ├── TeamOverview.tsx, WhatsNew.tsx, HistoryRow.tsx
-│   │   ├── useFormGuard.ts  Asks before discarding typed changes
-│   │   ├── ProjectDialog.tsx, ProjectMenu.tsx
+│   │   ├── ProgressTag.tsx, progressStyle.ts, statusStyle.ts
+│   │   ├── ProjectDialog.tsx, ProjectMenu.tsx, PersonFilterButton.tsx
 │   │   ├── Member.tsx, MemberButtons.tsx, ColorPicker.tsx
-│   │   ├── PageTitle.tsx   Titles on solid labels
-│   │   ├── DueLabel.tsx, statusStyle.ts
+│   │   ├── HistoryRow.tsx, PageTitle.tsx
 │   │   ├── AddButton.tsx, ResponsiveDialog.tsx, ConfirmDialog.tsx, States.tsx
+│   │   ├── useFormGuard.ts  Asks before discarding typed changes
 │   │   ├── MessageProvider.tsx, useMessages.ts   Undo / Retry messages
-│   │   └── useActions.ts   One-tap changes (archive, delete, export)
-│   └── pages/              WhoAreYou, Home, Project, Search, History, More, Trash, NotFound
+│   │   └── useActions.ts   One-tap changes (done, archive, delete, export)
+│   └── pages/              WhoAreYou, Home, Projects, Project, Team, Search, History, More, Trash, NotFound
 ├── .env.example            Environment variable template
 ├── .gitattributes          LF line endings
 ├── .oxlintrc.json          Lint rules

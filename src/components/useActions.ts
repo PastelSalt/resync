@@ -10,8 +10,6 @@ import { useMessages } from './useMessages.ts'
 interface Done {
   text: string
   undo?: () => Promise<unknown>
-  /** Replaces the Undo button with something else. */
-  action?: { label: string; onClick: () => void }
 }
 
 /** Runs one-tap changes: shows the result, and offers Retry when one fails. */
@@ -23,10 +21,12 @@ export function useActions() {
     try {
       await change()
       if (done) {
-        const { text, undo, action } = done
-        const button =
-          action ?? (undo ? { label: 'Undo', onClick: () => void run(undo, { text: 'Undone' }) } : undefined)
-        showMessage({ text, actionLabel: button?.label, onAction: button?.onClick })
+        const { text, undo } = done
+        showMessage({
+          text,
+          actionLabel: undo ? 'Undo' : undefined,
+          onAction: undo ? () => void run(undo, { text: 'Undone' }) : undefined,
+        })
       }
       return true
     } catch (error) {
@@ -47,21 +47,19 @@ export function useActions() {
   return {
     run,
     /** Changes a task's progress at once and puts it back if saving fails. */
-    setStatus: (task: Task, status: Progress, onSayWhy?: () => void) => {
+    setStatus: (task: Task, status: Progress) => {
       const apply = <T extends Task>(item: T): T => (item.id === task.id ? { ...item, status } : item)
       client.setQueryData<ProjectDetail>(['project', task.projectId], (project) =>
         project ? { ...project, tasks: project.tasks.map(apply) } : project,
       )
       client.setQueryData<AssignedTask[]>(['tasks'], (list) => list?.map(apply))
 
-      const sayWhy = status === 'blocked' && onSayWhy ? { label: 'Say why', onClick: onSayWhy } : undefined
       return run(() => api.updateTask(task.id, { status }), {
         text:
           status === 'done'
             ? `Marked “${task.title}” as done`
             : `“${task.title}” is now ${progressLabel(status)}`,
         undo: () => api.updateTask(task.id, { status: task.status }),
-        action: sayWhy,
       })
     },
     setArchived: (project: Project, archived: boolean) =>

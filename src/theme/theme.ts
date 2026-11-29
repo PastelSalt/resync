@@ -146,8 +146,8 @@ export const theme = createTheme({
           minWidth: 44,
           minHeight: 44,
           borderRadius: RADIUS.control,
-          border: BORDER.control,
-          backgroundColor: COLORS.white,
+          // Icon buttons carry no outline of their own, to avoid boxes inside boxes.
+          border: '2px solid transparent',
           color: COLORS.greenText,
           '&:hover': { backgroundColor: COLORS.soft },
           // Icons inside a field or the calendar header keep their usual small shape.
@@ -298,10 +298,11 @@ export const theme = createTheme({
         root: {
           margin: '6px 4px',
           paddingBlock: 2,
+          minWidth: 0,
           borderRadius: RADIUS.control,
-          border: BORDER.control,
+          border: '2px solid transparent',
           color: COLORS.greenText,
-          '&.Mui-selected': selected,
+          '&.Mui-selected': { ...selected, borderColor: COLORS.outline },
         },
       },
     },

@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–10 are built and run on sample data. Step 11 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–11 are built and run on sample data. Step 12 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -62,14 +62,17 @@ Light theme only. **Everything is outlined**, in soft colors: clear at a glance 
 
 ### Outlines
 
-| Width | Color | Used on |
-|---|---|---|
-| 2 px | Card outline | Cards, dialogs, menus, top and bottom bars |
-| 2 px | Control outline | Buttons (including back, cancel and icon buttons), nav items, tabs, toggles, inputs, selected items |
-| 1.5 px | Own color | Chips, badges, avatars, color swatches, chart bars, messages |
-| 1 px | Inner line | Rows and grid lines inside a card |
+**One outline per item, never a box inside a box.**
 
-- Icons inside a text field stay without their own outline.
+| Outlined | Not outlined |
+|---|---|
+| Cards, dialogs, menus, top and bottom bars | Rows inside a card (a thin line separates them) |
+| Text buttons, tabs, toggles, inputs | Icon-only buttons |
+| The current page in the navigation | Other navigation items |
+| Messages and warnings | Chips, avatars, due dates and progress labels |
+| Chart bars (their member edge) | Page and section titles |
+
+- Card outlines are 2 px in the card color; controls 2 px in the control color.
 - No soft shadows, except under floating buttons and messages.
 - Keyboard focus is a separate 3 px `#22352B` ring, 2 px outside the outline.
 - A disabled control keeps its outline, dashed.
@@ -96,7 +99,7 @@ A quiet **dot grid** that echoes a chart grid, with a green wash at the top.
 
 - Drawn with CSS gradients, so there is no image to download.
 - On a fixed layer behind the page, not `background-attachment`, which stutters on iPhones.
-- Body text, lists, forms and the chart always sit on solid cards. Page titles and day headings on the pattern get an outlined white label.
+- Body text, lists, forms and the chart always sit on solid cards. Only large titles sit on the pattern.
 - Removed when the device asks for more contrast, in forced-color mode and in print.
 
 ### Member colors
@@ -134,18 +137,19 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 
 ## Screen changes
 
-| Screen | Change |
+| Screen | Look |
 |---|---|
-| Top and bottom bars | White with a 2 px edge; every nav item outlined, the current one pastel green |
-| Who are you? | Outlined card; each name button outlined in its member edge |
-| Home | Greeting, **Your to-do** in one outlined card, then equal-height project cards and outlined tabs; content up to 1200 px wide |
-| Project header | Back button, name, description and menu in one outlined card |
-| Chart | Toolbar and chart share one outlined card |
-| Task cards | Outlined; done tasks show a check badge |
-| History | Outlined day labels; entries in outlined cards with row lines |
-| More, Trash | One outlined card per section or item |
-| Dialogs, messages | White or soft fill with an outline; full screen on phones as before |
-| Empty, loading, error | Inside outlined cards |
+| Top bar | Name, navigation, **Search**, bell with a count, your avatar |
+| Bottom bar | **Home · Projects · Team · More**; only the current one outlined |
+| Who are you? | One card; each name button outlined in its member color |
+| Home | Greeting, one summary line, **Add task**, one card of task rows |
+| Projects | Equal-height cards; counts as colored words |
+| Team | One card with a row per member |
+| Project header | Back button, name, description and menu in one card |
+| Chart | Toolbar and chart share one card |
+| Task lists, search results | One card of rows, not a card per task |
+| History | Day titles as plain text; entries in cards |
+| Dialogs, messages | White or soft fill with an outline; full screen on phones |
 
 ### Chart
 
@@ -168,10 +172,10 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 | Grid | Inner lines at each week and between rows; 2 px line after the name column; weekends tinted |
 | Today | Soft green column, 2 px medium green line, filled date pill |
 | Open task | Member fill with member edge, name inside |
-| Done | Fill at 45% with the member edge, check badge |
-| Due soon | 2 px amber outline, clock badge |
-| Overdue | 2 px red outline, warning badge |
-| Due column | Dates as text; **Overdue** and **Due …** as chips |
+| Done | Fill at 45% with the member edge, check icon |
+| Due soon | Amber edge, clock icon |
+| Overdue | Red edge, warning icon |
+| Name column | Checkbox, title, who and due date; the date is colored when it needs attention |
 
 ## Folders
 
@@ -211,11 +215,13 @@ public/               Icons and app manifest
 
 | Route | Page |
 |---|---|
-| `/` | Home: your to-do, then projects (Active / Archived) |
+| `/` | Home: your to-do |
+| `/projects` | Projects (Active / Archived) |
+| `/team` | Team |
 | `/projects/:id` | Project (`?view=chart`, `?task=` opens a task) |
 | `/search` | Search (`?q=`, `?person=`, `?progress=`) |
 | `/history` | History (`?project=` and `?member=` filters) |
-| `/more` | Name, color, trash, backup, install steps |
+| `/more` | History, name, color, trash, backup, install steps |
 | `/trash` | Trash |
 | anything else | Not found, with a way back |
 
@@ -322,7 +328,7 @@ Needs the `shared/` step of PLAN-B-01.
 
 ### 10. Progress, team and fixes
 
-- [x] Progress on tasks, changed in one tap; **Say why** after Blocked.
+- [x] Progress on tasks (changed in the task form since step 11).
 - [x] Task updates.
 - [x] Home: **What's new** and **Team**; History badge, **New** marks and entries that open their task.
 - [x] Search page with person and progress filters; person filter on the project page.
@@ -331,7 +337,17 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Forms: confirm before discarding, back closes the form, deadline follows the start date.
 - [x] Task form names its project; phone tab survives reload; bar names stay visible.
 
-### 11. Check and ship
+### 11. Calmer layout
+
+- [x] Navigation **Home · Projects · Team · More**, with search and the bell on top.
+- [x] Home shows only your to-do, with **Add task**.
+- [x] Plain task rows; progress shown once started.
+- [x] Team rows with overdue and blocked only.
+- [x] Short task form with **More details**.
+- [x] Chart: checkbox only, progress changed in the task.
+- [x] Remove outlines from rows, chips, avatars, icon buttons and titles.
+
+### 12. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 

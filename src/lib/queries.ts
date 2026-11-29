@@ -66,8 +66,6 @@ export function useWhatsNew(memberId: MemberId) {
     seenId,
     newestId,
     fresh,
-    /** More may be waiting beyond the newest page. */
-    more: fresh.length > 0 && fresh.length === entries.length,
     markSeen,
   }
 }
