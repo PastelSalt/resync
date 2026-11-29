@@ -54,6 +54,11 @@ export function newEntries(entries: HistoryEntry[], seenId: number, me: MemberId
 
 /** Where tapping a history entry leads, or null when there is nothing to open. */
 export function entryTarget(entry: HistoryEntry): string | null {
+  if (entry.action.startsWith('announcement.')) {
+    if (entry.action.endsWith('.purged')) return null
+    if (entry.action.endsWith('.deleted')) return '/trash'
+    return entry.action.endsWith('.archived') ? '/announcements?view=archived' : '/announcements'
+  }
   if (!entry.projectId) return null
   if (entry.action.endsWith('.purged')) return null
   if (entry.action.endsWith('.deleted')) return '/trash'

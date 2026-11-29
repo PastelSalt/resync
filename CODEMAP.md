@@ -46,11 +46,12 @@ resync/
 │   │   └── *.test.ts       Tests (also in api/)
 │   ├── components/
 │   │   ├── Layout.tsx      Top bar with search and bell, bottom bar, offline banner
-│   │   ├── gantt/          Chart: GanttChart, GanttBar, NameCell, sizes
+│   │   ├── gantt/          Chart: GanttChart, GanttBar, useBarDrag, NameCell, sizes
 │   │   ├── TaskRows.tsx    Task list used by Home, projects and search
 │   │   ├── TaskDialog.tsx  Add, edit, view a task
 │   │   ├── TaskUpdates.tsx  Short dated notes on a task
 │   │   ├── ProgressTag.tsx, progressStyle.ts, statusStyle.ts
+│   │   ├── HomeAnnouncements.tsx, AnnouncementList.tsx, AnnouncementDialog.tsx
 │   │   ├── ProjectHeader.tsx, ProjectCounts.tsx  Project summary and attention counts
 │   │   ├── ProjectDialog.tsx, ProjectMenu.tsx, PersonFilterButton.tsx
 │   │   ├── Member.tsx, MemberButtons.tsx, ColorPicker.tsx
@@ -59,7 +60,7 @@ resync/
 │   │   ├── useFormGuard.ts  Asks before discarding typed changes
 │   │   ├── MessageProvider.tsx, useMessages.ts   Undo / Retry messages
 │   │   └── useActions.ts   One-tap changes (done, archive, delete, export)
-│   └── pages/              WhoAreYou, Home, Projects, Project, Team, Search, History, More, Trash, NotFound
+│   └── pages/              WhoAreYou, Home, Announcements, Projects, Project, Team, Search, History, More, Trash, NotFound
 ├── .env.example            Environment variable template
 ├── .gitattributes          LF line endings
 ├── .oxlintrc.json          Lint rules

@@ -85,7 +85,20 @@ The import and TypeScript rows must be confirmed by the first deployment (step 1
 | `task_id` | uuid | No foreign key |
 | `project_name` | text | Name at the time |
 | `task_title` | text | Title at the time |
+| `announcement_title` | text | Title at the time |
 | `changes` | jsonb | `{ field: { from, to } }` |
+
+| `announcements` | Type | Rules |
+|---|---|---|
+| `id` | uuid | Primary key, generated |
+| `title` | text | Required, 1–120 characters |
+| `body` | text | Up to 1,000 characters |
+| `author_id` | text | Required, references `members` |
+| `created_at` | timestamptz | Defaults to now |
+| `edited_at` | timestamptz | Set when the title or body changes |
+| `archived_at` | timestamptz | Empty = active |
+| `deleted_at` | timestamptz | Set = in trash |
+| `deleted_by` | text | References `members` |
 
 | `task_updates` | Type | Rules |
 |---|---|---|
@@ -118,6 +131,7 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 | 409 | `color_taken` | Color belongs to someone else |
 | 409 | `project_archived` | Change to an archived project |
 | 409 | `project_in_trash` | Restoring a task whose project is in the trash |
+| 409 | `announcement_archived` | Editing an archived announcement |
 | 500 | `server_error` | Anything else; no database details |
 
 ### Shapes
@@ -130,7 +144,9 @@ Dates are selected as text (`YYYY-MM-DD`) so they never shift by time zone.
 | `Task` | `id`, `projectId`, `title`, `assigneeId`, `startDate`, `deadline`, `status`, `notes`, `link`, `createdAt`, `updateCount` |
 | `TaskUpdate` | `id`, `taskId`, `authorId`, `body`, `createdAt` |
 | `AssignedTask` | `Task` + `projectName` |
-| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskId`, `taskTitle`, `changes` |
+| `HistoryEntry` | `id` (text), `createdAt`, `actorId`, `action`, `projectId`, `projectName`, `taskId`, `taskTitle`, `announcementTitle`, `changes` |
+| `Announcement` | `id`, `title`, `body`, `authorId`, `createdAt`, `editedAt`, `archivedAt` |
+| `TrashedAnnouncement` | `id`, `title`, `deletedAt`, `deletedBy` |
 | `TrashedProject` | `id`, `name`, `deletedAt`, `deletedBy`, `taskCount` |
 | `TrashedTask` | `id`, `title`, `projectId`, `projectName`, `deletedAt`, `deletedBy`, `canRestore` |
 
@@ -141,7 +157,11 @@ The client works out overdue and due soon from the device date, so the server ne
 | Method and route | Send | Receive |
 |---|---|---|
 | `GET /api/members` | | `Member[]` |
-| `PATCH /api/members/[id]` | `color` | `Member` |
+| `PATCH /api/members?id=` | `color` | `Member` |
+| `GET /api/announcements?view=active\|archived` | | `Announcement[]`, newest first |
+| `POST /api/announcements` | `title`, `body?` | `Announcement` (201) |
+| `PATCH /api/announcements?id=` | `title?`, `body?`, `archived?` | `Announcement` |
+| `DELETE /api/announcements?id=` | | 204, moved to trash |
 | `GET /api/projects?view=active\|archived` | | `ProjectSummary[]` |
 | `POST /api/projects` | `name`, `description?`, `targetDate?` | `Project` (201) |
 | `GET /api/projects/[id]` | | `Project` + `tasks: Task[]` |
@@ -154,13 +174,15 @@ The client works out overdue and due soon from the device date, so the server ne
 | `GET /api/tasks/[id]/updates` | | `TaskUpdate[]`, newest first |
 | `POST /api/tasks/[id]/updates` | `body` | `TaskUpdate` (201) |
 | `GET /api/history?project=&member=&before=` | | `entries` (50 at most), `nextCursor` |
-| `GET /api/trash` | | `projects`, `tasks` |
+| `GET /api/trash` | | `projects`, `tasks`, `announcements` |
 | `POST /api/trash/[type]/[id]` | | 204, restored |
 | `DELETE /api/trash/[type]/[id]` | | 204, deleted forever |
 | `GET /api/export?format=json&date=` | | Backup file |
 | `GET /api/export?format=csv&project=&date=` | | CSV file |
 
-`type` is `project` or `task`.
+`type` is `project`, `task` or `announcement`.
+
+Members and announcements take `?id=` so that each stays one file.
 
 ## Rules the server enforces
 
@@ -171,6 +193,7 @@ The client works out overdue and due soon from the device date, so the server ne
 - A restored project returns as it was, including archived state. Tasks deleted on their own stay in the trash.
 - **Delete forever** works only on items already in the trash.
 - A person can change only their own color. This relies on the name picked in the app and is not real security.
+- Anyone can post, edit, archive and delete any announcement. An archived one accepts only unarchive and delete.
 - A change that alters nothing writes no history.
 
 ## History
@@ -182,6 +205,7 @@ Written in the same transaction as the change it describes.
 | Project | `project.created`, `.renamed`, `.edited`, `.archived`, `.unarchived`, `.deleted`, `.restored`, `.purged` |
 | Task | `task.created`, `.edited`, `.status`, `.done`, `.reopened`, `.update_added`, `.deleted`, `.restored`, `.purged` |
 | Member | `member.color_changed` |
+| Announcement | `announcement.posted`, `.edited`, `.archived`, `.unarchived`, `.deleted`, `.restored`, `.purged` |
 
 - A change to `status` records `task.done` when it becomes done, `task.reopened` when it stops being done, and `task.status` otherwise. Other fields changed at the same time record `task.edited` as well.
 - Project `targetDate` changes record `project.edited`.
@@ -190,7 +214,7 @@ Written in the same transaction as the change it describes.
 
 ## Export
 
-- **JSON:** members, projects, tasks, updates and history, including archived and trashed items, with a format version number.
+- **JSON:** members, projects, tasks, updates, announcements and history, including archived and trashed items, with a format version number.
 - **CSV:** one project's tasks (trashed ones left out): Title, Responsible, Start date, Deadline, Progress, Notes, Link.
 - CSV starts with a UTF-8 marker for Excel and escapes cells that begin with `=`, `+`, `-`, `@`, tab or return.
 - The client sends `date` so the file name matches the user's day.
@@ -227,6 +251,7 @@ Written in the same transaction as the change it describes.
 - [ ] Projects, including archive.
 - [ ] Tasks, including the list across projects.
 - [ ] Task updates.
+- [ ] Announcements.
 - [ ] History with filters and paging.
 - [ ] Trash: list, restore, delete forever.
 - [ ] Export.

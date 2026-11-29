@@ -1,6 +1,6 @@
 # PLAN-A-00 — Concept
 
-**Status:** Draft 5.
+**Status:** Draft 7.
 
 ## Idea
 
@@ -60,7 +60,8 @@ Each screen does **one job**.
 | Screen | Route | Purpose |
 |---|---|---|
 | Who are you? | first visit | Pick your name |
-| Home | `/` | Your to-do |
+| Home | `/` | Announcements and your to-do |
+| Announcements | `/announcements` | Active and archived announcements |
 | Projects | `/projects` | Active and archived projects |
 | Project | `/projects/:id` | Task list and Gantt chart |
 | Team | `/team` | How each member is doing |
@@ -73,12 +74,20 @@ Navigation is a top bar on desktop and a bottom bar on phones, both with **Home 
 
 ### Home
 
-Only what **you** need to do next.
+Group announcements, then what **you** need to do next.
 
 ```
 Hi, Kyle
-2 tasks need attention                                  [+ Add task]
+2 tasks need attention                    [Announce]    [+ Add task]
 
++------------------------------------------------------------------+
+| (megaphone) Announcements                              See all   |
+|   Check-in this Friday                                        :  |
+|   Bring your progress and anything that is blocked.              |
+|   Harry, today                                                   |
++------------------------------------------------------------------+
+
+Your to-do
   [ ] Review the project plan
       Capstone system · Overdue, Nov 28
   [ ] Set up the repository                              In progress
@@ -96,6 +105,8 @@ Hi, Kyle
 - Shows 5 tasks, with **Show all** for the rest.
 - When nothing is left it says you are all caught up.
 - Switching your name switches the list.
+
+- Active announcements sit above the to-do list (see **Announcements**).
 
 ### Projects
 
@@ -213,6 +224,24 @@ Yesterday
 - Newest first, each with the writer's name. They cannot be edited or removed.
 - The list shows how many updates a task has.
 
+## Announcements
+
+Short messages for the whole group, shown at the top of Home.
+
+| Field | Required | Limit |
+|---|---|---|
+| Title | Yes | 120 characters |
+| Details | No | Plain text, 1,000 characters |
+
+- **Announce** on Home posts one. Each shows who posted it, when, and whether it was edited.
+- Its menu offers **Edit**, **Archive** and **Delete**. Anyone can use them.
+- Newest first. Home shows 3, with **Show all** for the rest. Long details open with **Read more**.
+- With no active announcements, Home shows only the button.
+- **Archive** takes it off Home and keeps it under **Archived**. An archived announcement can be unarchived or deleted, not edited.
+- **Delete** moves it to the trash, with **Undo**.
+- **See all** and **More** open the Announcements page.
+- Posting and every change appear in history, and count as new for the others.
+
 ## Search
 
 - Finds tasks in active projects by words in the title or notes.
@@ -234,8 +263,28 @@ The only chart view of the schedule.
 - Archived projects show no due-soon or overdue warnings.
 - Day and week zoom.
 - Date header and task names stay in place while scrolling.
-- Tap or click a bar to see and edit the task. No drag-and-drop in the first version.
+- Tap or click a bar to see and edit the task.
+- On desktop, drag a bar to change its dates (below).
 - Built in-house with MUI components: no extra chart library, and full control on small screens.
+
+### Dragging bars
+
+With a mouse on a desktop screen:
+
+| Drag | What changes |
+|---|---|
+| The middle of a bar | Start and deadline move together; the length stays |
+| The left end | Start date only, never past the deadline |
+| The right end | Deadline only, never before the start |
+
+- Dates snap to whole days, in both zooms. A one-day bar in week zoom is too small to resize, so it only moves.
+- While dragging, the new dates show beside the pointer.
+- Letting go saves. A message names the new dates and offers **Undo**. If saving fails, the bar goes back and the message offers **Retry**.
+- **Escape** cancels. A click without moving still opens the task.
+- Near the left or right side, the chart scrolls by itself.
+- **Done** tasks and archived projects cannot be dragged.
+- Moving past the project's target date is allowed, and the usual warning appears.
+- Phones and tablets do not drag, so swiping always scrolls. There, and with a keyboard, dates are changed in the task.
 
 ## Ease of use
 
@@ -255,7 +304,7 @@ The only chart view of the schedule.
 
 ## Undo and trash
 
-- Deleting a **task** happens right away, with an **Undo** button in the message.
+- Deleting a **task** or an **announcement** happens right away, with an **Undo** button in the message.
 - Deleting a **project** asks for confirmation first, then also offers **Undo**.
 - Deleted items go to the **Trash**, which shows what was deleted, by whom and when.
 - **Restore** brings an item back. A restored project returns with its tasks.
@@ -346,7 +395,19 @@ history
   task_id      uuid            (no foreign key)
   project_name text            (name at the time)
   task_title   text            (title at the time)
+  announcement_title text      (title at the time)
   changes      jsonb           (old and new values)
+
+announcements
+  id           uuid, primary key
+  title        text, required
+  body         text
+  author_id    text, references members
+  created_at   timestamptz
+  edited_at    timestamptz     (empty = never edited)
+  archived_at  timestamptz     (empty = on Home)
+  deleted_at   timestamptz     (set = in trash)
+  deleted_by   text, references members
 
 task_updates
   id           uuid, primary key
@@ -363,7 +424,9 @@ The six members are added once when the database is set up.
 | Route | Methods |
 |---|---|
 | `/api/members` | GET |
-| `/api/members/[id]` | PATCH (color) |
+| `/api/members?id=` | PATCH (color) |
+| `/api/announcements` | GET (active or archived), POST |
+| `/api/announcements?id=` | PATCH (edit, archive), DELETE (to trash) |
 | `/api/projects` | GET (active or archived), POST |
 | `/api/projects/[id]` | GET (with tasks), PATCH (edit, archive), DELETE (to trash) |
 | `/api/projects/[id]/tasks` | POST |

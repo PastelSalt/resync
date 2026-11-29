@@ -9,6 +9,7 @@ import { Layout } from './components/Layout.tsx'
 import { MessageProvider } from './components/MessageProvider.tsx'
 import { useMemberId } from './lib/device.ts'
 import { queryClient } from './lib/queries.ts'
+import { AnnouncementsPage } from './pages/AnnouncementsPage.tsx'
 import { HistoryPage } from './pages/HistoryPage.tsx'
 import { HomePage } from './pages/HomePage.tsx'
 import { MorePage } from './pages/MorePage.tsx'
@@ -39,6 +40,7 @@ const router = createBrowserRouter([
     element: <Root />,
     children: [
       { index: true, element: <WithMember page={(id) => <HomePage memberId={id} />} /> },
+      { path: 'announcements', element: <AnnouncementsPage /> },
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'team', element: <TeamPage /> },
       { path: 'projects/:id', element: <WithMember page={(id) => <ProjectPage memberId={id} />} /> },

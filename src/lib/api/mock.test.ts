@@ -214,4 +214,48 @@ describe('sample data API', () => {
     expect(second.entries).toHaveLength(11)
     expect(second.nextCursor).toBeNull()
   })
+
+  const newsIds = async (view: 'active' | 'archived') =>
+    (await context.api.listAnnouncements(view)).map((item) => item.id)
+
+  it('posts, edits, archives, deletes and restores announcements', async () => {
+    const posted = await context.api.createAnnouncement({ title: '  Meeting moved  ' })
+    expect(posted).toMatchObject({ title: 'Meeting moved', body: '', authorId: 'kyle', editedAt: null })
+    expect((await newsIds('active'))[0]).toBe(posted.id)
+
+    const edited = await context.api.updateAnnouncement(posted.id, { body: 'Now at 3 PM' })
+    expect(edited.editedAt).not.toBeNull()
+
+    await context.api.updateAnnouncement(posted.id, { archived: true })
+    expect(await newsIds('active')).not.toContain(posted.id)
+    expect(await newsIds('archived')).toContain(posted.id)
+    await expect(context.api.updateAnnouncement(posted.id, { title: 'Late change' })).rejects.toEqual(
+      code('announcement_archived'),
+    )
+
+    await context.api.deleteAnnouncement(posted.id)
+    expect((await context.api.getTrash()).announcements.map((item) => item.id)).toEqual([posted.id])
+    await context.api.restore('announcement', posted.id)
+    expect(await newsIds('archived')).toContain(posted.id)
+
+    const mine = (await context.api.getHistory({})).entries.filter(
+      (entry) => entry.announcementTitle === 'Meeting moved',
+    )
+    expect(mine.map((entry) => entry.action)).toEqual([
+      'announcement.restored',
+      'announcement.deleted',
+      'announcement.archived',
+      'announcement.edited',
+      'announcement.posted',
+    ])
+  })
+
+  it('needs a title, and deletes forever only from the trash', async () => {
+    await expect(context.api.createAnnouncement({ title: ' ' })).rejects.toEqual(code('validation_failed'))
+    const posted = await context.api.createAnnouncement({ title: 'Old news' })
+    await expect(context.api.purge('announcement', posted.id)).rejects.toEqual(code('not_found'))
+    await context.api.deleteAnnouncement(posted.id)
+    await context.api.purge('announcement', posted.id)
+    expect((await context.api.getTrash()).announcements).toEqual([])
+  })
 })

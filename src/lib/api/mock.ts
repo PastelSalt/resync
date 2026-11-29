@@ -4,11 +4,31 @@ import { tasksCsv } from '../../../shared/csv.js'
 import { LIMITS } from '../../../shared/limits.js'
 import { isMemberId, type MemberId } from '../../../shared/members.js'
 import { isColorKey } from '../../../shared/palette.js'
-import type { HistoryAction, HistoryChanges, Project, Task, TaskInput } from '../../../shared/types.js'
-import { validateProject, validateTask, validateUpdate, type FieldErrors } from '../../../shared/validate.js'
+import type {
+  Announcement,
+  HistoryAction,
+  HistoryChanges,
+  Project,
+  Task,
+  TaskInput,
+} from '../../../shared/types.js'
+import {
+  validateAnnouncement,
+  validateProject,
+  validateTask,
+  validateUpdate,
+  type FieldErrors,
+} from '../../../shared/validate.js'
 import { sortByDeadline, sortTasks } from '../status.ts'
 import { ApiError } from './errors.ts'
-import { sampleDatabase, type Database, type StoredProject, type StoredTask } from './sample.ts'
+import {
+  sampleAnnouncements,
+  sampleDatabase,
+  type Database,
+  type StoredAnnouncement,
+  type StoredProject,
+  type StoredTask,
+} from './sample.ts'
 import type { ApiClient } from './types.ts'
 
 // The number changes whenever the shape does, so old sample data is replaced.
@@ -33,6 +53,9 @@ const toTask = (data: Database, stored: StoredTask): Task => {
   return { ...task, updateCount: data.updates.filter((update) => update.taskId === task.id).length }
 }
 
+const toAnnouncement = ({ deletedAt: _deletedAt, deletedBy: _deletedBy, ...item }: StoredAnnouncement): Announcement =>
+  item
+
 function check(errors: FieldErrors) {
   if (Object.keys(errors).length > 0) throw new ApiError('validation_failed', errors)
 }
@@ -45,7 +68,11 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       const raw = storage.getItem(STORAGE_KEY)
       if (raw) {
         const data = JSON.parse(raw) as Database
-        if (data.version === 2) return data
+        if (data.version === 2) {
+          // Saved before announcements existed: add them and keep everything else.
+          data.announcements ??= sampleAnnouncements(now())
+          return data
+        }
       }
     } catch {
       // Unreadable storage: fall through to the copy in memory.
@@ -100,8 +127,20 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
       projectName: project?.name ?? null,
       taskId: task?.id ?? null,
       taskTitle: task?.title ?? null,
+      announcementTitle: null,
       changes,
     })
+  }
+
+  function recordNews(data: Database, actor: MemberId, action: HistoryAction, item: StoredAnnouncement) {
+    record(data, actor, action, null)
+    data.history.at(-1)!.announcementTitle = item.title
+  }
+
+  function liveAnnouncement(data: Database, id: string): StoredAnnouncement {
+    const item = data.announcements.find((entry) => entry.id === id && !entry.deletedAt)
+    if (!item) throw new ApiError('not_found')
+    return item
   }
 
   function liveProject(data: Database, id: string): StoredProject {
@@ -342,6 +381,62 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
         return update
       }),
 
+    listAnnouncements: (view) =>
+      read((data) =>
+        data.announcements
+          .filter((item) => !item.deletedAt && Boolean(item.archivedAt) === (view === 'archived'))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .map(toAnnouncement),
+      ),
+
+    createAnnouncement: (input) =>
+      write((data, actor) => {
+        const values = { title: input.title.trim(), body: input.body?.trim() ?? '' }
+        check(validateAnnouncement(values))
+        const item: StoredAnnouncement = {
+          id: newId(),
+          ...values,
+          authorId: actor,
+          createdAt: now().toISOString(),
+          editedAt: null,
+          archivedAt: null,
+          deletedAt: null,
+          deletedBy: null,
+        }
+        data.announcements.push(item)
+        recordNews(data, actor, 'announcement.posted', item)
+        return toAnnouncement(item)
+      }),
+
+    updateAnnouncement: (id, patch) =>
+      write((data, actor) => {
+        const item = liveAnnouncement(data, id)
+        const title = patch.title?.trim() ?? item.title
+        const body = patch.body?.trim() ?? item.body
+        const edited = title !== item.title || body !== item.body
+
+        if (edited && item.archivedAt) throw new ApiError('announcement_archived')
+        check(validateAnnouncement({ title, body }))
+
+        if (edited) {
+          Object.assign(item, { title, body, editedAt: now().toISOString() })
+          recordNews(data, actor, 'announcement.edited', item)
+        }
+        if (patch.archived !== undefined && patch.archived !== Boolean(item.archivedAt)) {
+          item.archivedAt = patch.archived ? now().toISOString() : null
+          recordNews(data, actor, patch.archived ? 'announcement.archived' : 'announcement.unarchived', item)
+        }
+        return toAnnouncement(item)
+      }),
+
+    deleteAnnouncement: (id) =>
+      write((data, actor) => {
+        const item = liveAnnouncement(data, id)
+        item.deletedAt = now().toISOString()
+        item.deletedBy = actor
+        recordNews(data, actor, 'announcement.deleted', item)
+      }),
+
     getHistory: (filters, before) =>
       read((data) => {
         const matching = data.history
@@ -386,10 +481,27 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
             }
           })
           .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)),
+        announcements: data.announcements
+          .filter((item) => item.deletedAt)
+          .map((item) => ({
+            id: item.id,
+            title: item.title,
+            deletedAt: item.deletedAt!,
+            deletedBy: item.deletedBy!,
+          }))
+          .sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)),
       })),
 
     restore: (type, id) =>
       write((data, actor) => {
+        if (type === 'announcement') {
+          const item = data.announcements.find((entry) => entry.id === id && entry.deletedAt)
+          if (!item) throw new ApiError('not_found')
+          item.deletedAt = null
+          item.deletedBy = null
+          recordNews(data, actor, 'announcement.restored', item)
+          return
+        }
         if (type === 'project') {
           const project = data.projects.find((item) => item.id === id && item.deletedAt)
           if (!project) throw new ApiError('not_found')
@@ -410,6 +522,13 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
 
     purge: (type, id) =>
       write((data, actor) => {
+        if (type === 'announcement') {
+          const item = data.announcements.find((entry) => entry.id === id && entry.deletedAt)
+          if (!item) throw new ApiError('not_found')
+          recordNews(data, actor, 'announcement.purged', item)
+          data.announcements = data.announcements.filter((entry) => entry.id !== id)
+          return
+        }
         if (type === 'project') {
           const project = data.projects.find((item) => item.id === id && item.deletedAt)
           if (!project) throw new ApiError('not_found')
@@ -436,6 +555,7 @@ export function createMockApi({ storage, getActorId, now = () => new Date(), del
             projects: data.projects,
             tasks: data.tasks,
             updates: data.updates,
+            announcements: data.announcements,
             history: data.history,
           },
           null,

@@ -30,6 +30,12 @@ export function formatDay(date: string, today: string): string {
   return dayjs(date).format(date.slice(0, 4) === today.slice(0, 4) ? 'MMM D' : 'MMM D, YYYY')
 }
 
+/** "Dec 3 to Dec 8", or one date when both are the same day. */
+export function formatRange(start: string, end: string, today: string): string {
+  const first = formatDay(start, today)
+  return start === end ? first : `${first} to ${formatDay(end, today)}`
+}
+
 export function formatTime(timestamp: string): string {
   return dayjs(timestamp).format('h:mm A')
 }

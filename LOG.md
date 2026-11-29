@@ -2,6 +2,30 @@
 
 Newest entry first.
 
+## 2026-11-29 — Announcements
+
+- Home shows announcements above **Your to-do**, in a card with a strong green outline.
+- **Announce** posts a title and optional details. The menu edits, archives or deletes; delete goes to the trash with **Undo**.
+- New **Announcements** page with Active and Archived, linked from Home and More. History and backup include them.
+- Saved sample data gains two sample announcements without being reset.
+- API contract: new announcement routes; members now take `?id=` so the count stays at 12.
+- Build, lint and 51 tests pass. Tried at 1280 and 360 px.
+
+## 2026-11-29 — Dragging chart bars built
+
+- On desktop, drag a bar to move it or an end to change one date. Dates show while dragging; letting go saves, with **Undo** and **Retry**; **Escape** cancels.
+- Done tasks, archived projects, tablets, phones and touch pointers do not drag.
+- The chart now keeps its place when dates change, from a drag or from the task form.
+- History calls a change of both dates "moved".
+- Build, lint and 49 tests pass. Tried at 1280 px: move, both ends and Undo with the mouse; Escape, scrolling, a failed save, week zoom, touch and the 800 px width with simulated pointer events. Not tried on a real touch device.
+
+## 2026-11-29 — Planned dragging chart bars
+
+- Desktop only: drag a bar to move it, or drag an end to change one date, with Undo.
+- No longer out of scope in PROJECTSPECS.md, except on phones and tablets.
+- PLAN-A-00 describes it; PLAN-A-01 has the drag rules and step 13. No server change.
+- Not built yet.
+
 ## 2026-11-29 — Project page reorganized
 
 - Header, filters and tasks share one card; a back arrow replaces the Projects button.

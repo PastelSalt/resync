@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { tasksCsv } from '../../shared/csv.js'
 import type { HistoryEntry, Task } from '../../shared/types.js'
 import { isDateString, validateTask } from '../../shared/validate.js'
-import { addDays, daysBetween, formatDay } from './dates.ts'
-import { barPosition, ganttRange, monthSegments, openingDate, rangeDates, todayOffset } from './gantt.ts'
+import { addDays, daysBetween, formatDay, formatRange } from './dates.ts'
+import {
+  barPosition,
+  dragModeAt,
+  draggedDates,
+  ganttRange,
+  monthSegments,
+  openingDate,
+  rangeDates,
+  todayOffset,
+} from './gantt.ts'
 import { describeEntry } from './history.ts'
 import { entryTarget, newEntries, searchTasks, teamSummary } from './overview.ts'
 import {
@@ -52,6 +61,62 @@ describe('dates', () => {
   it('rejects dates that do not exist', () => {
     expect(isDateString('2026-02-30')).toBe(false)
     expect(isDateString('2028-02-29')).toBe(true)
+  })
+})
+
+describe('dragging a bar', () => {
+  const range = { start: '2026-11-20', days: 30 }
+  const bar = { startDate: '2026-11-28', deadline: '2026-12-02' }
+
+  it('picks the ends for resizing, unless the bar is too narrow', () => {
+    expect(dragModeAt(3, 90)).toBe('start')
+    expect(dragModeAt(45, 90)).toBe('move')
+    expect(dragModeAt(86, 90)).toBe('end')
+    expect(dragModeAt(2, 18)).toBe('move')
+  })
+
+  it('moves both dates and keeps the length', () => {
+    expect(draggedDates(bar, 'move', 3, range)).toEqual({ startDate: '2026-12-01', deadline: '2026-12-05' })
+  })
+
+  it('changes one date, never past the other', () => {
+    expect(draggedDates(bar, 'start', -2, range)).toEqual({ startDate: '2026-11-26', deadline: '2026-12-02' })
+    expect(draggedDates(bar, 'start', 20, range)).toEqual({ startDate: '2026-12-02', deadline: '2026-12-02' })
+    expect(draggedDates(bar, 'end', 2, range)).toEqual({ startDate: '2026-11-28', deadline: '2026-12-04' })
+    expect(draggedDates(bar, 'end', -20, range)).toEqual({ startDate: '2026-11-28', deadline: '2026-11-28' })
+  })
+
+  it('stays inside the chart', () => {
+    expect(draggedDates(bar, 'move', -99, range)).toEqual({ startDate: '2026-11-20', deadline: '2026-11-24' })
+    expect(draggedDates(bar, 'move', 99, range)).toEqual({ startDate: '2026-12-15', deadline: '2026-12-19' })
+    expect(draggedDates(bar, 'end', 99, range).deadline).toBe('2026-12-19')
+  })
+
+  it('words a date range', () => {
+    expect(formatRange('2026-12-03', '2026-12-08', TODAY)).toBe('Dec 3 to Dec 8')
+    expect(formatRange('2026-12-03', '2026-12-03', TODAY)).toBe('Dec 3')
+  })
+
+  it('calls a change of both dates a move in history', () => {
+    const entry: HistoryEntry = {
+      id: '1',
+      createdAt: '2026-11-29T00:00:00.000Z',
+      actorId: 'kyle',
+      action: 'task.edited',
+      projectId: 'p1',
+      projectName: 'Capstone',
+      taskId: 't1',
+      taskTitle: 'Wireframes',
+      announcementTitle: null,
+      changes: {
+        startDate: { from: '2026-11-28', to: '2026-12-01' },
+        deadline: { from: '2026-12-02', to: '2026-12-05' },
+      },
+    }
+    expect(describeEntry(entry, TODAY)).toEqual({
+      text: 'moved “Wireframes”',
+      details: ['Start: Nov 28 → Dec 1', 'Deadline: Dec 2 → Dec 5'],
+    })
   })
 })
 
@@ -193,6 +258,7 @@ describe('history sentences', () => {
     projectName: 'Website',
     taskId: 't1',
     taskTitle: 'Database',
+    announcementTitle: null,
     changes: null,
     ...over,
   })
@@ -234,6 +300,7 @@ describe('progress and target date', () => {
       projectName: 'Website',
       taskId: 't1',
       taskTitle: 'Database',
+      announcementTitle: null,
       changes: { status: { from: 'todo', to: 'blocked' } },
     }
     expect(describeEntry(entry, TODAY).text).toBe('marked “Database” as blocked')
@@ -305,6 +372,7 @@ describe('team, search and what is new', () => {
       projectName: 'Website',
       taskId: 't1',
       taskTitle: 'Database',
+      announcementTitle: null,
       changes: null,
     })
     const entries = [entry('9', 'kyle'), entry('8', 'mark'), entry('3', 'mark')]

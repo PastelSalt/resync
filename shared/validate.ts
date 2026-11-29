@@ -71,6 +71,19 @@ export function validateTask(values: {
   return errors
 }
 
+export function validateAnnouncement(values: { title: string; body: string }): FieldErrors {
+  const errors: FieldErrors = {}
+  const title = values.title.trim()
+  if (!title) errors.title = 'Enter a title'
+  else if (title.length > LIMITS.announcementTitle) {
+    errors.title = `Use ${LIMITS.announcementTitle} characters or fewer`
+  }
+  if (values.body.trim().length > LIMITS.announcementBody) {
+    errors.body = `Use ${LIMITS.announcementBody} characters or fewer`
+  }
+  return errors
+}
+
 export function validateUpdate(body: string): FieldErrors {
   const text = body.trim()
   if (!text) return { body: 'Write an update first' }

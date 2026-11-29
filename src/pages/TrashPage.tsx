@@ -28,6 +28,12 @@ interface Item {
   canRestore: boolean
 }
 
+const PURGE_TEXT: Record<TrashType, string> = {
+  project: 'The project and all its tasks are removed. This cannot be undone.',
+  task: 'The task is removed. This cannot be undone.',
+  announcement: 'The announcement is removed. This cannot be undone.',
+}
+
 export function TrashPage() {
   const trash = useTrash()
   const lookup = useMemberLookup()
@@ -55,6 +61,16 @@ export function TrashPage() {
         detail: `In ${task.projectName}`,
       })),
     },
+    {
+      title: 'Announcements',
+      items: (trash.data?.announcements ?? []).map((item) => ({
+        ...item,
+        type: 'announcement',
+        name: item.title,
+        detail: 'Announcement',
+        canRestore: true,
+      })),
+    },
   ]
   const isEmpty = groups.every((group) => group.items.length === 0)
 
@@ -73,7 +89,7 @@ export function TrashPage() {
       ) : trash.isError ? (
         <ErrorState error={trash.error} onRetry={() => void trash.refetch()} />
       ) : isEmpty ? (
-        <EmptyState icon={<DeleteIcon />} title="The trash is empty" text="Deleted projects and tasks appear here." />
+        <EmptyState icon={<DeleteIcon />} title="The trash is empty" text="Deleted projects, tasks and announcements appear here." />
       ) : (
         groups
           .filter((group) => group.items.length > 0)
@@ -118,11 +134,7 @@ export function TrashPage() {
       {purging && (
         <ConfirmDialog
           title={`Delete “${purging.name}” forever?`}
-          text={
-            purging.type === 'project'
-              ? 'The project and all its tasks are removed. This cannot be undone.'
-              : 'The task is removed. This cannot be undone.'
-          }
+          text={PURGE_TEXT[purging.type]}
           confirmLabel="Delete forever"
           busy={busy}
           onClose={() => setPurging(null)}

@@ -1,3 +1,4 @@
+import CampaignIcon from '@mui/icons-material/CampaignRounded'
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
 import DownloadIcon from '@mui/icons-material/DownloadRounded'
 import HistoryIcon from '@mui/icons-material/HistoryRounded'
@@ -65,6 +66,19 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
         </Button>
       </Section>
 
+      <Section title="Announcements" text="Current and archived messages for the group.">
+        <Button
+          component={Link}
+          to="/announcements"
+          variant="outlined"
+          startIcon={<CampaignIcon />}
+          endIcon={<ChevronIcon />}
+          sx={{ justifySelf: 'start' }}
+        >
+          Open announcements
+        </Button>
+      </Section>
+
       <Section title="Your name" text="Used for new tasks and for the history on this device.">
         <MemberButtons selected={memberId} onPick={(id) => writeSetting(DEVICE_KEYS.memberId, id)} />
       </Section>
@@ -73,7 +87,7 @@ export function MorePage({ memberId }: { memberId: MemberId }) {
         <ColorPicker memberId={memberId} />
       </Section>
 
-      <Section title="Trash" text="Restore deleted projects and tasks, or delete them forever.">
+      <Section title="Trash" text="Restore deleted items, or delete them forever.">
         <Button
           component={Link}
           to="/trash"

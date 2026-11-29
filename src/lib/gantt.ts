@@ -61,6 +61,48 @@ export function openingDate(tasks: Pick<Task, 'startDate' | 'deadline'>[], today
   return allPast || allAhead ? first : today
 }
 
+export type TaskDates = Pick<Task, 'startDate' | 'deadline'>
+/** Moving the whole bar, or pulling one of its ends. */
+export type DragMode = 'move' | 'start' | 'end'
+
+/** How much of each end of a bar resizes it. */
+export const RESIZE_END = 8
+/** Narrower bars can only be moved. */
+export const MIN_RESIZE_WIDTH = 32
+
+/** What dragging does when it starts `x` pixels into a bar. */
+export function dragModeAt(x: number, width: number): DragMode {
+  if (width < MIN_RESIZE_WIDTH) return 'move'
+  if (x <= RESIZE_END) return 'start'
+  return x >= width - RESIZE_END ? 'end' : 'move'
+}
+
+export function sameDates(a: TaskDates, b: TaskDates): boolean {
+  return a.startDate === b.startDate && a.deadline === b.deadline
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+/**
+ * The dates after dragging by `days`. They stay inside the chart's range, and the
+ * start never passes the deadline.
+ */
+export function draggedDates(task: TaskDates, mode: DragMode, days: number, range: GanttRange): TaskDates {
+  const toFirst = daysBetween(task.startDate, range.start)
+  const toLast = daysBetween(task.deadline, addDays(range.start, range.days - 1))
+  const length = daysBetween(task.startDate, task.deadline)
+  const { startDate, deadline } = task
+
+  if (mode === 'start') {
+    return { startDate: addDays(startDate, clamp(days, toFirst, length)), deadline }
+  }
+  if (mode === 'end') {
+    return { startDate, deadline: addDays(deadline, clamp(days, -length, toLast)) }
+  }
+  const shift = clamp(days, toFirst, toLast)
+  return { startDate: addDays(startDate, shift), deadline: addDays(deadline, shift) }
+}
+
 /** Horizontal center of today's column. */
 export function todayOffset(rangeStart: string, today: string, dayWidth: number): number {
   return daysBetween(rangeStart, today) * dayWidth + dayWidth / 2

@@ -1,7 +1,15 @@
 // Made-up projects and tasks so the screens can be tried before the backend exists.
 import { MEMBERS, type MemberId } from '../../../shared/members.js'
 import type { Progress } from '../../../shared/progress.js'
-import type { HistoryAction, HistoryEntry, Member, Project, Task, TaskUpdate } from '../../../shared/types.js'
+import type {
+  Announcement,
+  HistoryAction,
+  HistoryEntry,
+  Member,
+  Project,
+  Task,
+  TaskUpdate,
+} from '../../../shared/types.js'
 import { addDays, todayString } from '../dates.ts'
 
 interface Deletable {
@@ -11,6 +19,7 @@ interface Deletable {
 
 export type StoredProject = Project & Deletable
 export type StoredTask = Omit<Task, 'updateCount'> & Deletable
+export type StoredAnnouncement = Announcement & Deletable
 
 export interface Database {
   version: 2
@@ -19,6 +28,7 @@ export interface Database {
   tasks: StoredTask[]
   updates: TaskUpdate[]
   history: HistoryEntry[]
+  announcements: StoredAnnouncement[]
   nextHistoryId: number
 }
 
@@ -108,6 +118,32 @@ const PROJECTS: Seed[] = [
   },
 ]
 
+/** One current and one archived announcement. */
+export function sampleAnnouncements(now: Date = new Date()): StoredAnnouncement[] {
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString()
+  const kept = { editedAt: null, deletedAt: null, deletedBy: null }
+  return [
+    {
+      ...kept,
+      id: 'sample-news-checkin',
+      title: 'Group check-in this Friday',
+      body: 'Bring your progress and anything that is blocking you.',
+      authorId: 'harry',
+      createdAt: ago(1),
+      archivedAt: null,
+    },
+    {
+      ...kept,
+      id: 'sample-news-welcome',
+      title: 'Welcome to Resync',
+      body: 'Pick your name and color, then add your tasks.',
+      authorId: 'kyle',
+      createdAt: ago(40),
+      archivedAt: ago(20),
+    },
+  ]
+}
+
 export function sampleDatabase(now: Date = new Date()): Database {
   const today = todayString(now)
   const ago = (days: number, minutes = 0) =>
@@ -133,6 +169,7 @@ export function sampleDatabase(now: Date = new Date()): Database {
       projectName: project.name,
       taskId: task?.id ?? null,
       taskTitle: task?.title ?? null,
+      announcementTitle: null,
       changes,
     })
 
@@ -182,6 +219,17 @@ export function sampleDatabase(now: Date = new Date()): Database {
     if (seed.archived) log(ago(30), 'harry', 'project.archived', seed)
   })
 
+  const announcements = sampleAnnouncements(now)
+  for (const item of announcements) {
+    const posted = { createdAt: item.createdAt, actorId: item.authorId, action: 'announcement.posted' as const }
+    const nothing = { projectId: null, projectName: null, taskId: null, taskTitle: null, changes: null }
+    events.push({ ...nothing, ...posted, announcementTitle: item.title })
+    if (item.archivedAt) {
+      const archived = { createdAt: item.archivedAt, actorId: item.authorId, action: 'announcement.archived' as const }
+      events.push({ ...nothing, ...archived, announcementTitle: item.title })
+    }
+  }
+
   const history = events
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .map((event, index) => ({ id: String(index + 1), ...event }))
@@ -193,6 +241,7 @@ export function sampleDatabase(now: Date = new Date()): Database {
     tasks,
     updates,
     history,
+    announcements,
     nextHistoryId: history.length + 1,
   }
 }

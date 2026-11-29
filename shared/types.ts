@@ -44,6 +44,31 @@ export interface TaskUpdate {
   createdAt: string
 }
 
+/** A message for the whole group, shown on Home. */
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  authorId: MemberId
+  createdAt: string
+  /** When the title or details last changed. */
+  editedAt: string | null
+  archivedAt: string | null
+}
+
+export interface AnnouncementInput {
+  title: string
+  body?: string
+}
+
+export interface AnnouncementPatch {
+  title?: string
+  body?: string
+  archived?: boolean
+}
+
+export type AnnouncementView = 'active' | 'archived'
+
 export type SummaryTask = Pick<Task, 'assigneeId' | 'deadline' | 'status'>
 export type ProjectSummary = Project & { tasks: SummaryTask[] }
 export type ProjectDetail = Project & { tasks: Task[] }
@@ -95,6 +120,13 @@ export type HistoryAction =
   | 'task.restored'
   | 'task.purged'
   | 'member.color_changed'
+  | 'announcement.posted'
+  | 'announcement.edited'
+  | 'announcement.archived'
+  | 'announcement.unarchived'
+  | 'announcement.deleted'
+  | 'announcement.restored'
+  | 'announcement.purged'
 
 export type HistoryChanges = Record<string, { from: string | null; to: string | null }>
 
@@ -107,6 +139,7 @@ export interface HistoryEntry {
   projectName: string | null
   taskId: string | null
   taskTitle: string | null
+  announcementTitle: string | null
   changes: HistoryChanges | null
 }
 
@@ -120,7 +153,7 @@ export interface HistoryPage {
   nextCursor: string | null
 }
 
-export type TrashType = 'project' | 'task'
+export type TrashType = 'project' | 'task' | 'announcement'
 
 export interface TrashedProject {
   id: string
@@ -140,9 +173,17 @@ export interface TrashedTask {
   canRestore: boolean
 }
 
+export interface TrashedAnnouncement {
+  id: string
+  title: string
+  deletedAt: string
+  deletedBy: MemberId
+}
+
 export interface Trash {
   projects: TrashedProject[]
   tasks: TrashedTask[]
+  announcements: TrashedAnnouncement[]
 }
 
 export type ErrorCode =
@@ -154,4 +195,5 @@ export type ErrorCode =
   | 'color_taken'
   | 'project_archived'
   | 'project_in_trash'
+  | 'announcement_archived'
   | 'server_error'

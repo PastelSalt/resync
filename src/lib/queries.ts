@@ -2,7 +2,7 @@ import { QueryClient, useInfiniteQuery, useMutation, useQuery, useQueryClient } 
 import { useCallback } from 'react'
 import { memberSeed, type MemberId } from '../../shared/members.js'
 import { colorOf } from '../../shared/palette.js'
-import type { HistoryFilters, ProjectView } from '../../shared/types.js'
+import type { AnnouncementView, HistoryFilters, ProjectView } from '../../shared/types.js'
 import { ApiError } from './api/errors.ts'
 import { api } from './api/index.ts'
 import { useSeenId, writeSetting } from './device.ts'
@@ -42,6 +42,9 @@ export const useProject = (id: string) =>
 
 export const useUpdates = (taskId: string) =>
   useQuery({ queryKey: ['updates', taskId], queryFn: () => api.listUpdates(taskId) })
+
+export const useAnnouncements = (view: AnnouncementView) =>
+  useQuery({ queryKey: ['announcements', view], queryFn: () => api.listAnnouncements(view) })
 
 export const useHistory = (filters: HistoryFilters) =>
   useInfiniteQuery({

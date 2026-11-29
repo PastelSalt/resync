@@ -1,0 +1,81 @@
+import Alert from '@mui/material/Alert'
+import Button from '@mui/material/Button'
+import TextField from '@mui/material/TextField'
+import { useState } from 'react'
+import { LIMITS } from '../../shared/limits.js'
+import type { Announcement } from '../../shared/types.js'
+import { validateAnnouncement } from '../../shared/validate.js'
+import { errorMessage } from '../lib/api/errors.ts'
+import { api } from '../lib/api/index.ts'
+import { useChange } from '../lib/queries.ts'
+import { ResponsiveDialog } from './ResponsiveDialog.tsx'
+import { useMessages } from './useMessages.ts'
+
+interface AnnouncementDialogProps {
+  /** Leave empty to post a new announcement. */
+  announcement?: Announcement
+  onClose: () => void
+}
+
+export function AnnouncementDialog({ announcement, onClose }: AnnouncementDialogProps) {
+  const [title, setTitle] = useState(announcement?.title ?? '')
+  const [body, setBody] = useState(announcement?.body ?? '')
+  const [submitted, setSubmitted] = useState(false)
+  const showMessage = useMessages()
+  const values = { title, body }
+  const save = useChange((input: typeof values) =>
+    announcement ? api.updateAnnouncement(announcement.id, input) : api.createAnnouncement(input),
+  )
+  const errors = submitted ? validateAnnouncement(values) : {}
+  const dirty = title !== (announcement?.title ?? '') || body !== (announcement?.body ?? '')
+
+  function submit() {
+    setSubmitted(true)
+    if (save.isPending || Object.keys(validateAnnouncement(values)).length > 0) return
+    save.mutate(values, {
+      onSuccess: () => {
+        showMessage({ text: announcement ? 'Announcement saved' : 'Announcement posted' })
+        onClose()
+      },
+    })
+  }
+
+  return (
+    <ResponsiveDialog
+      title={announcement ? 'Edit announcement' : 'New announcement'}
+      dirty={dirty}
+      onClose={onClose}
+      onSubmit={submit}
+      actions={(requestClose) => (
+        <>
+          <Button onClick={requestClose}>Cancel</Button>
+          <Button type="submit" variant="contained" loading={save.isPending}>
+            {save.isError ? 'Retry' : announcement ? 'Save' : 'Post'}
+          </Button>
+        </>
+      )}
+    >
+      {save.isError && <Alert severity="error">{errorMessage(save.error)}</Alert>}
+      <TextField
+        autoFocus
+        required
+        label="Title"
+        value={title}
+        onChange={(event) => setTitle(event.target.value)}
+        error={Boolean(errors.title)}
+        helperText={errors.title ?? 'What everyone should know'}
+        slotProps={{ htmlInput: { maxLength: LIMITS.announcementTitle } }}
+      />
+      <TextField
+        label="Details (optional)"
+        value={body}
+        onChange={(event) => setBody(event.target.value)}
+        multiline
+        minRows={4}
+        error={Boolean(errors.body)}
+        helperText={errors.body}
+        slotProps={{ htmlInput: { maxLength: LIMITS.announcementBody } }}
+      />
+    </ResponsiveDialog>
+  )
+}

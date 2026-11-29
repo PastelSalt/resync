@@ -284,6 +284,7 @@ function ProjectView({ id, memberId }: { id: string; memberId: MemberId }) {
                     layout={desktop ? 'full' : phone ? 'phone' : 'tablet'}
                     onOpen={openTask}
                     onStatus={changeStatus}
+                    onDates={actions.setDates}
                   />
                 ) : (
                   <TaskRows

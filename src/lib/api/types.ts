@@ -3,6 +3,10 @@
 import type { MemberId } from '../../../shared/members.js'
 import type { ColorKey } from '../../../shared/palette.js'
 import type {
+  Announcement,
+  AnnouncementInput,
+  AnnouncementPatch,
+  AnnouncementView,
   AssignedTask,
   HistoryFilters,
   HistoryPage,
@@ -42,6 +46,11 @@ export interface ApiClient {
   deleteTask(id: string): Promise<void>
   listUpdates(taskId: string): Promise<TaskUpdate[]>
   addUpdate(taskId: string, body: string): Promise<TaskUpdate>
+  /** Newest first. */
+  listAnnouncements(view: AnnouncementView): Promise<Announcement[]>
+  createAnnouncement(input: AnnouncementInput): Promise<Announcement>
+  updateAnnouncement(id: string, patch: AnnouncementPatch): Promise<Announcement>
+  deleteAnnouncement(id: string): Promise<void>
   getHistory(filters: HistoryFilters, before?: string): Promise<HistoryPage>
   getTrash(): Promise<Trash>
   restore(type: TrashType, id: string): Promise<void>

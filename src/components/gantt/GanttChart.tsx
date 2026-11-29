@@ -3,7 +3,7 @@
 import FlagIcon from '@mui/icons-material/FlagRounded'
 import Box from '@mui/material/Box'
 import dayjs from 'dayjs'
-import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import type { Progress } from '../../../shared/progress.js'
 import type { Task } from '../../../shared/types.js'
 import { daysBetween, weekday } from '../../lib/dates.ts'
@@ -14,6 +14,7 @@ import {
   openingDate,
   rangeDates,
   todayOffset,
+  type TaskDates,
   type Zoom,
 } from '../../lib/gantt.ts'
 import { BORDER, COLORS, RADIUS, SMALL_TEXT } from '../../theme/colors.ts'
@@ -36,6 +37,8 @@ interface GanttChartProps {
   targetDate: string | null
   onOpen: (task: Task) => void
   onStatus: (task: Task, status: Progress) => void
+  /** Saves the dates of a dragged bar. */
+  onDates: (task: Task, dates: TaskDates) => Promise<unknown>
 }
 
 /** Puts today a third of the way into the visible dates. */
@@ -44,6 +47,8 @@ function todayScroll(element: HTMLElement, todayAt: number, nameWidth: number) {
 }
 
 const MONTH_HEIGHT = 26
+/** How long a moved row stays tinted, so it can be found after sorting. */
+const MOVED_MS = 2500
 
 export function GanttChart({
   ref,
@@ -55,6 +60,7 @@ export function GanttChart({
   targetDate,
   onOpen,
   onStatus,
+  onDates,
 }: GanttChartProps) {
   const scroller = useRef<HTMLDivElement>(null)
   const range = ganttRange(tasks, today, zoom, targetDate)
@@ -71,12 +77,42 @@ export function GanttChart({
   // The line sits at the end of the target day.
   const targetAt = targetDate ? (daysBetween(range.start, targetDate) + 1) * dayWidth : null
 
+  // The chart goes to its opening date when first shown, on a new zoom or screen
+  // size, and when other tasks are shown. A change of dates leaves the view where
+  // it is, even when the chart's range grows or shrinks.
+  const shownIds = tasks
+    .map((task) => task.id)
+    .sort()
+    .join()
+  const view = useRef<{ start: string; ids: string; opening: string; dayWidth: number; nameWidth: number }>(null)
   useLayoutEffect(() => {
     const element = scroller.current
     if (!element) return
-    element.scrollLeft =
-      opening === today ? todayScroll(element, todayAt, nameWidth) : Math.max(0, openingAt - dayWidth)
-  }, [opening, today, todayAt, openingAt, dayWidth, nameWidth])
+    const before = view.current
+    view.current = { start: range.start, ids: shownIds, opening, dayWidth, nameWidth }
+    const reopen =
+      !before ||
+      before.dayWidth !== dayWidth ||
+      before.nameWidth !== nameWidth ||
+      (before.ids !== shownIds && before.opening !== opening)
+    if (reopen) {
+      element.scrollLeft =
+        opening === today ? todayScroll(element, todayAt, nameWidth) : Math.max(0, openingAt - dayWidth)
+    } else {
+      element.scrollLeft += daysBetween(range.start, before.start) * dayWidth
+    }
+  }, [range.start, shownIds, opening, today, todayAt, openingAt, dayWidth, nameWidth])
+
+  const [moved, setMoved] = useState<{ id: string } | null>(null)
+  useEffect(() => {
+    if (!moved) return
+    const timer = setTimeout(() => setMoved(null), MOVED_MS)
+    return () => clearTimeout(timer)
+  }, [moved])
+  const drop = (task: Task, next: TaskDates) => {
+    setMoved({ id: task.id })
+    return onDates(task, next)
+  }
 
   useImperativeHandle(ref, () => ({
     scrollToToday: () => {
@@ -97,6 +133,8 @@ export function GanttChart({
         maxHeight: { xs: 'max(320px, calc(100dvh - 430px))', sm: 'max(320px, calc(100dvh - 370px))' },
         bgcolor: 'background.paper',
         overscrollBehaviorX: 'contain',
+        // The chart keeps its own place when its range changes.
+        overflowAnchor: 'none',
         scrollbarWidth: 'thin',
         scrollbarColor: `${COLORS.cardOutline} transparent`,
         '&:focus-visible': { outline: `3px solid ${COLORS.text}`, outlineOffset: -3 },
@@ -245,6 +283,10 @@ export function GanttChart({
                   '&:hover': { backgroundColor: `${COLORS.primary}14` },
                   '&:hover .gantt-name': { backgroundColor: COLORS.soft },
                 },
+                ...(moved?.id === task.id && {
+                  '&, &:hover': { backgroundColor: `${COLORS.primary}26` },
+                  '& .gantt-name, &:hover .gantt-name': { backgroundColor: COLORS.selected },
+                }),
               }}
             >
               <NameCell
@@ -260,10 +302,13 @@ export function GanttChart({
                   task={task}
                   today={today}
                   archived={archived}
-                  rangeStart={range.start}
+                  range={range}
                   dayWidth={dayWidth}
                   nameWidth={nameWidth}
+                  scroller={scroller}
+                  draggable={layout === 'full'}
                   onOpen={onOpen}
+                  onDrop={drop}
                 />
               </Box>
             </Box>

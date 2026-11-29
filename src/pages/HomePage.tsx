@@ -1,5 +1,6 @@
-// The first page does one job: what you need to do next.
+// The first page: what the group announced, then what you need to do next.
 import AddIcon from '@mui/icons-material/AddRounded'
+import CampaignIcon from '@mui/icons-material/CampaignRounded'
 import DoneAllIcon from '@mui/icons-material/DoneAllRounded'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -9,7 +10,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { MemberId } from '../../shared/members.js'
 import type { AssignedTask } from '../../shared/types.js'
-import { PageTitle } from '../components/PageTitle.tsx'
+import { AnnouncementDialog } from '../components/AnnouncementDialog.tsx'
+import { HomeAnnouncements } from '../components/HomeAnnouncements.tsx'
+import { PageTitle, SectionLabel } from '../components/PageTitle.tsx'
 import { ErrorState, Loading } from '../components/States.tsx'
 import { TaskDialog } from '../components/TaskDialog.tsx'
 import { TaskRows } from '../components/TaskRows.tsx'
@@ -35,6 +38,7 @@ function Todo({ memberId }: { memberId: MemberId }) {
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
   const [editing, setEditing] = useState<{ task?: AssignedTask } | null>(null)
+  const [announcing, setAnnouncing] = useState(false)
   const today = todayString()
 
   const tasks = (query.data ?? []).filter((task) => task.assigneeId === memberId && task.status !== 'done')
@@ -53,10 +57,19 @@ function Todo({ memberId }: { memberId: MemberId }) {
           <PageTitle>Hi, {member.shortName}</PageTitle>
           {query.data && <Typography sx={{ color: 'text.secondary' }}>{attentionText(tasks, today)}</Typography>}
         </Box>
-        <Button variant="contained" startIcon={<AddIcon />} onClick={addTask}>
-          Add task
-        </Button>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <Button variant="outlined" startIcon={<CampaignIcon />} onClick={() => setAnnouncing(true)}>
+            Announce
+          </Button>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={addTask}>
+            Add task
+          </Button>
+        </Box>
       </Box>
+
+      <HomeAnnouncements />
+
+      <SectionLabel>Your to-do</SectionLabel>
 
       {query.isPending ? (
         <Loading rows={1} height={200} />
@@ -92,6 +105,8 @@ function Todo({ memberId }: { memberId: MemberId }) {
           )}
         </Card>
       )}
+
+      {announcing && <AnnouncementDialog onClose={() => setAnnouncing(false)} />}
 
       {editing && (
         <TaskDialog

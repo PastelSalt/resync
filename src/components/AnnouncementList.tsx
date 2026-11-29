@@ -1,0 +1,122 @@
+// Announcements as rows, each with its own menu. Used by Home and their page.
+import ArchiveIcon from '@mui/icons-material/ArchiveRounded'
+import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded'
+import EditIcon from '@mui/icons-material/EditRounded'
+import MoreIcon from '@mui/icons-material/MoreVertRounded'
+import UnarchiveIcon from '@mui/icons-material/UnarchiveRounded'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import ListItemText from '@mui/material/ListItemText'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
+import Typography from '@mui/material/Typography'
+import { useState, type ReactNode } from 'react'
+import type { Announcement } from '../../shared/types.js'
+import { dayHeading, todayString } from '../lib/dates.ts'
+import { useMemberLookup } from '../lib/queries.ts'
+import { useIsPhone } from '../lib/screen.ts'
+import { COLORS } from '../theme/colors.ts'
+import { AnnouncementDialog } from './AnnouncementDialog.tsx'
+import { MemberAvatar } from './Member.tsx'
+import { useActions } from './useActions.ts'
+
+function AnnouncementRow({ announcement, onEdit }: { announcement: Announcement; onEdit: () => void }) {
+  const author = useMemberLookup()(announcement.authorId)
+  const actions = useActions()
+  const phone = useIsPhone()
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
+  const [open, setOpen] = useState(false)
+  const archived = Boolean(announcement.archivedAt)
+  const { title, body } = announcement
+  const long = body.length > (phone ? 120 : 240) || body.split('\n').length > 3
+
+  const item = (label: string, icon: ReactNode, onClick: () => void) => (
+    <MenuItem
+      key={label}
+      onClick={() => {
+        setAnchor(null)
+        onClick()
+      }}
+    >
+      <ListItemIcon>{icon}</ListItemIcon>
+      <ListItemText>{label}</ListItemText>
+    </MenuItem>
+  )
+
+  return (
+    <Box
+      component="li"
+      sx={{ display: 'flex', gap: 1, pl: 2, pr: 1, py: 1.5, '& + &': { borderTop: `1px solid ${COLORS.line}` } }}
+    >
+      <Box sx={{ flex: 1, minWidth: 0, display: 'grid', justifyItems: 'start', gap: 0.5, py: 0.5 }}>
+        <Typography variant="h3" component="h3" sx={{ overflowWrap: 'anywhere' }}>
+          {title}
+        </Typography>
+        {body && (
+          <Typography
+            sx={{
+              whiteSpace: 'pre-line',
+              overflowWrap: 'anywhere',
+              ...(long &&
+                !open && {
+                  display: '-webkit-box',
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }),
+            }}
+          >
+            {body}
+          </Typography>
+        )}
+        {long && (
+          <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Show less' : 'Read more'}
+          </Button>
+        )}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+          <MemberAvatar id={announcement.authorId} size={24} />
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+            {author.shortName} · {dayHeading(announcement.createdAt, todayString())}
+            {announcement.editedAt && ' · Edited'}
+          </Typography>
+        </Box>
+      </Box>
+
+      <IconButton aria-label={`Options for ${title}`} onClick={(event) => setAnchor(event.currentTarget)}>
+        <MoreIcon />
+      </IconButton>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
+        {!archived && item('Edit', <EditIcon />, onEdit)}
+        {item(
+          archived ? 'Unarchive' : 'Archive',
+          archived ? <UnarchiveIcon /> : <ArchiveIcon />,
+          () => void actions.setAnnouncementArchived(announcement, !archived),
+        )}
+        {item('Delete', <DeleteIcon />, () => void actions.deleteAnnouncement(announcement))}
+      </Menu>
+    </Box>
+  )
+}
+
+export function AnnouncementList({ announcements }: { announcements: Announcement[] }) {
+  // Held here so the form stays open even if its row leaves the list.
+  const [editing, setEditing] = useState<Announcement | null>(null)
+
+  return (
+    <>
+      <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+        {announcements.map((announcement) => (
+          <AnnouncementRow
+            key={announcement.id}
+            announcement={announcement}
+            onEdit={() => setEditing(announcement)}
+          />
+        ))}
+      </Box>
+      {editing && <AnnouncementDialog announcement={editing} onClose={() => setEditing(null)} />}
+    </>
+  )
+}

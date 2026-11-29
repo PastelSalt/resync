@@ -10,6 +10,7 @@ const STATUS: Record<ErrorCode, number> = {
   color_taken: 409,
   project_archived: 409,
   project_in_trash: 409,
+  announcement_archived: 409,
   server_error: 500,
 }
 
@@ -22,6 +23,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   color_taken: 'Someone else already has that color.',
   project_archived: 'This project is archived. Unarchive it first.',
   project_in_trash: 'Restore the project first.',
+  announcement_archived: 'This announcement is archived. Unarchive it first.',
   server_error: 'Something went wrong. Please try again.',
 }
 

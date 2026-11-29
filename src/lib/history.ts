@@ -49,8 +49,11 @@ function taskEdit(entry: HistoryEntry, today: string): HistoryText {
   const title = quote(entry.taskTitle)
   const changes = Object.entries(entry.changes ?? {})
   if (changes.length !== 1) {
+    // Both dates and nothing else, as when a bar is dragged.
+    const moved =
+      changes.length === 2 && changes.every(([field]) => field === 'startDate' || field === 'deadline')
     return {
-      text: `edited ${title}`,
+      text: `${moved ? 'moved' : 'edited'} ${title}`,
       details: changes.map(([field, { from, to }]) => fieldLine(field, from, to, today)),
     }
   }
@@ -71,6 +74,7 @@ function taskEdit(entry: HistoryEntry, today: string): HistoryText {
 export function describeEntry(entry: HistoryEntry, today: string): HistoryText {
   const project = quote(entry.projectName)
   const task = quote(entry.taskTitle)
+  const news = `the announcement ${quote(entry.announcementTitle)}`
   const plain = (text: string, details: string[] = []) => ({ text, details })
 
   switch (entry.action) {
@@ -125,6 +129,20 @@ export function describeEntry(entry: HistoryEntry, today: string): HistoryText {
       return plain(`restored ${task}`)
     case 'task.purged':
       return plain(`permanently deleted ${task}`)
+    case 'announcement.posted':
+      return plain(`posted ${news}`)
+    case 'announcement.edited':
+      return plain(`edited ${news}`)
+    case 'announcement.archived':
+      return plain(`archived ${news}`)
+    case 'announcement.unarchived':
+      return plain(`unarchived ${news}`)
+    case 'announcement.deleted':
+      return plain(`moved ${news} to the trash`)
+    case 'announcement.restored':
+      return plain(`restored ${news}`)
+    case 'announcement.purged':
+      return plain(`permanently deleted ${news}`)
     case 'member.color_changed': {
       const color = entry.changes?.color
       return plain(`changed their color: ${colorName(color?.from ?? null)} → ${colorName(color?.to ?? null)}`)

@@ -1,6 +1,6 @@
 # PLAN-A-01 — Client (Frontend)
 
-**Status:** Steps 1–12 are built and run on sample data. Step 13 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
+**Status:** Steps 1–14 are built and run on sample data. Step 15 is open. Based on [PLAN-A-00.md](PLAN-A-00.md). Backend plan: [PLAN-B-01.md](PLAN-B-01.md).
 
 ## Goal
 
@@ -142,7 +142,8 @@ Fills and edges are kept in `shared/palette.ts`. Color keys do not change, so sa
 | Top bar | Name, navigation, **Search**, bell with a count, your avatar |
 | Bottom bar | **Home · Projects · Team · More**; only the current one outlined |
 | Who are you? | One card; each name button outlined in its member color |
-| Home | Greeting, one summary line, **Add task**, one card of task rows |
+| Home | Greeting, one summary line, **Announce** and **Add task**, announcements, then **Your to-do** and one card of task rows |
+| Announcements card | Strong green outline, soft green heading with a megaphone, so it is the first thing seen |
 | Projects | Equal-height cards; counts as colored words |
 | Team | One card with a row per member |
 | Project | Header, toolbar and tasks in one card (below) |
@@ -185,6 +186,8 @@ One card, top to bottom: header, filters and view controls, then the list or cha
 | Due soon | Amber edge |
 | Overdue | Red edge |
 | Scrollbar | Thin |
+| Draggable bar | Grab cursor; on hover, a short grip line at each end with a resize cursor |
+| While dragging | Bar lifted with a soft shadow; new dates in a small outlined label |
 
 Nothing sits beside the bars, so the timeline stays clear.
 
@@ -212,6 +215,7 @@ public/               Icons and app manifest
 | Breakpoints | MUI defaults: phone below 600, tablet 600–899, desktop 900 and up |
 | Install | Web app manifest and icons; no offline storage |
 | Router | React Router data router, so an open form can catch the back button |
+| Dragging | Pointer events with pointer capture, no drag library |
 
 ### Saved on the device
 
@@ -226,7 +230,8 @@ public/               Icons and app manifest
 
 | Route | Page |
 |---|---|
-| `/` | Home: your to-do |
+| `/` | Home: announcements and your to-do |
+| `/announcements` | Announcements (Active / Archived) |
 | `/projects` | Projects (Active / Archived) |
 | `/team` | Team |
 | `/projects/:id` | Project (`?view=chart`, `?task=` opens a task) |
@@ -262,10 +267,30 @@ public/               Icons and app manifest
 - Rows 56 px tall, bars 30 px.
 - Day columns 44 px; week zoom about 18 px per day.
 - Range: 7 days before the earliest start to 14 days after the latest deadline, always including today.
+- A change of dates keeps the view where it is, even when the range grows or shrinks.
 - Opens on today, or on the first task when all the work is well before or after today.
 - Chart math (dates to positions, status) lives in `lib/`, separate from drawing, so it can be tested.
 - Status order: done, otherwise overdue, otherwise due soon. Archived projects show none.
 - Bars are buttons: reachable by keyboard, with a label giving title, person, dates and status.
+
+## Drag rules
+
+| Topic | Rule |
+|---|---|
+| Who can drag | Desktop layout, mouse pointer, left button; task not done; project not archived |
+| Click or drag | Under 5 px of movement is a click and opens the task |
+| Resize ends | 8 px at each end; bars under 32 px wide only move |
+| Snapping | Movement divided by the day width, rounded to whole days |
+| Limits | Inside the chart's date range; start never after deadline |
+| Cancel | Escape, a cancelled pointer, or the task changing underneath; nothing is saved |
+| Saving | Only `startDate` and `deadline` are sent, and only if they changed |
+| On screen | Changes at once; reverts if saving fails |
+| Undo | Sends the previous two dates |
+| Row order | Fixed while dragging; sorted again after saving, with the moved row tinted briefly |
+| Scrolling | Scrolls near the sides; the view stays still when the date range grows |
+| History | A move of both dates reads "moved “Title”", with the start and deadline lines |
+
+No server change is needed: `PATCH /api/tasks/[id]` already takes both dates and records them in history.
 
 ## Steps
 
@@ -366,7 +391,24 @@ Needs the `shared/` step of PLAN-B-01.
 - [x] Chart name column: checkbox, avatar, title, due date; nothing beside the bars.
 - [x] Row highlight, matching control heights, thin scrollbar.
 
-### 13. Check and ship
+### 13. Drag to change dates
+
+- [x] `lib/gantt.ts`: new dates from a drag (move, start, end) with limits, tested.
+- [x] `components/gantt/useBarDrag.ts`: pointer handling, click threshold, cancel.
+- [x] Bar: cursors, grips, lifted look and date label.
+- [x] Chart: scroll near the sides, keep the view still, tint the moved row.
+- [x] Save with **Undo** and **Retry**; history sentence for a move.
+- [x] Try in both zooms at desktop width, and confirm the tablet width and touch pointers do not drag. Real touch devices are checked in step 14.
+
+### 14. Announcements
+
+- [x] Types, input checks, sample data and sample API, with trash, history and backup.
+- [x] Home card with menu, **Read more** and **Show all**; **Announce** button and form.
+- [x] Announcements page with Active and Archived; link from **More**.
+- [x] Trash and history show announcements.
+- [x] Sample data already saved in a browser gains the new list without being reset.
+
+### 15. Check and ship
 
 Replacing the sample data needs PLAN-B-01 finished.
 
@@ -384,3 +426,4 @@ Replacing the sample data needs PLAN-B-01 finished.
 - Every screen is light, text meets 4.5:1, and control outlines and bar edges meet 3:1.
 - Every control and box has a visible outline, and the current page or choice is obvious at a glance.
 - Text stays easy to read over the pattern, and nothing is hidden behind a floating button.
+- On desktop, a task can be moved or resized on the chart and undone; a plain click still opens it.

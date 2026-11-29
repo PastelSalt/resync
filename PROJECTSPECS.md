@@ -23,11 +23,13 @@ Details are in [PLAN-A-00.md](PLAN-A-00.md) (concept), [PLAN-A-01.md](PLAN-A-01.
 - Task **progress** (not started, in progress, blocked, for review, done) and short **updates**.
 - A **team view**, **search**, and what is **new** since your last visit.
 - A **target date** per project.
+- **Announcements** on Home that can be edited, archived or deleted.
 
 ### Also included
 
 - Task start date, notes and one link.
 - Person filter on each project.
+- Drag chart bars to change dates (desktop, with a mouse).
 - Due-soon and overdue highlights.
 - Undo and trash.
 - Typed changes are never discarded without asking.
@@ -88,4 +90,4 @@ TypeScript is pinned to `~6.0`. TypeScript 7 is the new native compiler, and too
 
 ## Out of scope
 
-Login, roles and passcode; other schedule views; task dependencies; drag-and-drop; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in; offline use; dark theme.
+Login, roles and passcode; other schedule views; task dependencies; dragging on phones and tablets; notifications and reminders; editable or threaded comments; file attachments; loading a backup back in; offline use; dark theme.
