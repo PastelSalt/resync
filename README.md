@@ -56,7 +56,7 @@ $env:VITE_SAMPLE_DATA = '1'; npm run build; npm run preview; Remove-Item Env:VIT
 
 ## Backups
 
-A GitHub Actions job saves a copy of the live data every night and keeps it for 90 days. **More** downloads one at any time. Copies hold member names: keep downloaded ones in `backups/`, which Git ignores.
+There are no scheduled backups; Neon can restore about 6 hours back on the free plan. **More** downloads a copy at any time. Copies hold member names: keep downloaded ones in `backups/`, which Git ignores.
 
 ## Docs
 

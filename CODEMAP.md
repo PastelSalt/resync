@@ -11,7 +11,6 @@ resync/
 ├── db/
 │   ├── migrations/         Numbered SQL files; never edit an applied one
 │   └── seed.sql            The six members
-├── .github/workflows/backup.yml  Saves a backup every night (from main)
 ├── scripts/
 │   ├── db-setup.ts         Creates or updates the database (`npm run db:setup`)
 │   └── db-restore.ts       Loads a backup into an empty one (`npm run db:restore`)
