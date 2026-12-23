@@ -2,6 +2,11 @@
 
 Newest entry first.
 
+## 2026-12-23 — README redesigned
+
+- Rewrote `README.md` with a banner, screenshots, a diagram and the same setup, command and backup notes; the live address is no longer linked from it, as the app has no login.
+- Added `docs/images/`. The screenshots are of sample data with the member names replaced by made-up ones. No code or database change.
+
 ## 2026-11-29 — Phone fixes published
 
 - Commit `4b9b958`, with the phone fixes and the updated documents, merged into `main` and deployed. No database change.

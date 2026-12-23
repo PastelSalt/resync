@@ -135,3 +135,7 @@ resync/
 ├── AUDIT.md                Audit findings
 └── LOG.md                  Work history
 ```
+
+## README images
+
+`docs/images/`: the banner and sample-data screenshots used by `README.md`.
